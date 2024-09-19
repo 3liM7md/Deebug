@@ -1,0 +1,19 @@
+Then run in the terminal 
+
+1. python -m venv venv
+
+2. ./venv/Scripts/activate
+
+3. pip install -r requirements.txt
+
+If you come across an error that says you dont have permission to run Scripts
+
+1. open powershell as administrator and run this
+
+Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+
+then run the code again and see if it is fixed.
+
+Once you are done with everything run this code in the powershell
+
+Set-ExecutionPolicy Restricted -Scope CurrentUser
