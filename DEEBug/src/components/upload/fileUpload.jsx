@@ -22,7 +22,7 @@ const FileUpload = () => {
   return (
     <div>
       <h2>Upload a File</h2>
-      <input type="file" accept="" onChange={handleFileChange} />
+      <input type="file" accept="py,.json,.csv" onChange={handleFileChange} />
       <h3>File Content:</h3>
       <pre>{fileContent}</pre>
     </div>
