@@ -21,6 +21,7 @@ function FileUpload() {
         accept=".py,.json,.csv"
         multiple
       />
+    <Footer/>
     </div>
   );
 }
