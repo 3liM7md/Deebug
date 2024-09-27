@@ -17,7 +17,8 @@ function App() {
   <Router>
   <Header />
     <Routes>
-      <Route path="/upload" element={<div> <LineChart chartData={data} /><FileUpload /></div>} />
+      <Route path="/upload" element={<div><FileUpload /></div>} />
+      <Route path="/visual" element={<div> <LineChart chartData={data} /></div>} />
     </Routes>
   <Footer />
 </Router>
