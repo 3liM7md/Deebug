@@ -54,7 +54,7 @@ const FileUpload = () => {
       <h2 className="file-upload-title">Upload a File</h2>
       <input
         type="file"
-        accept=".py,.js,.jsx,.css"
+        accept=".py,.js,.jsx,.css,.csv,.json"
         onChange={handleFileChange}
         className="file-upload-input"
       />
