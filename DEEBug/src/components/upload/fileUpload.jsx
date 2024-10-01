@@ -1,68 +1,78 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import hljs from 'highlight.js';
 import 'highlight.js/styles/atom-one-dark.css';
 import python from 'highlight.js/lib/languages/python';
 import javascript from 'highlight.js/lib/languages/javascript';
 import css from 'highlight.js/lib/languages/css';
+import json from 'highlight.js/lib/languages/json'
 import './fileUpload.css';
 
-// Registers the language
+// Register the languages
 hljs.registerLanguage('python', python);
 hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('css', css);
+hljs.registerLanguage('json', json);
 
 const FileUpload = () => {
-  const [fileContent, setFileContent] = useState("");
-  const [fileType, setFileType] = useState("");
+  const [fileContent, setFileContent] = useState('');
+  const [fileType, setFileType] = useState('');
+  const [key, setKey] = useState(0); // Add a key to force re-render
+  const codeRef = useRef(null);
 
-  useEffect(() => {
-    if (fileContent && fileType) {
-      hljs.initHighlightingOnLoad();
-    }
-  }, [fileContent, fileType]);
-
+  // Handle file change
   const handleFileChange = (event) => {
     const file = event.target.files[0];
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        setFileContent(e.target.result);
+        setFileContent(e.target.result); // Set the file content to state
+        setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
       };
-      //Reads file
       reader.readAsText(file);
 
-      // Set file type based on extension
+      // Determine the file type for syntax highlighting
       const extension = file.name.split('.').pop().toLowerCase();
       setFileType(getFileType(extension));
     }
   };
 
-  // Changes style based on file extension
+  // Helper function to determine file type based on extension
   const getFileType = (extension) => {
     switch (extension) {
-      case 'py': return 'python';
+      case 'py':
+        return 'python';
       case 'js':
       case 'jsx':
         return 'javascript';
-      case 'css': return 'css';
-      default: return 'plaintext';
+      case 'css':
+        return 'css';
+      case 'json':
+        return 'json';
+      default:
+        return 'plaintext';
     }
   };
+
+  useEffect(() => {
+    if (fileContent && fileType && codeRef.current) {
+      hljs.highlightElement(codeRef.current); // Highlight the code block after render
+    }
+  }, [fileContent, fileType, key]); // Ensure re-render when fileContent, fileType, or key changes
 
   return (
     <div className="file-upload-container">
       <h2 className="file-upload-title">Upload a File</h2>
       <input
         type="file"
-        accept=".py,.js,.jsx,.css,.csv,.json"
+        accept=".py,.js,.jsx,.css,.csv,.json,.txt"
         onChange={handleFileChange}
         className="file-upload-input"
       />
       {fileContent && (
-        <div>
+        <div key={key}>
           <h3 className="file-content-title">File Content:</h3>
           <pre className="file-content-pre">
-            <code className={fileType}>
+            <code ref={codeRef} className={fileType}>
               {fileContent}
             </code>
           </pre>
