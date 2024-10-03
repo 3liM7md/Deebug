@@ -1,40 +1,60 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from 'react';
+import hljs from 'highlight.js';
+import 'highlight.js/styles/atom-one-dark.css';
+import python from 'highlight.js/lib/languages/python';
+import javascript from 'highlight.js/lib/languages/javascript';
+import css from 'highlight.js/lib/languages/css';
+import json from 'highlight.js/lib/languages/json'
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import axios from 'axios';
-import './fileUpload.css'
+import './fileUpload.css';
 
-const genAI = new GoogleGenerativeAI('AIzaSyARcVyGFh_KJ9BONJDKSqT8aapC0anBe-Q') //TODO: personal API key should be replaced with product owners
+// Register the languages
+hljs.registerLanguage('python', python);
+hljs.registerLanguage('javascript', javascript);
+hljs.registerLanguage('css', css);
+hljs.registerLanguage('json', json);
+
+const genAI = new GoogleGenerativeAI('AIzaSyA9JKG_dE-MolZDXQhz68hJ7SBt4FFU_Ic') //TODO: personal API key should be replaced with product owners
 const model = genAI.getGenerativeModel({
   model: "gemini-1.5-flash",
 });
 
 const FileUpload = () => {
-  const [fileContent, setFileContent] = useState("");
+  const [fileContent, setFileContent] = useState('');
+  const [fileType, setFileType] = useState('');
+  const [key, setKey] = useState(0); // Add a key to force re-render
   const [geminiOutput, setGeminiOutput] = useState("")
-  
-  // Function to handle the file input change event
-  const handleFileChange = async(event) => {
+  const codeRef = useRef(null);
+
+  // Handle file change
+  const handleFileChange = async (event) => {
     const file = event.target.files[0];
     if (file) {
       const reader = new FileReader();
-
-      // When the file is read, set the content to the state
       reader.onload = async(e) => {
-        setFileContent(e.target.result);
+        setFileContent(e.target.result); // Set the file content to state
+        setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
 
-        //Feeds the inputted file to gemini with the following prompt
-        const geminiResponse = await model.generateContent(
-          `what's wrong with this python code? \n ${e.target.result}`
+      //Feeds the inputted file to gemini with the following prompt
+      const geminiResponse = await model.generateContent(
+        `what's wrong with this python code? \n ${e.target.result}`
         )
         const geminiText = geminiResponse.response.text();
         setGeminiOutput(geminiText)
         await uploadGemini(geminiText)
 
-            };
-      reader.readAsText(file); // Read the file
+      };
+      reader.readAsText(file);
+
+      // Determine the file type for syntax highlighting
+      const extension = file.name.split('.').pop().toLowerCase();
+      setFileType(getFileType(extension));
+
     }
     
   };
+
 
   // Uploads gemini's output to
   const uploadGemini = async (geminiText) => {
@@ -60,18 +80,53 @@ const FileUpload = () => {
     URL.revokeObjectURL(url);
   };
 
+  // Helper function to determine file type based on extension
+  const getFileType = (extension) => {
+    switch (extension) {
+      case 'py':
+        return 'python';
+      case 'js':
+      case 'jsx':
+        return 'javascript';
+      case 'css':
+        return 'css';
+      case 'json':
+        return 'json';
+      default:
+        return 'plaintext';
+    }
+  };
+
+  useEffect(() => {
+    if (fileContent && fileType && codeRef.current) {
+      hljs.highlightElement(codeRef.current); // Highlight the code block after render
+    }
+  }, [fileContent, fileType, key]); // Ensure re-render when fileContent, fileType, or key changes
+
   return (
-    <div>
-      <h2>Upload a File</h2>
-      <input type="file" accept=".py,.json,.csv" onChange={handleFileChange} />
-      <h3>File Content:</h3>
-      <pre>{fileContent}</pre>
-      <h3>Gemeni Output:</h3>
-      <pre>{geminiOutput}</pre>
+    <div className="file-upload-container">
+      <h2 className="file-upload-title">Upload a File</h2>
+      <input
+        type="file"
+        accept=".py,.js,.jsx,.css,.csv,.json,.txt"
+        onChange={handleFileChange}
+        className="file-upload-input"
+      />
+      {fileContent && (
+        <div key={key}>
+          <h3 className="file-content-title">File Content:</h3>
+          <pre className="file-content-pre">
+            <code ref={codeRef} className={fileType}>
+              {fileContent}
+            </code>
+          </pre>
+        </div>
+      )}
       {geminiOutput && (
-        <button onClick={writeToTextFile}>Download Result</button> // Button to download the geminiOutput as txt file
+        <button onClick={writeToTextFile}>Download Gemini Result</button> // Button to download the geminiOutput as txt file
       )}
     </div>
   );
 };
+
 export default FileUpload;
