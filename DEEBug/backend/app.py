@@ -6,7 +6,6 @@ from models import db, gemini
 app = Flask(__name__)
 CORS(app)
 
-## local enviroment for testing 
 app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
 db.init_app(app)
 
