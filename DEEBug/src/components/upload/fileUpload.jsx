@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import axios from 'axios';
 import './fileUpload.css'
 
-const genAI = new GoogleGenerativeAI('AIzaSyARcVyGFh_KJ9BONJDKSqT8aapC0anBe-Q') //personal API key should be replaced with product owners
+const genAI = new GoogleGenerativeAI('AIzaSyARcVyGFh_KJ9BONJDKSqT8aapC0anBe-Q') //TODO: personal API key should be replaced with product owners
 const model = genAI.getGenerativeModel({
   model: "gemini-1.5-flash",
 });
@@ -21,13 +22,30 @@ const FileUpload = () => {
       reader.onload = async(e) => {
         setFileContent(e.target.result);
 
+        //Feeds the inputted file to gemini with the following prompt
         const geminiResponse = await model.generateContent(
           `what's wrong with this python code? \n ${e.target.result}`
-        ).then(geminiResponse => setGeminiOutput(geminiResponse.response.text()));
-      };
+        )
+        const geminiText = geminiResponse.response.text();
+        setGeminiOutput(geminiText)
+        await uploadGemini(geminiText)
+
+            };
       reader.readAsText(file); // Read the file
     }
+    
   };
+
+  // Uploads gemini's output to
+  const uploadGemini = async (geminiText) => {
+    try{
+      const response = await axios.post('http://localhost:5000/upload',{
+        gemini_text: geminiText,
+      });
+    }catch(error) {
+    console.error("error uploading gemini output")
+    }
+  }
 
   //Testing functionality, since we don't currently have a database to save to. 
   //Just downloads file to local machine after button press
@@ -49,7 +67,7 @@ const FileUpload = () => {
       <h3>File Content:</h3>
       <pre>{fileContent}</pre>
       <h3>Gemeni Output:</h3>
-      <pre>{geminiOutput}</pre> 
+      <pre>{geminiOutput}</pre>
       {geminiOutput && (
         <button onClick={writeToTextFile}>Download Result</button> // Button to download the geminiOutput as txt file
       )}
