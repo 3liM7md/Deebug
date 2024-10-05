@@ -15,7 +15,7 @@ hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('css', css);
 hljs.registerLanguage('json', json);
 
-const genAI = new GoogleGenerativeAI('AIzaSyA9JKG_dE-MolZDXQhz68hJ7SBt4FFU_Ic') //TODO: personal API key should be replaced with product owners
+const genAI = new GoogleGenerativeAI('AIzaSyD0Sa4Si92uMp2vGUy4A0kDwKr--9t6mWw') //TODO: personal API key should be replaced with product owners
 const model = genAI.getGenerativeModel({
   model: "gemini-1.5-flash",
 });
