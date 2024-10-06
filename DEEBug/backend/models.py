@@ -7,6 +7,7 @@ class gemini(db.Model):
 
     geminiId = db.Column(db.Integer, primary_key=True, autoincrement=True)
     content = db.Column(db.Text, nullable=False)
+    accuracy = db.Column(db.Double, nullable=False)
 
     def __init__(self,content):
         self.content = content

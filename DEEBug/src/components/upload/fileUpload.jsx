@@ -10,7 +10,8 @@ const model = genAI.getGenerativeModel({
 
 const FileUpload = () => {
   const [fileContent, setFileContent] = useState("");
-  const [geminiOutput, setGeminiOutput] = useState("")
+  const [geminiOutput, setGeminiOutput] = useState("");
+  const [accuracyResults, setAccuracyResults] = useState(""); 
   
   // Function to handle the file input change event
   const handleFileChange = async(event) => {
@@ -28,20 +29,24 @@ const FileUpload = () => {
         )
         const geminiText = geminiResponse.response.text();
         setGeminiOutput(geminiText)
-        await uploadGemini(geminiText)
+        await uploadGemini(geminiText);
 
             };
       reader.readAsText(file); // Read the file
     }
-    
   };
 
   // Uploads gemini's output to
-  const uploadGemini = async (geminiText) => {
+  const uploadGemini = async (geminiText, accuracytext) => {
     try{
       const response = await axios.post('http://localhost:5000/upload',{
         gemini_text: geminiText,
+        accuracy_text: accuracytext
       });
+      const accuracyTest = await response.data.accuracy
+      if (accuracyTest) {
+        setAccuracyResults(accuracyTest);
+      }
     }catch(error) {
     console.error("error uploading gemini output")
     }
@@ -68,6 +73,10 @@ const FileUpload = () => {
       <pre>{fileContent}</pre>
       <h3>Gemeni Output:</h3>
       <pre>{geminiOutput}</pre>
+        <div>
+          <h3>Accuracy Results:</h3>
+          <pre>{accuracyResults}</pre>
+        </div>
       {geminiOutput && (
         <button onClick={writeToTextFile}>Download Result</button> // Button to download the geminiOutput as txt file
       )}
