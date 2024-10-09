@@ -38,7 +38,10 @@ const FileUpload = () => {
 
       //Feeds the inputted file to gemini with the following prompt
       const geminiResponse = await model.generateContent(
-        `what's wrong with this python code? \n ${e.target.result}`
+        `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
+        <EXAMPLE>${await axios.get('http://localhost:5000/convert_test_file')}</EXAMPLE>
+        <EXAMPLE></EXAMPLE>
+        <EXAMPLE></EXAMPLE>`
         )
         const geminiText = geminiResponse.response.text();
         setGeminiOutput(geminiText)

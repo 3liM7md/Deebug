@@ -6,6 +6,17 @@ from models import db, gemini
 app = Flask(__name__)
 CORS(app)
 
+
+@app.route('/convert_test_file', methods=['GET'])
+def convertTestFileToText():
+    file_path = "testfilesForGemini/ann_66389707_correct.py"
+    with open(file_path,'r') as file:
+        content  = file.read()
+    return jsonify({'content': content}), 200
+
+
+
+
 ## When testing database please change this to your local enviroment 
 ## not really a good idea to push random stuff to the production database
 app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
