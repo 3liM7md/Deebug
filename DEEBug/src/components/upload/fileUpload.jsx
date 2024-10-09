@@ -7,6 +7,7 @@ import css from 'highlight.js/lib/languages/css';
 import json from 'highlight.js/lib/languages/json'
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import axios from 'axios';
+import LoadingAnimation from '../spinner'
 import './fileUpload.css';
 
 // Register the languages
@@ -25,6 +26,7 @@ const FileUpload = () => {
   const [fileType, setFileType] = useState('');
   const [key, setKey] = useState(0); // Add a key to force re-render
   const [geminiOutput, setGeminiOutput] = useState("")
+  const [loading, setLoading] = useState(false)
   const codeRef = useRef(null);
 
   // Handle file change
@@ -35,8 +37,9 @@ const FileUpload = () => {
       reader.onload = async(e) => {
         setFileContent(e.target.result); // Set the file content to state
         setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
-
+        setLoading(true)
       //Feeds the inputted file to gemini with the following prompt
+      try{
       const geminiResponse = await model.generateContent(
         `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
         <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
@@ -46,7 +49,11 @@ const FileUpload = () => {
         const geminiText = geminiResponse.response.text();
         setGeminiOutput(geminiText)
         await uploadGemini(geminiText)
-
+        setLoading(false)
+      }catch(error) {
+      console.error("error retriving gemini response")
+      setLoading(false)
+      }
       };
       reader.readAsText(file);
 
@@ -115,6 +122,8 @@ const FileUpload = () => {
         onChange={handleFileChange}
         className="file-upload-input"
       />
+
+      <div>
       {fileContent && (
         <div key={key}>
           <h3 className="file-content-title">File Content:</h3>
@@ -125,9 +134,14 @@ const FileUpload = () => {
           </pre>
         </div>
       )}
+      {loading ? (<LoadingAnimation/>) : (
+       <div> 
       {geminiOutput && (
-        <button onClick={writeToTextFile}>Download Gemini Result</button> // Button to download the geminiOutput as txt file
+        <button className="geminiDownloadButton" onClick={writeToTextFile}>Download Gemini Result</button> // Button to download the geminiOutput as txt file
       )}
+      </div>
+      )}
+      </div>
     </div>
   );
 };
