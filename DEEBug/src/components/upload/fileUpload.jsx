@@ -39,9 +39,9 @@ const FileUpload = () => {
       //Feeds the inputted file to gemini with the following prompt
       const geminiResponse = await model.generateContent(
         `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
-        <EXAMPLE>${await axios.get('http://localhost:5000/convert_test_file')}</EXAMPLE>
-        <EXAMPLE></EXAMPLE>
-        <EXAMPLE></EXAMPLE>`
+        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
+        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
+        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
         )
         const geminiText = geminiResponse.response.text();
         setGeminiOutput(geminiText)
