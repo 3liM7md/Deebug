@@ -38,6 +38,7 @@ const FileUpload = () => {
         setFileContent(e.target.result); // Set the file content to state
         setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
         setLoading(true)
+        
       //Feeds the inputted file to gemini with the following prompt
       try{
       const geminiResponse = await model.generateContent(
@@ -66,7 +67,7 @@ const FileUpload = () => {
   };
 
 
-  // Uploads gemini's output to
+  // Uploads gemini's output to the database
   const uploadGemini = async (geminiText) => {
     try{
       const response = await axios.post('http://localhost:5000/upload',{
@@ -77,8 +78,7 @@ const FileUpload = () => {
     }
   }
 
-  //Testing functionality, since we don't currently have a database to save to. 
-  //Just downloads file to local machine after button press
+  //Downloads gemini output to local machine as a txt file after button press
   const writeToTextFile = () => {
     const blob = new Blob([geminiOutput], {type: "text/plain"});
     const url = URL.createObjectURL(blob);
@@ -137,7 +137,7 @@ const FileUpload = () => {
       {loading ? (<LoadingAnimation/>) : (
        <div> 
       {geminiOutput && (
-        <button className="geminiDownloadButton" onClick={writeToTextFile}>Download Gemini Result</button> // Button to download the geminiOutput as txt file
+        <button className="geminiDownloadButton" onClick={writeToTextFile}>Download Gemini Result</button>
       )}
       </div>
       )}
