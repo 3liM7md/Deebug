@@ -29,7 +29,7 @@ const FileUpload = () => {
         )
         const geminiText = geminiResponse.response.text();
         setGeminiOutput(geminiText)
-        await uploadGemini(geminiText);
+        await uploadGemini(geminiText, file.name);
 
             };
       reader.readAsText(file); // Read the file
@@ -39,16 +39,19 @@ const FileUpload = () => {
   // Uploads gemini's output to
   const uploadGemini = async (geminiText, accuracytext) => {
     try{
+      const accuracyTest = await axios.post('http://localhost:5000/calculate_accuracy',{
+        accuracy_text: accuracytext,
+        gemini_text: geminiText
+      })
+      const finalAccuracy = accuracyTest.data.accuracy_percentage
+      setAccuracyResults(finalAccuracy);
       const response = await axios.post('http://localhost:5000/upload',{
         gemini_text: geminiText,
-        accuracy_text: accuracytext
+        accuracy_text: finalAccuracy
       });
-      const accuracyTest = await response.data.accuracy
-      if (accuracyTest) {
-        setAccuracyResults(accuracyTest);
-      }
     }catch(error) {
-    console.error("error uploading gemini output")
+      console.log(accuracyResults)
+      console.error("error uploading gemini output")
     }
   }
 
