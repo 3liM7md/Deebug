@@ -31,3 +31,18 @@
   overflow-x: auto;
   font-family: 'Courier New', Courier, monospace;
 }
+
+.geminiDownloadButton{
+  transition-duration: 0.4s;
+  background-color: grey;
+  color: white;
+  font-weight: bold;
+  padding: 1rem;
+  border-radius: 4px;
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+.geminiDownloadButton:hover{
+  background-color: #f3f4f6;
+  color: grey;
+}

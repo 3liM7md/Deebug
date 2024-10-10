@@ -5,6 +5,9 @@ import python from 'highlight.js/lib/languages/python';
 import javascript from 'highlight.js/lib/languages/javascript';
 import css from 'highlight.js/lib/languages/css';
 import json from 'highlight.js/lib/languages/json'
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import axios from 'axios';
+import LoadingAnimation from '../spinner'
 import './fileUpload.css';
 
 // Register the languages
@@ -13,27 +16,78 @@ hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('css', css);
 hljs.registerLanguage('json', json);
 
+const genAI = new GoogleGenerativeAI('AIzaSyD0Sa4Si92uMp2vGUy4A0kDwKr--9t6mWw')
+const model = genAI.getGenerativeModel({
+  model: "gemini-1.5-flash",
+});
+
 const FileUpload = () => {
   const [fileContent, setFileContent] = useState('');
   const [fileType, setFileType] = useState('');
   const [key, setKey] = useState(0); // Add a key to force re-render
+  const [geminiOutput, setGeminiOutput] = useState("")
+  const [loading, setLoading] = useState(false)
   const codeRef = useRef(null);
 
   // Handle file change
-  const handleFileChange = (event) => {
+  const handleFileChange = async (event) => {
     const file = event.target.files[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async(e) => {
         setFileContent(e.target.result); // Set the file content to state
         setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
+        setLoading(true)
+        
+      //Feeds the inputted file to gemini with the following prompt
+      try{
+      const geminiResponse = await model.generateContent(
+        `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
+        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
+        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
+        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
+        )
+        const geminiText = geminiResponse.response.text();
+        setGeminiOutput(geminiText)
+        await uploadGemini(geminiText)
+        setLoading(false)
+      }catch(error) {
+      console.error("error retriving gemini response")
+      setLoading(false)
+      }
       };
       reader.readAsText(file);
 
       // Determine the file type for syntax highlighting
       const extension = file.name.split('.').pop().toLowerCase();
       setFileType(getFileType(extension));
+
     }
+    
+  };
+
+
+  // Uploads gemini's output to the database
+  const uploadGemini = async (geminiText) => {
+    try{
+      const response = await axios.post('http://localhost:5000/upload',{
+        gemini_text: geminiText,
+      });
+    }catch(error) {
+    console.error("error uploading gemini output")
+    }
+  }
+
+  //Downloads gemini output to local machine as a txt file after button press
+  const writeToTextFile = () => {
+    const blob = new Blob([geminiOutput], {type: "text/plain"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "geminiOutput.txt";
+    document.body.appendChild(a);
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   // Helper function to determine file type based on extension
@@ -68,6 +122,8 @@ const FileUpload = () => {
         onChange={handleFileChange}
         className="file-upload-input"
       />
+
+      <div>
       {fileContent && (
         <div key={key}>
           <h3 className="file-content-title">File Content:</h3>
@@ -78,6 +134,14 @@ const FileUpload = () => {
           </pre>
         </div>
       )}
+      {loading ? (<LoadingAnimation/>) : (
+       <div> 
+      {geminiOutput && (
+        <button className="geminiDownloadButton" onClick={writeToTextFile}>Download Gemini Result</button>
+      )}
+      </div>
+      )}
+      </div>
     </div>
   );
 };
