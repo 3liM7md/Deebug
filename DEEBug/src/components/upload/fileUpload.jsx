@@ -27,7 +27,9 @@ const FileUpload = () => {
   const [key, setKey] = useState(0); // Add a key to force re-render
   const [geminiOutput, setGeminiOutput] = useState("")
   const [loading, setLoading] = useState(false)
+  const [isEditing, setIsEditing] = useState(false);
   const codeRef = useRef(null);
+  const textareaRef = useRef(null);
 
   // Handle file change
   const handleFileChange = async (event) => {
@@ -107,11 +109,26 @@ const FileUpload = () => {
     }
   };
 
+  // Handle edit toggle
+  const handleEditToggle = () => {
+    setIsEditing(!isEditing);
+    if (!isEditing) {
+      setTimeout(() => textareaRef.current?.focus(), 0);
+    } else {
+      setKey((prevKey) => prevKey + 1);
+    }
+  };
+
+  // Handle content change
+  const handleContentChange = (event) => {
+    setFileContent(event.target.value);
+  };
+
   useEffect(() => {
-    if (fileContent && fileType && codeRef.current) {
+    if (fileContent && fileType && codeRef.current && !isEditing) {
       hljs.highlightElement(codeRef.current); // Highlight the code block after render
     }
-  }, [fileContent, fileType, key]); // Ensure re-render when fileContent, fileType, or key changes
+  }, [fileContent, fileType, key, isEditing]);
 
   return (
     <div className="file-upload-container">
@@ -127,11 +144,23 @@ const FileUpload = () => {
       {fileContent && (
         <div key={key}>
           <h3 className="file-content-title">File Content:</h3>
-          <pre className="file-content-pre">
-            <code ref={codeRef} className={fileType}>
-              {fileContent}
-            </code>
-          </pre>
+          <button onClick={handleEditToggle} className="edit-toggle-button">
+            {isEditing ? 'View Code' : 'Edit Code'}
+          </button>
+          {isEditing ? (
+            <textarea
+              ref={textareaRef}
+              value={fileContent}
+              onChange={handleContentChange}
+              className="file-content-textarea"
+            />
+          ) : (
+            <pre className="file-content-pre">
+              <code ref={codeRef} className={fileType}>
+                {fileContent}
+              </code>
+            </pre>
+          )}
         </div>
       )}
       {loading ? (<LoadingAnimation/>) : (
