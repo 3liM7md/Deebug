@@ -1,0 +1,48 @@
+.file-upload-container {
+  padding: 1rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.file-upload-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 1rem;
+}
+
+.file-upload-input {
+  margin-bottom: 1rem;
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 100%;
+}
+
+.file-content-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.file-content-pre {
+  background-color: #f3f4f6;
+  padding: 1rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.geminiDownloadButton{
+  transition-duration: 0.4s;
+  background-color: grey;
+  color: white;
+  font-weight: bold;
+  padding: 1rem;
+  border-radius: 4px;
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+.geminiDownloadButton:hover{
+  background-color: #f3f4f6;
+  color: grey;
+}

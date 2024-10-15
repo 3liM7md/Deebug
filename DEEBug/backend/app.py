@@ -8,6 +8,24 @@ import os
 app = Flask(__name__)
 CORS(app)
 
+##function to convert test files to text for few-shot learning method with gemini
+@app.route('/convert_test_file', methods=['POST'])
+def convertTestFileToText():
+    FileID = request.json.get('FileID')
+    file_path = ""
+    match FileID:
+        case "ann":
+            file_path = "testfilesForGemini/ann_66389707_correct.py"
+        case "FNN":
+            file_path = "testfilesForGemini/FNN_31556268_correct.py"
+        case "rnn":
+            file_path = "testfilesForGemini/rnn_51971180_correct.py" 
+    with open(file_path,'r') as file:
+        content  = file.read()
+    return jsonify({'content': content}), 200
+
+## When testing database please change this to your local enviroment 
+## not really a good idea to push random stuff to the production database
 app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
 db.init_app(app)
 
