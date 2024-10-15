@@ -65,7 +65,7 @@ def upload_gemini():
 
     if gemini_text and accuracy_text:
         # Create a new record in the gemini table
-        new_gemini = gemini(content=gemini_text)
+        new_gemini = gemini(content=gemini_text,accuracy=accuracy_text)
         db.session.add(new_gemini)
         db.session.commit()
         return jsonify({'message': 'Output saved successfully!'}), 201

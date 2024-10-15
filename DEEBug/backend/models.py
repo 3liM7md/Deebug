@@ -9,5 +9,6 @@ class gemini(db.Model):
     content = db.Column(db.Text, nullable=False)
     accuracy = db.Column(db.Double, nullable=False)
 
-    def __init__(self,content):
+    def __init__(self,content, accuracy):
         self.content = content
+        self.accuracy = accuracy
