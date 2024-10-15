@@ -29,7 +29,7 @@ const FileUpload = () => {
   const [loading, setLoading] = useState(false)
   const [isEditing, setIsEditing] = useState(false);
   const codeRef = useRef(null);
-  const textareaRef = useRef(null);
+  const editableCodeRef = useRef(null);
 
   // Handle file change
   const handleFileChange = async (event) => {
@@ -41,33 +41,30 @@ const FileUpload = () => {
         setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
         setLoading(true)
         
-      //Feeds the inputted file to gemini with the following prompt
-      try{
-      const geminiResponse = await model.generateContent(
-        `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
-        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
-        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
-        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
-        )
-        const geminiText = geminiResponse.response.text();
-        setGeminiOutput(geminiText)
-        await uploadGemini(geminiText)
-        setLoading(false)
-      }catch(error) {
-      console.error("error retriving gemini response")
-      setLoading(false)
-      }
+        //Feeds the inputted file to gemini with the following prompt
+        try{
+          const geminiResponse = await model.generateContent(
+            `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
+            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
+            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
+            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
+          )
+          const geminiText = geminiResponse.response.text();
+          setGeminiOutput(geminiText)
+          await uploadGemini(geminiText)
+          setLoading(false)
+        } catch(error) {
+          console.error("error retriving gemini response")
+          setLoading(false)
+        }
       };
       reader.readAsText(file);
 
       // Determine the file type for syntax highlighting
       const extension = file.name.split('.').pop().toLowerCase();
       setFileType(getFileType(extension));
-
     }
-    
   };
-
 
   // Uploads gemini's output to the database
   const uploadGemini = async (geminiText) => {
@@ -76,7 +73,7 @@ const FileUpload = () => {
         gemini_text: geminiText,
       });
     }catch(error) {
-    console.error("error uploading gemini output")
+      console.error("error uploading gemini output")
     }
   }
 
@@ -112,21 +109,18 @@ const FileUpload = () => {
   // Handle edit toggle
   const handleEditToggle = () => {
     setIsEditing(!isEditing);
-    if (!isEditing) {
-      setTimeout(() => textareaRef.current?.focus(), 0);
-    } else {
+    if (isEditing) {
+      setFileContent(editableCodeRef.current.innerText);
       setKey((prevKey) => prevKey + 1);
     }
-  };
-
-  // Handle content change
-  const handleContentChange = (event) => {
-    setFileContent(event.target.value);
   };
 
   useEffect(() => {
     if (fileContent && fileType && codeRef.current && !isEditing) {
       hljs.highlightElement(codeRef.current); // Highlight the code block after render
+    }
+    if (fileContent && fileType && editableCodeRef.current && isEditing) {
+      hljs.highlightElement(editableCodeRef.current);
     }
   }, [fileContent, fileType, key, isEditing]);
 
@@ -148,12 +142,16 @@ const FileUpload = () => {
             {isEditing ? 'View Code' : 'Edit Code'}
           </button>
           {isEditing ? (
-            <textarea
-              ref={textareaRef}
-              value={fileContent}
-              onChange={handleContentChange}
-              className="file-content-textarea"
-            />
+            <pre className="file-content-pre">
+              <code
+                ref={editableCodeRef}
+                className={`${fileType} editable-code`}
+                contentEditable={true}
+                suppressContentEditableWarning={true}
+              >
+                {fileContent}
+              </code>
+            </pre>
           ) : (
             <pre className="file-content-pre">
               <code ref={codeRef} className={fileType}>

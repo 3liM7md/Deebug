@@ -56,10 +56,8 @@
   cursor: pointer;
 }
 
-.file-content-textarea {
-  width: 100%;
-  min-height: 300px;
-  font-family: monospace;
-  padding: 10px;
-  box-sizing: border-box;
+.editable-code {
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
