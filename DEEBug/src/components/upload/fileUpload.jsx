@@ -23,7 +23,6 @@ const model = genAI.getGenerativeModel({
 
 const FileUpload = () => 
 {
-  
   // Function to handle the file input change event
   const [fileContent, setFileContent] = useState('');
   const [fileType, setFileType] = useState('');
@@ -31,38 +30,41 @@ const FileUpload = () =>
   const [geminiOutput, setGeminiOutput] = useState("")
   const [accuracyResults, setAccuracyResults] = useState(""); 
   const [loading, setLoading] = useState(false)
+  const [isEditing, setIsEditing] = useState(false);
   const codeRef = useRef(null);
+  const editableCodeRef = useRef(null);
 
   // Handle file change
-  const handleFileChange = async (event) => {
+  const handleFileChange = async (event) => 
+  {
     const file = event.target.files[0];
-    if (file) {
+    if (file) 
+    {
       const reader = new FileReader();
-      reader.onload = async(e) => {
-        setFileContent(e.target.result); // Set the file content to state
-        setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
-        setLoading(true)
-      
-      //Feeds the inputted file to gemini with the following prompt
-      try{
-      const geminiResponse = await model.generateContent(
-        `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
-        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
-        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
-        <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
-        )
-        const geminiText = geminiResponse.response.text();
-        setGeminiOutput(geminiText)
-        await uploadGemini(geminiText, file.name);
+      reader.onload = async(e) => 
+      {
+          setFileContent(e.target.result); // Set the file content to state
+          setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
+          setLoading(true)
+        
+        //Feeds the inputted file to gemini with the following prompt
+        try{
+        const geminiResponse = await model.generateContent(
+          `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
+          <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
+          <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
+          <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
+          )
+          const geminiText = geminiResponse.response.text();
+          setGeminiOutput(geminiText)
+          await uploadGemini(geminiText, file.name);
+          setLoading(false)
+        }catch(error) {
+        console.error("error retriving gemini response")
         setLoading(false)
-      }catch(error) {
-      console.error("error retriving gemini response")
-      setLoading(false)
-      };
-    }
-      
+        };
+      }
       reader.readAsText(file);
-
       // Determine the file type for syntax highlighting
       const extension = file.name.split('.').pop().toLowerCase();
       setFileType(getFileType(extension));
@@ -120,11 +122,23 @@ const FileUpload = () =>
     }
   };
 
+  // Handle edit toggle
+  const handleEditToggle = () => {
+    setIsEditing(!isEditing);
+    if (isEditing) {
+      setFileContent(editableCodeRef.current.innerText);
+      setKey((prevKey) => prevKey + 1);
+    }
+  };
+
   useEffect(() => {
-    if (fileContent && fileType && codeRef.current) {
+    if (fileContent && fileType && codeRef.current && !isEditing) {
       hljs.highlightElement(codeRef.current); // Highlight the code block after render
     }
-  }, [fileContent, fileType, key]); // Ensure re-render when fileContent, fileType, or key changes
+    if (fileContent && fileType && editableCodeRef.current && isEditing) {
+      hljs.highlightElement(editableCodeRef.current);
+    }
+  }, [fileContent, fileType, key, isEditing]);
 
   return(
     <div className="file-upload-container">
@@ -140,11 +154,27 @@ const FileUpload = () =>
       {fileContent && (
         <div key={key}>
           <h3 className="file-content-title">File Content:</h3>
-          <pre className="file-content-pre">
-            <code ref={codeRef} className={fileType}>
-              {fileContent}
-            </code>
-          </pre>
+          <button onClick={handleEditToggle} className="edit-toggle-button">
+            {isEditing ? 'View Code' : 'Edit Code'}
+          </button>
+          {isEditing ? (
+            <pre className="file-content-pre">
+              <code
+                ref={editableCodeRef}
+                className={`${fileType} editable-code`}
+                contentEditable={true}
+                suppressContentEditableWarning={true}
+              >
+                {fileContent}
+              </code>
+            </pre>
+          ) : (
+            <pre className="file-content-pre">
+              <code ref={codeRef} className={fileType}>
+                {fileContent}
+              </code>
+            </pre>
+          )}
         </div>
       )}
       {loading ? (<LoadingAnimation/>) : 
