@@ -23,16 +23,13 @@ const model = genAI.getGenerativeModel({
 
 const FileUpload = () => 
 {
-  const [fileContent, setFileContent] = useState("");
-  const [geminiOutput, setGeminiOutput] = useState("");
-  const [accuracyResults, setAccuracyResults] = useState(""); 
   
   // Function to handle the file input change event
-  const handleFileChange = async(event) => {
   const [fileContent, setFileContent] = useState('');
   const [fileType, setFileType] = useState('');
   const [key, setKey] = useState(0); // Add a key to force re-render
   const [geminiOutput, setGeminiOutput] = useState("")
+  const [accuracyResults, setAccuracyResults] = useState(""); 
   const [loading, setLoading] = useState(false)
   const codeRef = useRef(null);
 
@@ -45,7 +42,7 @@ const FileUpload = () =>
         setFileContent(e.target.result); // Set the file content to state
         setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
         setLoading(true)
-        
+      
       //Feeds the inputted file to gemini with the following prompt
       try{
       const geminiResponse = await model.generateContent(
@@ -61,8 +58,9 @@ const FileUpload = () =>
       }catch(error) {
       console.error("error retriving gemini response")
       setLoading(false)
-      }
       };
+    }
+      
       reader.readAsText(file);
 
       // Determine the file type for syntax highlighting
@@ -128,8 +126,7 @@ const FileUpload = () =>
     }
   }, [fileContent, fileType, key]); // Ensure re-render when fileContent, fileType, or key changes
 
-  return 
-  (
+  return(
     <div className="file-upload-container">
       <h2 className="file-upload-title">Upload a File</h2>
       <input
@@ -170,5 +167,4 @@ const FileUpload = () =>
     </div>
   );
 };  
-};
 export default FileUpload;
