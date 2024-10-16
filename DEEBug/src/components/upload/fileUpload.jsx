@@ -21,58 +21,74 @@ const model = genAI.getGenerativeModel({
   model: "gemini-1.5-flash",
 });
 
-const FileUpload = () => {
+const FileUpload = () => 
+{
+  // Function to handle the file input change event
   const [fileContent, setFileContent] = useState('');
   const [fileType, setFileType] = useState('');
   const [key, setKey] = useState(0); // Add a key to force re-render
   const [geminiOutput, setGeminiOutput] = useState("")
+  const [accuracyResults, setAccuracyResults] = useState(""); 
   const [loading, setLoading] = useState(false)
   const [isEditing, setIsEditing] = useState(false);
   const codeRef = useRef(null);
   const editableCodeRef = useRef(null);
 
   // Handle file change
-  const handleFileChange = async (event) => {
+  const handleFileChange = async (event) => 
+  {
     const file = event.target.files[0];
-    if (file) {
+    if (file) 
+    {
       const reader = new FileReader();
-      reader.onload = async(e) => {
-        setFileContent(e.target.result); // Set the file content to state
-        setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
-        setLoading(true)
+      reader.onload = async(e) => 
+      {
+          setFileContent(e.target.result); // Set the file content to state
+          setKey((prevKey) => prevKey + 1); // Force a re-render by updating key
+          setLoading(true)
         
         //Feeds the inputted file to gemini with the following prompt
         try{
-          const geminiResponse = await model.generateContent(
-            `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
-            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
-            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
-            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
+        const geminiResponse = await model.generateContent(
+          `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
+          <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
+          <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
+          <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
           )
           const geminiText = geminiResponse.response.text();
           setGeminiOutput(geminiText)
-          await uploadGemini(geminiText)
+          await uploadGemini(geminiText, file.name);
           setLoading(false)
-        } catch(error) {
-          console.error("error retriving gemini response")
-          setLoading(false)
-        }
-      };
+        }catch(error) {
+        console.error("error retriving gemini response")
+        setLoading(false)
+        };
+      }
       reader.readAsText(file);
-
       // Determine the file type for syntax highlighting
       const extension = file.name.split('.').pop().toLowerCase();
       setFileType(getFileType(extension));
     }
   };
 
-  // Uploads gemini's output to the database
-  const uploadGemini = async (geminiText) => {
-    try{
+  // Uploads gemini's output to
+  const uploadGemini = async (geminiText, accuracytext) => 
+  {
+    try
+    {
+      const accuracyTest = await axios.post('http://localhost:5000/calculate_accuracy',{
+        accuracy_text: accuracytext,
+        gemini_text: geminiText
+      })
+      const finalAccuracy = accuracyTest.data.accuracy_percentage
+      setAccuracyResults(finalAccuracy);
       const response = await axios.post('http://localhost:5000/upload',{
         gemini_text: geminiText,
+        accuracy_text: finalAccuracy
       });
-    }catch(error) {
+    }catch(error) 
+    {
+      console.log(accuracyResults)
       console.error("error uploading gemini output")
     }
   }
@@ -124,7 +140,7 @@ const FileUpload = () => {
     }
   }, [fileContent, fileType, key, isEditing]);
 
-  return (
+  return(
     <div className="file-upload-container">
       <h2 className="file-upload-title">Upload a File</h2>
       <input
@@ -161,16 +177,24 @@ const FileUpload = () => {
           )}
         </div>
       )}
-      {loading ? (<LoadingAnimation/>) : (
+      {loading ? (<LoadingAnimation/>) : 
+      (
        <div> 
       {geminiOutput && (
-        <button className="geminiDownloadButton" onClick={writeToTextFile}>Download Gemini Result</button>
+        <>
+          <button className="geminiDownloadButton" onClick={writeToTextFile}>Download Gemini Result</button>
+          <div className="accuracy-results-container">
+            <h3 className="accuracy-results-title">Accuracy Results:</h3>
+              <pre className="accuracy-results-pre">
+                {accuracyResults}
+              </pre>
+          </div>
+        </>
       )}
       </div>
       )}
       </div>
     </div>
   );
-};
-
+};  
 export default FileUpload;
