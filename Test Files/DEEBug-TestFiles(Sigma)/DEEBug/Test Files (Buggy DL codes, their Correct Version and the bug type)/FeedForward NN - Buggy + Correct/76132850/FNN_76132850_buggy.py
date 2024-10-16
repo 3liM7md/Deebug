@@ -1,0 +1,23 @@
+import numpy as np
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Conv2D, MaxPooling1D, Flatten, Dense
+
+X_train = np.random.rand(100, 3, 1) 
+y_train = np.random.randint(0, 10, (100,)) 
+
+X_test = np.random.rand(50, 3, 1)  
+y_test = np.random.randint(0, 10, (50,)) 
+
+model=Sequential()
+
+model.add(Conv2D(32,(3,3),activation='relu',input_shape=(3,)))
+model.add(MaxPool2D(2,2))
+model.add(Flatten())
+model.add(Dense(100,activation='relu'))
+model.add(Dense(10,activation='softmax'))
+
+model.compile(loss='sparse_categorical_crossentropy',optimizer='adam',metrics=['accuracy'])
+model.fit(X_train,y_train,epochs=10)
+loss, accuracy = odel.evaluate(X_test,y_test)
+print("Test Loss:", loss)
+print("Test Accuracy:", accuracy)
