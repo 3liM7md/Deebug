@@ -1,8 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 
 const Codebase = () => {
     const [codebases, setCodebases] = useState([]);
     const [counter, setCounter] = useState(1);
+    const [loading, setLoading] = useState(true);
+    const userId = 3;
+
+    useEffect(() => {
+        const fetchCodebases = async () => {
+            try {
+                const response = await axios.get(`http://localhost:5000/get_codebases_for_user/${userId}`);
+
+                const formattedCodebases = response.data.map((codebase) => ({
+                    id: codebase.codebaseId,
+                    name: `Codebase #${codebase.codebaseId}`,
+                    isEditing: false,
+                    userId: codebase.userId
+                }));
+                
+                setCodebases(formattedCodebases);
+                setLoading(false);
+            } catch (error) {
+                console.error("Error fetching codebases:", error);
+                setLoading(false);
+            }
+        };
+
+        fetchCodebases();
+    }, [userId]);
+
+    if (loading) {
+        return <p>Loading codebases...</p>;
+    }
 
     const AddCodebase = () => {
         const newCodebase = {

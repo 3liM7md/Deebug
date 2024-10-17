@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from models import db, gemini
+from models import db, gemini, Python, TensorFlow, User, Codebase
 
 app = Flask(__name__)
 CORS(app)
@@ -22,9 +22,11 @@ def convertTestFileToText():
         content  = file.read()
     return jsonify({'content': content}), 200
 
+
+
 ## When testing database please change this to your local enviroment 
 ## not really a good idea to push random stuff to the production database
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:root@localhost:3306/deebug'
 db.init_app(app)
 
 with app.app_context():
@@ -43,6 +45,72 @@ def upload_gemini():
         return jsonify({'message': 'Output saved successfully!'}), 201
 
     return jsonify({'message': 'Output text is required!'}), 400
+
+# Route to fetch all gemini data
+@app.route('/get_gemini', methods=['GET'])
+def get_gemini():
+    gemini_data = gemini.query.all()
+    data = [{'geminiId': g.geminiId, 'content': g.content} for g in gemini_data]
+    return jsonify(data), 200
+
+# Route to fetch all python data
+@app.route('/get_python', methods=['GET'])
+def get_python():
+    python_data = Python.query.all()
+    data = [{'pythonId': p.pythonId, 'content': p.content} for p in python_data]
+    return jsonify(data), 200
+
+# Route to fetch all tensorflow data
+@app.route('/get_tensorflow', methods=['GET'])
+def get_tensorflow():
+    tensorflow_data = TensorFlow.query.all()
+    data = [{'tensorflowId': t.tensorflowId, 'geminiId': t.geminiId, 'accuracy': t.accuracy} for t in tensorflow_data]
+    return jsonify(data), 200
+
+# Route to fetch all user data
+@app.route('/get_users', methods=['GET'])
+def get_users():
+    user_data = User.query.all()
+    data = [{'userId': u.userId, 'username': u.username, 'email': u.email} for u in user_data]
+    return jsonify(data), 200
+
+# Route to fetch all codebase data
+@app.route('/get_codebase', methods=['GET'])
+def get_codebase():
+    codebase_data = Codebase.query.all()
+    data = [
+        {
+            'codebaseId': cb.codebaseId,
+            'userId': cb.userId,
+            'geminiId': cb.geminiId,
+            'tensorflowId': cb.tensorflowId,
+            'pythonId': cb.pythonId
+        } for cb in codebase_data
+    ]
+    return jsonify(data), 200
+
+# Route to fetch all codebases linked to a specific user
+@app.route('/get_codebases_for_user/<int:userId>', methods=['GET'])
+def get_codebases_for_user(userId):
+    # Query codebases by userId
+    codebase_data = Codebase.query.filter_by(userId=userId).all()
+    
+    # Format the response data
+    data = [
+        {
+            'codebaseId': cb.codebaseId,
+            'userId': cb.userId,
+            'geminiId': cb.geminiId,
+            'tensorflowId': cb.tensorflowId,
+            'pythonId': cb.pythonId
+        } for cb in codebase_data
+    ]
+    
+    # Return the response
+    if data:
+        return jsonify(data), 200
+    else:
+        return jsonify({'message': f'No codebases found for user with userId {userId}'}), 404
 
 
 if __name__ == '__main__':
