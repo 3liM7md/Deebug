@@ -1,5 +1,3 @@
-const geminiApiKey = process.env.REACT_APP_GEMINI_API_KEY;
-console.log("Gemini API Key:", geminiApiKey);
 import { useState } from "react";
 import LineChart from "./LineChart.js";
 import { chartData } from "./ChartConfig.js";

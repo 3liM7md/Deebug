@@ -24,9 +24,16 @@ def convertTestFileToText():
         content  = file.read()
     return jsonify({'content': content}), 200
 
+# Load environment variables for database configuration
+DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
+DB_PORT = os.getenv('DATABASE_PORT')
+DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
+DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
+DB_url = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}:/{DB_NAME}'
+
 ## When testing database please change this to your local enviroment 
 ## not really a good idea to push random stuff to the production database
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
+app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}:/{DB_NAME}'
 db.init_app(app)
 
 with app.app_context():
