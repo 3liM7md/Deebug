@@ -62,7 +62,7 @@ const FileUpload = () =>
         }catch(error) {
         console.error("error retriving gemini response")
         setLoading(false)
-        };
+        }
       }
       reader.readAsText(file);
       // Determine the file type for syntax highlighting
