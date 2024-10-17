@@ -23,3 +23,6 @@ yarn-debug.log*
 yarn-error.log*
 
 *venv
+*pycache*
+# Backup created by sql when changes are made to .mwb file
+*mwb.bak*
