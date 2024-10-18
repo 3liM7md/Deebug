@@ -1,0 +1,56 @@
+import LineChart from "./LineChart.js";
+import './App.css';
+import React, { useEffect, useState } from 'react';
+import './App.css';
+import Footer from './components/Footer'; 
+import Header from './components/Header';
+import { Route, Routes, useNavigate } from 'react-router-dom';
+import FileUpload from "./components/upload/fileUpload";
+import { chartData } from "./ChartConfig.js";
+
+function Homepage() {
+    const [data] = useState(chartData);
+    const [authenticated, setAuthenticated] = useState(false);  // Set default as false
+    const [loading, setLoading] = useState(true);  // Loading state to track async effect
+    const navigate = useNavigate();  // useNavigate for redirection
+
+    // useEffect to check authentication and navigate if needed
+    useEffect(() => {
+        const checkAuthentication = () => {
+            const loggedInUser = localStorage.getItem("authenticated");
+            console.log("LoggedInUser from LocalStorage: ", loggedInUser);
+            if (loggedInUser === "true") {
+                setAuthenticated(true);  // Set authenticated to true
+            } else {
+                navigate("/login");  // Redirect to login if not authenticated
+            }
+            setLoading(false);  // Stop loading after authentication check
+        };
+
+        checkAuthentication();
+    }, [navigate]);
+
+    // While checking authentication, show a loading screen or nothing
+    if (loading) {
+        return <div>Loading...</div>;  // Show loading while checking auth
+    }
+
+    // If not authenticated, don't render anything (redundant since we redirect in useEffect)
+    if (!authenticated) {
+        return null;  // Won't render anything until authentication is confirmed
+    }
+
+    // Once authenticated, render the homepage
+    return (
+        <>
+            <Header />
+            <Routes>
+                <Route path="/upload" element={<FileUpload />} />
+                <Route path="/visual" element={<LineChart chartData={data} />} />
+            </Routes>
+            <Footer />
+        </>
+    );
+}
+
+export default Homepage;

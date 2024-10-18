@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { loginCheck, setLoginCheck } from "./App";
+
 const LoginPage = () => {
   const [formData, setFormData] = useState({
     identifier: "", 
@@ -17,7 +17,6 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     console.log("Login Data Submitted:", formData);
-  
     try {
       const response = await fetch("http://127.0.0.1:5000/login", {
         method: "POST",
@@ -28,14 +27,11 @@ const LoginPage = () => {
       });
   
       const data = await response.json();
-  
-    
+
       if (response.ok) {
         console.log(data.message);
-        setLoginCheck(true);
-        const location = useLocation();
-        const redirectTo = location.state?.from;
-        navigate(redirectTo);
+        localStorage.setItem("authenticated", "true");  // Set as string
+        navigate("/");  // Correct path, navigate to Homepage
       } else {
         setError(data.error || "Invalid credentials, please try again.");
       }
