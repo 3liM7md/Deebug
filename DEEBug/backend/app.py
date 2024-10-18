@@ -4,6 +4,9 @@ from flask_cors import CORS
 from models import db, gemini
 import difflib
 import os
+from dotenv import load_dotenv
+load_dotenv()
+
 
 app = Flask(__name__)
 CORS(app)
@@ -26,14 +29,13 @@ def convertTestFileToText():
 
 # Load environment variables for database configuration
 DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
-DB_PORT = os.getenv('DATABASE_PORT')
+DB_PORT = int(os.getenv('DATABASE_PORT', 3306))
 DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
 DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
-DB_url = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}:/{DB_NAME}'
 
 ## When testing database please change this to your local enviroment 
 ## not really a good idea to push random stuff to the production database
-app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}:/{DB_NAME}'
+app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}/{DB_NAME}'
 db.init_app(app)
 
 with app.app_context():
