@@ -47,3 +47,12 @@ exports.retrieveFile = async (fileId) => {
     fileType,
   };
 };
+
+exports.listFiles = async () => {
+  const [files] = await bucket.getFiles();
+  return files.map(file => ({
+    id: file.name.split('.')[0],
+    name: file.name,
+    type: file.name.split('.').pop()
+  }));
+};

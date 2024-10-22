@@ -10,12 +10,84 @@
   margin-bottom: 1rem;
 }
 
-.file-upload-input {
+.button-container {
+  display: flex;
+  gap: 1rem;
   margin-bottom: 1rem;
+}
+
+.file-upload-input {
+  flex: 1;
   padding: 0.5rem;
   border: 1px solid #ccc;
   border-radius: 4px;
+}
+
+.retrieve-button {
+  padding: 0.5rem 1rem;
+  background-color: #4a5568;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.retrieve-button:hover {
+  background-color: #2d3748;
+}
+
+.file-dialog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.file-dialog {
+  background-color: white;
+  padding: 2rem;
+  border-radius: 8px;
+  max-width: 500px;
+  width: 90%;
+}
+
+.file-list {
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 1rem 0;
+}
+
+.file-item {
   width: 100%;
+  padding: 0.5rem;
+  margin: 0.25rem 0;
+  text-align: left;
+  background: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.file-item:hover {
+  background-color: #f7fafc;
+}
+
+.close-dialog {
+  width: 100%;
+  padding: 0.5rem;
+  background-color: #e2e8f0;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-top: 1rem;
 }
 
 .file-content-title {
@@ -32,7 +104,7 @@
   font-family: 'Courier New', Courier, monospace;
 }
 
-.geminiDownloadButton{
+.geminiDownloadButton {
   transition-duration: 0.4s;
   background-color: grey;
   color: white;
@@ -42,7 +114,8 @@
   margin-top: 0.75rem;
   overflow-x: auto;
 }
-.geminiDownloadButton:hover{
+
+.geminiDownloadButton:hover {
   background-color: #f3f4f6;
   color: grey;
 }
