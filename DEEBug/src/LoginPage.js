@@ -30,7 +30,7 @@ const LoginPage = () => {
 
       if (response.ok) {
         console.log(data.message);
-        localStorage.setItem("authenticated", "true");  // Set as string
+        sessionStorage.setItem("authenticated", "true");  // Set as string
         navigate("/");  // Correct path, navigate to Homepage
       } else {
         setError(data.error || "Invalid credentials, please try again.");

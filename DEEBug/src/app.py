@@ -6,6 +6,7 @@ from flask_bcrypt import Bcrypt
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
 
+
 app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 

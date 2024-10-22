@@ -7,6 +7,7 @@ import Header from './components/Header';
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import FileUpload from "./components/upload/fileUpload";
 import { chartData } from "./ChartConfig.js";
+import LogOut from './LogOut';
 
 function Homepage() {
     const [data] = useState(chartData);
@@ -17,7 +18,7 @@ function Homepage() {
     // useEffect to check authentication and navigate if needed
     useEffect(() => {
         const checkAuthentication = () => {
-            const loggedInUser = localStorage.getItem("authenticated");
+            const loggedInUser = sessionStorage.getItem("authenticated");
             console.log("LoggedInUser from LocalStorage: ", loggedInUser);
             if (loggedInUser === "true") {
                 setAuthenticated(true);  // Set authenticated to true
@@ -47,7 +48,8 @@ function Homepage() {
             <Routes>
                 <Route path="/upload" element={<FileUpload />} />
                 <Route path="/visual" element={<LineChart chartData={data} />} />
-            </Routes>
+                <Route path="/logout" element={<LogOut />} />
+                </Routes>
             <Footer />
         </>
     );
