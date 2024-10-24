@@ -1,4 +1,4 @@
-FROM node:22 AS build
+FROM node:22
 
 WORKDIR /usr/src/app/frontend
 
