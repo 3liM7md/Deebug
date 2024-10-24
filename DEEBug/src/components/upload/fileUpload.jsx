@@ -131,6 +131,26 @@ const FileUpload = () =>
     }
   };
 
+  // Training and generating TensorFlow logs
+  const handleTrainAndLog = async () => {
+    try {
+      await axios.post('http://localhost:5000/train_with_logging');
+
+      // Download the generated log
+      const logResponse = await axios.get('http://localhost:5000/download_log/training_log.csv', {
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([logResponse.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'training_log.csv');
+      document.body.appendChild(link);
+      link.click();
+    } catch (error) {
+      console.error('Error during training or log download', error);
+    }
+  };
+
   useEffect(() => {
     if (fileContent && fileType && codeRef.current && !isEditing) {
       hljs.highlightElement(codeRef.current); // Highlight the code block after render
@@ -193,6 +213,9 @@ const FileUpload = () =>
       )}
       </div>
       )}
+      <button onClick={handleTrainAndLog} className="train-log-button">
+          Train Model & Download Logs
+        </button>
       </div>
     </div>
   );
