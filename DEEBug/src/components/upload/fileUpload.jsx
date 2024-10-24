@@ -72,9 +72,9 @@ const FileUpload = () => {
       // Process with Gemini after loading the file
       try {
         const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
-          axios.post('/convert_test_file', { FileID: 'ann' }),
-          axios.post('/convert_test_file', { FileID: 'FNN' }),
-          axios.post('/convert_test_file', { FileID: 'rnn' })
+          axios.post('/api/convert_test_file', { FileID: 'ann' }),
+          axios.post('/api/convert_test_file', { FileID: 'FNN' }),
+          axios.post('/api/convert_test_file', { FileID: 'rnn' })
         ]);
 
         const geminiResponse = await model.generateContent(
@@ -107,9 +107,9 @@ const FileUpload = () => {
 
         try {
           const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
-            axios.post('/convert_test_file', { FileID: 'ann' }),
-            axios.post('/convert_test_file', { FileID: 'FNN' }),
-            axios.post('/convert_test_file', { FileID: 'rnn' })
+            axios.post('/api/convert_test_file', { FileID: 'ann' }),
+            axios.post('/api/convert_test_file', { FileID: 'FNN' }),
+            axios.post('/api/convert_test_file', { FileID: 'rnn' })
           ]);
 
           const geminiResponse = await model.generateContent(
@@ -164,13 +164,13 @@ const FileUpload = () => {
 
   const uploadGemini = async (geminiText, accuracytext) => {
     try {
-      const accuracyTest = await axios.post('/calculate_accuracy', {
+      const accuracyTest = await axios.post('/api/calculate_accuracy', {
         accuracy_text: accuracytext,
         gemini_text: geminiText
       });
       const finalAccuracy = accuracyTest.data.accuracy_percentage;
       setAccuracyResults(finalAccuracy);
-      await axios.post('/upload', {
+      await axios.post('/api/upload', {
         gemini_text: geminiText,
         accuracy_text: finalAccuracy
       });

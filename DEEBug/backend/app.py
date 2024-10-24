@@ -16,7 +16,7 @@ app = Flask(__name__)
 CORS(app)
 
 # Function to convert test files to text for few-shot learning method with gemini
-@app.route('/convert_test_file', methods=['POST'])
+@app.route('/api/convert_test_file', methods=['POST'])
 def convertTestFileToText():
     FileID = request.json.get('FileID')
     file_path = ""
@@ -51,7 +51,7 @@ app.register_blueprint(storage_routes)
 with app.app_context():
     db.create_all()
 
-@app.route('/calculate_accuracy', methods=['POST'])
+@app.route('/api/calculate_accuracy', methods=['POST'])
 def calculate_accuracy():
     gemini_text = request.json.get("gemini_text")
     accuracy_text = request.json.get("accuracy_text")
@@ -70,7 +70,7 @@ def calculate_accuracy():
     # Returning the accuracy with two decimal precision
     return jsonify({'accuracy_percentage': accuracy_percentage}), 200
 
-@app.route('/upload', methods=['POST'])
+@app.route('/api/upload', methods=['POST'])
 def upload_gemini():
     data = request.json
     gemini_text = data.get('gemini_text')
