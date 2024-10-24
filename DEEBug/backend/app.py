@@ -4,6 +4,7 @@ from flask_cors import CORS
 from models import db, gemini
 import difflib
 import os
+import numpy as np
 import tensorflow as tf
 from tensorflow.keras.callbacks import CSVLogger
 
@@ -77,6 +78,41 @@ def upload_gemini():
 
     return jsonify({'message': 'Output text is required!'}), 400
 
+# To generate model
+def generateModel():
+    from keras.models import Sequential
+    from keras.layers import Dense
+    import numpy as np
+
+    # Fix random seed for reproducibility
+    np.random.seed(7)
+
+    # Generating dataset
+    X = []
+    Y = []
+    count = 0
+
+    while count < 10000:
+        count += 1
+        X.append(count / 10000)
+        np.random.seed(count)
+        Y.append((count + 1) / 100)
+
+    # Convert to numpy arrays
+    X = np.array(X)
+    Y = np.array(Y)
+
+    # Create model
+    model = Sequential()
+    model.add(Dense(50, input_dim=1, activation='relu'))
+    model.add(Dense(50, activation='relu'))
+    model.add(Dense(1, activation='linear'))
+
+    model.compile(loss='mse', optimizer='adam')
+
+    return model, X, Y
+
+
 @app.route('/train_with_logging', methods=['POST'])
 def train_with_logging():
     try:
@@ -93,34 +129,23 @@ def train_with_logging():
         csv_logger_path = os.path.join(LOG_FOLDER, 'training_log.csv')
         print(f"Log will be saved to: {csv_logger_path}")
 
-        # Loading dataset and taking MNIST example
-        (x_train, y_train), (x_test, y_test) = tf.keras.datasets.mnist.load_data()
-        x_train, x_test = x_train / 255.0, x_test / 255.0
-
-        model = tf.keras.models.Sequential([
-            tf.keras.layers.Flatten(input_shape=(28, 28)),
-            tf.keras.layers.Dense(128, activation='relu'),
-            tf.keras.layers.Dropout(0.2),
-            tf.keras.layers.Dense(10, activation='softmax')
-        ])
-
-        model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+        # To generate model and dataset
+        model, X, Y = generateModel()
 
         # CSV Logger to save training logs
         csv_logger = CSVLogger(csv_logger_path, append=False)
 
         # Train model and save logs
         print("Training model...")
-        model.fit(x_train, y_train, epochs=5, validation_data=(x_test, y_test), callbacks=[csv_logger])
+        model.fit(X, Y, epochs=150, batch_size=128, validation_split=0.1, callbacks=[csv_logger])
 
         print("Training complete. Logs saved successfully.")
         return jsonify({'message': 'Training complete and logs generated.'}), 200
     except Exception as e:
         print("Error during training: ", str(e))  # Print the error message
-        traceback.print_exc()  
         return jsonify({'error': str(e)}), 500
 
-# Endpoint to download the generated log file
+# To download the generated log file
 @app.route('/download_log/<filename>', methods=['GET'])
 def download_log(filename):
     try:
