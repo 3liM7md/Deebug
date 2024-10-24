@@ -13,11 +13,11 @@ def convertTestFileToText():
     file_path = ""
     match FileID:
         case "ann":
-            file_path = "testfilesForGemini/ann_66389707_correct.py"
+            file_path = "backend/testfilesForGemini/ann_66389707_correct.py"
         case "FNN":
-            file_path = "testfilesForGemini/FNN_31556268_correct.py"
+            file_path = "backend/testfilesForGemini/FNN_31556268_correct.py"
         case "rnn":
-            file_path = "testfilesForGemini/rnn_51971180_correct.py" 
+            file_path = "backend/testfilesForGemini/rnn_51971180_correct.py" 
     with open(file_path,'r') as file:
         content  = file.read()
     return jsonify({'content': content}), 200
