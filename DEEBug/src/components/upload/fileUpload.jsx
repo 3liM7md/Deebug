@@ -8,6 +8,7 @@ import json from 'highlight.js/lib/languages/json';
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import axios from 'axios';
 import LoadingAnimation from '../spinner';
+import { Folder, File } from 'lucide-react';
 import './fileUpload.css';
 
 // Register the languages
@@ -30,22 +31,66 @@ const FileUpload = () => {
   const [loading, setLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [showFileDialog, setShowFileDialog] = useState(false);
-  const [storedFiles, setStoredFiles] = useState([]);
+  const [bucketFiles, setBucketFiles] = useState([]);
+  const [currentPath, setCurrentPath] = useState('');
   const codeRef = useRef(null);
   const editableCodeRef = useRef(null);
 
-  // Fetch stored files on component mount
   useEffect(() => {
-    const fetchStoredFiles = async () => {
+    if (showFileDialog) {
+      fetchBucketFiles(currentPath);
+    }
+  }, [showFileDialog, currentPath]);
+
+  const fetchBucketFiles = async (path) => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`/api/storage/list?prefix=${path}`);
+      setBucketFiles(response.data.files || []);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching bucket files:', error);
+      setLoading(false);
+    }
+  };
+
+  const handleFileSelect = async (fileName) => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`/api/storage/file?name=${fileName}`);
+      const { content, fileType } = response.data;
+
+      setFileContent(content);
+      setFileType(getFileType(fileType));
+      setKey((prevKey) => prevKey + 1);
+      setShowFileDialog(false);
+      setLoading(false);
+
+      // Process with Gemini after loading the file
       try {
-        const response = await axios.get('/api/upload/list');
-        setStoredFiles(response.data.files);
-      } catch (error) {
-        console.error('Error fetching stored files:', error);
+        const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
+          axios.post('/convert_test_file', { FileID: 'ann' }),
+          axios.post('/convert_test_file', { FileID: 'FNN' }),
+          axios.post('/convert_test_file', { FileID: 'rnn' })
+        ]);
+
+        const geminiResponse = await model.generateContent(
+          `Provide a fix to this deep learning model:\n ${content} The following examples are corrected models
+          <EXAMPLE>${annResponse.data.content}</EXAMPLE>
+          <EXAMPLE>${fnnResponse.data.content}</EXAMPLE>
+          <EXAMPLE>${rnnResponse.data.content}</EXAMPLE>`
+        );
+        const geminiText = geminiResponse.response.text();
+        setGeminiOutput(geminiText);
+        await uploadGemini(geminiText, fileName);
+      } catch(error) {
+        console.error("Error retrieving gemini response:", error);
       }
-    };
-    fetchStoredFiles();
-  }, []);
+    } catch (error) {
+      console.error('Error retrieving file:', error);
+      setLoading(false);
+    }
+  };
 
   const handleFileChange = async (event) => {
     const file = event.target.files[0];
@@ -57,18 +102,24 @@ const FileUpload = () => {
         setLoading(true);
 
         try {
+          const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
+            axios.post('/convert_test_file', { FileID: 'ann' }),
+            axios.post('/convert_test_file', { FileID: 'FNN' }),
+            axios.post('/convert_test_file', { FileID: 'rnn' })
+          ]);
+
           const geminiResponse = await model.generateContent(
             `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
-            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'ann'})).data.content}</EXAMPLE>
-            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'FNN'})).data.content}</EXAMPLE>
-            <EXAMPLE>${(await axios.post('http://localhost:5000/convert_test_file',{FileID:'rnn'})).data.content}</EXAMPLE>`
+            <EXAMPLE>${annResponse.data.content}</EXAMPLE>
+            <EXAMPLE>${fnnResponse.data.content}</EXAMPLE>
+            <EXAMPLE>${rnnResponse.data.content}</EXAMPLE>`
           );
           const geminiText = geminiResponse.response.text();
           setGeminiOutput(geminiText);
           await uploadGemini(geminiText, file.name);
           setLoading(false);
         } catch(error) {
-          console.error("error retrieving gemini response");
+          console.error("Error retrieving gemini response:", error);
           setLoading(false);
         }
       };
@@ -78,37 +129,20 @@ const FileUpload = () => {
     }
   };
 
-  const handleRetrieveFile = async (fileId) => {
-    try {
-      setLoading(true);
-      const response = await axios.get(`/api/upload?id=${fileId}`);
-      const { content, fileType } = response.data;
-
-      setFileContent(content);
-      setFileType(getFileType(fileType));
-      setKey((prevKey) => prevKey + 1);
-      setShowFileDialog(false);
-      setLoading(false);
-    } catch (error) {
-      console.error('Error retrieving file:', error);
-      setLoading(false);
-    }
-  };
-
   const uploadGemini = async (geminiText, accuracytext) => {
     try {
-      const accuracyTest = await axios.post('http://localhost:5000/calculate_accuracy', {
+      const accuracyTest = await axios.post('/calculate_accuracy', {
         accuracy_text: accuracytext,
         gemini_text: geminiText
       });
       const finalAccuracy = accuracyTest.data.accuracy_percentage;
       setAccuracyResults(finalAccuracy);
-      await axios.post('http://localhost:5000/upload', {
+      await axios.post('/upload', {
         gemini_text: geminiText,
         accuracy_text: finalAccuracy
       });
     } catch(error) {
-      console.error("error uploading gemini output");
+      console.error("Error uploading gemini output:", error);
     }
   };
 
@@ -147,6 +181,10 @@ const FileUpload = () => {
     }
   };
 
+  const navigateFolder = (folderPath) => {
+    setCurrentPath(folderPath);
+  };
+
   useEffect(() => {
     if (fileContent && fileType && codeRef.current && !isEditing) {
       hljs.highlightElement(codeRef.current);
@@ -168,27 +206,56 @@ const FileUpload = () => {
         />
         <button
           className="retrieve-button"
-          onClick={() => setShowFileDialog(true)}
+          onClick={() => {
+            setShowFileDialog(true);
+            setCurrentPath('');
+          }}
         >
-          Retrieve File
+          Browse Cloud Files
         </button>
       </div>
 
       {showFileDialog && (
         <div className="file-dialog-overlay">
           <div className="file-dialog">
-            <h3>Stored Files</h3>
-            <div className="file-list">
-              {storedFiles.map((file) => (
-                <button
-                  key={file.id}
-                  className="file-item"
-                  onClick={() => handleRetrieveFile(file.id)}
-                >
-                  {file.name}
-                </button>
-              ))}
-            </div>
+            <h3>Cloud Storage Files</h3>
+            {loading ? (
+              <LoadingAnimation />
+            ) : (
+              <div className="file-browser">
+                {currentPath && (
+                  <div
+                    className="file-item"
+                    onClick={() => navigateFolder(currentPath.split('/').slice(0, -2).join('/') + '/')}
+                  >
+                    <Folder className="w-4 h-4 mr-2" />
+                    ..
+                  </div>
+                )}
+                {bucketFiles.length === 0 ? (
+                  <div className="empty-message">No files found in this location</div>
+                ) : (
+                  <div className="file-list">
+                    {bucketFiles.map((file) => (
+                      <div
+                        key={file.name}
+                        className="file-item"
+                        onClick={() => file.isDirectory ?
+                          navigateFolder(file.name) :
+                          handleFileSelect(file.name)}
+                      >
+                        {file.isDirectory ? (
+                          <Folder className="w-4 h-4 mr-2" />
+                        ) : (
+                          <File className="w-4 h-4 mr-2" />
+                        )}
+                        {file.name.split('/').pop()}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <button
               className="close-dialog"
               onClick={() => setShowFileDialog(false)}
