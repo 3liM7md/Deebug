@@ -1,26 +1,20 @@
 from google.cloud import storage
 from flask import Blueprint, jsonify, request
 import os
-import logging
-
-# Set up logging
-logging.basicConfig(level=logging.DEBUG)
-logger = logging.getLogger(__name__)
 
 # Create a Blueprint for storage routes
 storage_routes = Blueprint('storage', __name__, url_prefix='/api/storage')
 
 # Initialize Google Cloud Storage client
 try:
-    BUCKET_NAME = os.getenv('GOOGLE_STORAGE_BUCKET')
+    BUCKET_NAME = os.getenv('GOOGLE_CLOUD_BUCKET_NAME')
     CREDENTIALS_PATH = os.getenv('GOOGLE_APPLICATION_CREDENTIALS')
-    PROJECT_ID = os.getenv('GOOGLE_CLOUD_PROJECT')
+    PROJECT_ID = os.getenv('GOOGLE_CLOUD_PROJECT_ID')
 
     storage_client = storage.Client.from_service_account_json(CREDENTIALS_PATH)
     bucket = storage_client.bucket(BUCKET_NAME)
 
 except Exception as e:
-    logger.error(f"Error initializing Google Cloud Storage: {str(e)}")
     raise
 
 
@@ -28,6 +22,7 @@ except Exception as e:
 def list_files():
     try:
         prefix = request.args.get('prefix', '')
+
         blobs = bucket.list_blobs(prefix=prefix, delimiter='/')
 
         files = []
