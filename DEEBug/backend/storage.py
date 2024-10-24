@@ -72,3 +72,20 @@ def get_file():
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+@storage_routes.route('/upload', methods=['POST'])
+def upload_file():
+    try:
+        data = request.get_json()
+        content = data.get('content')
+        file_name = data.get('fileName')
+
+        if not content or not file_name:
+            return jsonify({'error': 'Content and fileName are required'}), 400
+
+        blob = bucket.blob(file_name)
+        blob.upload_from_string(content)
+
+        return jsonify({'message': 'File uploaded successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500

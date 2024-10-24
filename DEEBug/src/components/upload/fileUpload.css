@@ -153,3 +153,45 @@
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+.button-group {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.upload-button {
+  padding: 5px 10px;
+  background-color: #2196F3;
+  color: white;
+  border: none;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.upload-button:hover {
+  background-color: #1976D2;
+}
+
+.upload-status {
+  padding: 5px 10px;
+  border-radius: 4px;
+  animation: fadeOut 3s forwards;
+}
+
+.upload-status.success {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.upload-status.error {
+  background-color: #f44336;
+  color: white;
+}
+
+@keyframes fadeOut {
+  0% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}

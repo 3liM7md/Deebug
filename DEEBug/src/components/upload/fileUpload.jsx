@@ -33,6 +33,8 @@ const FileUpload = () => {
   const [showFileDialog, setShowFileDialog] = useState(false);
   const [bucketFiles, setBucketFiles] = useState([]);
   const [currentPath, setCurrentPath] = useState('');
+  const [currentFileName, setCurrentFileName] = useState('');
+  const [uploadStatus, setUploadStatus] = useState('');
   const codeRef = useRef(null);
   const editableCodeRef = useRef(null);
 
@@ -62,6 +64,7 @@ const FileUpload = () => {
 
       setFileContent(content);
       setFileType(getFileType(fileType));
+      setCurrentFileName(fileName);
       setKey((prevKey) => prevKey + 1);
       setShowFileDialog(false);
       setLoading(false);
@@ -98,6 +101,7 @@ const FileUpload = () => {
       const reader = new FileReader();
       reader.onload = async(e) => {
         setFileContent(e.target.result);
+        setCurrentFileName(file.name);
         setKey((prevKey) => prevKey + 1);
         setLoading(true);
 
@@ -127,6 +131,35 @@ const FileUpload = () => {
       const extension = file.name.split('.').pop().toLowerCase();
       setFileType(getFileType(extension));
     }
+  };
+
+  const handleUploadToCloud = async () => {
+    if (!fileContent || !currentFileName) {
+      setUploadStatus('No file content or filename available');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await axios.post('/api/storage/upload', {
+        content: isEditing ? editableCodeRef.current.innerText : fileContent,
+        fileName: currentFileName
+      });
+      setUploadStatus('File uploaded successfully!');
+      setLoading(false);
+
+      // Refresh the file list if the dialog is open
+      if (showFileDialog) {
+        fetchBucketFiles(currentPath);
+      }
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      setUploadStatus('Error uploading file');
+      setLoading(false);
+    }
+
+    // Clear the status message after 3 seconds
+    setTimeout(() => setUploadStatus(''), 3000);
   };
 
   const uploadGemini = async (geminiText, accuracytext) => {
@@ -270,9 +303,19 @@ const FileUpload = () => {
         {fileContent && (
           <div key={key}>
             <h3 className="file-content-title">File Content:</h3>
-            <button onClick={handleEditToggle} className="edit-toggle-button">
-              {isEditing ? 'View Code' : 'Edit Code'}
-            </button>
+            <div className="button-group">
+              <button onClick={handleEditToggle} className="edit-toggle-button">
+                {isEditing ? 'View Code' : 'Edit Code'}
+              </button>
+              <button onClick={handleUploadToCloud} className="upload-button">
+                Upload to Cloud
+              </button>
+              {uploadStatus && (
+                <span className={`upload-status ${uploadStatus.includes('Error') ? 'error' : 'success'}`}>
+                  {uploadStatus}
+                </span>
+              )}
+            </div>
             {isEditing ? (
               <pre className="file-content-pre">
                 <code
