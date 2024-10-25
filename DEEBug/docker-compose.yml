@@ -3,9 +3,20 @@ services:
     build:
       context: .
     ports:
-      - "80:80"
-    volumes:
-      - .:/user/src
+      - "3000:3000"    
+    environment:
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+    develop:
+      watch:
+       - action: sync
+         path: .
+         target: /usr/src/app/frontend
+         ignore: 
+           - node_modules/
+           - backend/
+       - action: rebuild
+         path: package.json
 
   backend:
     build:
@@ -14,6 +25,11 @@ services:
       - "5000:5000"
     environment:
       - FLASK_ENV=development
-      - FLASK_APP=backend/app.py
-    volumes:
-      - ./backend:/user/src/backend
+      - FLASK_APP=app.py
+    develop:
+      watch:
+       - action: sync
+         path: ./backend
+         target: /usr/src/app/backend
+         ignore: 
+           - __pycache__/
