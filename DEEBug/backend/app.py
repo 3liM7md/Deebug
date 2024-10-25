@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from models import db, gemini
+from models import db, gemini, User
 import difflib
 import os
 from flask_bcrypt import Bcrypt
@@ -121,18 +121,6 @@ def register():
     db.session.commit()
 
     return jsonify({"message": "User registered successfully!"}), 201
-
-# Define the User model
-class User(db.Model):
-    userId = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(45), nullable=False)
-    email = db.Column(db.String(45), unique=True, nullable=False)
-    password = db.Column(db.String(45), nullable=False)
-
-
-    def __repr__(self):
-        return f'<User {self.username}>'
-
 
 if __name__ == '__main__':
     app.run(debug=True)
