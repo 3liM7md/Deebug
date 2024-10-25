@@ -3,18 +3,17 @@ services:
     build:
       context: .
     ports:
-      - "3000:3000"
+      - "80:80"
     volumes:
-      - .:/user/src/app
+      - .:/user/src
 
   backend:
     build:
-      context: .
-      dockerfile: ./backend/Dockerfile
+      context: ./backend
     ports:
       - "5000:5000"
     environment:
       - FLASK_ENV=development
       - FLASK_APP=backend/app.py
     volumes:
-      - ./backend:/user/src/app/backend
+      - ./backend:/user/src/backend

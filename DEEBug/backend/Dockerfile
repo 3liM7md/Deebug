@@ -2,7 +2,7 @@ FROM python:3.10-slim
 
 WORKDIR /usr/src/app/backend
 
-COPY ../requirements.txt ./
+COPY requirements.txt ./
 RUN pip install -r requirements.txt
 
 ENV FLASK_APP=app.py
