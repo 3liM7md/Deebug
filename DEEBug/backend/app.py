@@ -49,10 +49,6 @@ bcrypt = Bcrypt(app)
 app.register_blueprint(storage_routes)
 
 # Create database tables
-# Register storage routes blueprint
-app.register_blueprint(storage_routes)
-
-# Create database tables
 
 @app.route('/api/calculate_accuracy', methods=['POST'])
 def calculate_accuracy():
