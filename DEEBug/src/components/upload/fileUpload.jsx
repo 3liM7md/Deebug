@@ -169,11 +169,17 @@ const FileUpload = () => {
         gemini_text: geminiText
       });
       const finalAccuracy = accuracyTest.data.accuracy_percentage;
+      if(finalAccuracy == null){
       setAccuracyResults(finalAccuracy);
       await axios.post('/api/upload', {
         gemini_text: geminiText,
-        accuracy_text: finalAccuracy
-      });
+      })}
+      else{
+        setAccuracyResults(finalAccuracy);
+        await axios.post('/api/upload', {
+          gemini_text: geminiText,
+          accuracy_text: finalAccuracy
+        })};
     } catch(error) {
       console.error("Error uploading gemini output:", error);
     }

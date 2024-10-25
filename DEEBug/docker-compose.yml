@@ -1,5 +1,6 @@
 services:
   frontend:
+    container_name: frontend
     build:
       context: .
       dockerfile: Dev_Dockerfile
@@ -8,6 +9,8 @@ services:
     environment:
       - NODE_ENV=development
       - CHOKIDAR_USEPOLLING=true
+    networks:
+      - shared-network
     develop:
       watch:
        - action: sync
@@ -20,6 +23,7 @@ services:
          path: package.json
 
   backend:
+    container_name: backend
     build:
       context: ./backend
       dockerfile: Dev_Dockerfile
@@ -28,10 +32,16 @@ services:
     environment:
       - FLASK_ENV=development
       - FLASK_APP=app.py
+    networks:
+      - shared-network
     develop:
       watch:
-       - action: sync
+       - action: rebuild
          path: ./backend
          target: /usr/src/app/backend
          ignore: 
            - __pycache__/
+
+networks:
+  shared-network:
+    driver: bridge

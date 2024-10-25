@@ -1,17 +1,19 @@
 version: '3'
 services:
   frontend:
+    container_name: frontend
     build:
       context: .
       dockerfile: Production_Dockerfile
     ports:
       - "80:80"
     environment:
-      - NODE_ENV=development
-    depends_on:
-      - backend
+      - NODE_ENV=production
+    networks:
+      - shared-network
 
   backend:
+    container_name: backend
     build:
       context: ./backend
       dockerfile: Production_Dockerfile
@@ -20,4 +22,10 @@ services:
     environment:
       - FLASK_ENV=production
       - FLASK_APP=app.py
+    networks:
+      - shared-network
+
+networks:
+  shared-network:
+    driver: bridge
 

@@ -4,3 +4,5 @@ flask_sqlalchemy
 pymysql
 flask-cors
 python-dotenv
+flask_bcrypt
+google-cloud-storage
