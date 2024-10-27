@@ -2,15 +2,11 @@ FROM node:20
 
 WORKDIR /usr/src/app/frontend
 
-COPY package.json ./
-COPY package-lock.json ./
-COPY .env ./
-RUN npm install
-
-
+COPY package.json package-lock.json .env tailwind.config.js ./
 COPY public ./public
 COPY src ./src
-COPY tailwind.config.js .
+
+RUN npm install
 
 EXPOSE 3000
 
