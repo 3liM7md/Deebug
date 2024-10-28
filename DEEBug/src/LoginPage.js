@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import './AuthenticationCSS.css';
 
 const LoginPage = () => {
   const [formData, setFormData] = useState({
@@ -25,13 +26,13 @@ const LoginPage = () => {
         },
         body: JSON.stringify(formData),
       });
-  
+
       const data = await response.json();
 
       if (response.ok) {
         console.log(data.message);
-        sessionStorage.setItem("authenticated", "true");  // Set as string
-        navigate("/");  // Correct path, navigate to Homepage
+        sessionStorage.setItem("authenticated", "true"); 
+        navigate("/");  
       } else {
         setError(data.error || "Invalid credentials, please try again.");
       }
@@ -42,91 +43,47 @@ const LoginPage = () => {
   };
 
   return (
-    <div style={styles.container}>
-      <form onSubmit={handleSubmit} style={styles.form}>
-        <div style={styles.inputGroup}>
-          <label htmlFor="identifier">Email Address / Username:</label>
-          <input
-            type="text"
-            id="identifier"
-            name="identifier"
-            value={formData.identifier}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        <div style={styles.inputGroup}>
-          <label htmlFor="password">Password:</label>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        <button type="submit" style={styles.button}>
-          Log In
-        </button>
-        {error && <p style={styles.error}>{error}</p>} {/* Display errors */}
-      </form>
-      <p>
-        Don't have an account?{" "}
-        <button onClick={() => navigate("/signup")} style={styles.loginButton}>
-          Sign Up
-        </button>
-      </p>
+    <div className="auth-container">
+      <div className="container">
+        <form onSubmit={handleSubmit} className="form">
+          <div className="input-group">
+            <label htmlFor="identifier">Email Address / Username:</label>
+            <input
+              type="text"
+              id="identifier"
+              name="identifier"
+              value={formData.identifier}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+          <div className="input-group">
+            <label htmlFor="password">Password:</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+          <button type="submit" className="button">
+            Log In
+          </button>
+          {error && <p className="error">{error}</p>} 
+        </form>
+        <p>
+          Don't have an account?{" "}
+          <button onClick={() => navigate("/signup")} className="login-button">
+            Sign Up
+          </button>
+        </p>
+      </div>
     </div>
   );
-};
-
-const styles = {
-  container: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "100vh",
-    fontFamily: "Arial, sans-serif",
-  },
-  form: {
-    width: "300px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "15px",
-  },
-  inputGroup: {
-    display: "flex",
-    flexDirection: "column",
-  },
-  input: {
-    padding: "10px",
-    fontSize: "16px",
-    borderRadius: "5px",
-    border: "1px solid #ccc",
-  },
-  button: {
-    padding: "10px",
-    backgroundColor: "#9370DB",
-    color: "white",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-  },
-  loginButton: {
-    background: "none",
-    border: "none",
-    color: "#9370DB",
-    textDecoration: "underline",
-    cursor: "pointer",
-  },
-  error: {
-    color: "red",
-    marginTop: "10px",
-  },
 };
 
 export default LoginPage;

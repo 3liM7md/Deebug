@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import './AuthenticationCSS.css';
 
 const AuthoPage = () => {
   const [formData, setFormData] = useState({
@@ -34,8 +35,7 @@ const AuthoPage = () => {
       }
 
       const data = await response.json();
-      console.log(data.message)
-
+      console.log(data.message);
 
       navigate("/login");
     } catch (error) {
@@ -49,98 +49,58 @@ const AuthoPage = () => {
   };
 
   return (
-    <div style={styles.container}>
-      <form onSubmit={handleSubmit} style={styles.form}>
-        <div style={styles.inputGroup}>
-          <label htmlFor="email">Email:</label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        <div style={styles.inputGroup}>
-          <label htmlFor="username">Username:</label>
-          <input
-            type="text"
-            id="username"
-            name="username"
-            value={formData.username}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        <div style={styles.inputGroup}>
-          <label htmlFor="password">Password:</label>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            style={styles.input}
-            required
-          />
-        </div>
-        <button type="submit" style={styles.button}>
-          Sign Up
-        </button>
-      </form>
-      <p>
-        Already have an account?{" "}
-        <button onClick={handleLogin} style={styles.loginButton}>
-          Log In
-        </button>
-      </p>
+    <div className="auth-container">
+      <div className="container">
+        <form onSubmit={handleSubmit} className="form">
+          <div className="input-group">
+            <label htmlFor="email">Email:</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+          <div className="input-group">
+            <label htmlFor="username">Username:</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              value={formData.username}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+          <div className="input-group">
+            <label htmlFor="password">Password:</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              className="input"
+              required
+            />
+          </div>
+          <button type="submit" className="button">
+            Sign Up
+          </button>
+        </form>
+        <p>
+          Already have an account?{" "}
+          <button onClick={handleLogin} className="login-button">
+            Log In
+          </button>
+        </p>
+      </div>
     </div>
   );
-};
-
-const styles = {
-  container: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "100vh",
-    fontFamily: "Arial, sans-serif",
-  },
-  form: {
-    width: "300px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "15px",
-  },
-  inputGroup: {
-    display: "flex",
-    flexDirection: "column",
-  },
-  input: {
-    padding: "10px",
-    fontSize: "16px",
-    borderRadius: "5px",
-    border: "1px solid #ccc",
-  },
-  button: {
-    padding: "10px",
-    backgroundColor: "#9370DB",
-    color: "white",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-  },
-  loginButton: {
-    background: "none",
-    border: "none",
-    color: "#9370DB",
-    textDecoration: "underline",
-    cursor: "pointer",
-  },
 };
 
 export default AuthoPage;
