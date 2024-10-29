@@ -1,5 +1,5 @@
 import React from 'react'
-import './logOut.css';
+import './header.css';
 
 const Header = () => {
     return (
