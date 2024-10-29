@@ -1,9 +1,10 @@
 from flask import Flask, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from models import db, gemini
+from models import db, gemini, User
 import difflib
 import os
+from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -13,7 +14,7 @@ load_dotenv()
 from storage import storage_routes
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/*": {"origins": "*"}})
 
 # Function to convert test files to text for few-shot learning method with gemini
 @app.route('/api/convert_test_file', methods=['POST'])
@@ -43,13 +44,11 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # Initialize database
 db.init_app(app)
-
+bcrypt = Bcrypt(app)
 # Register storage routes blueprint
 app.register_blueprint(storage_routes)
 
 # Create database tables
-with app.app_context():
-    db.create_all()
 
 @app.route('/api/calculate_accuracy', methods=['POST'])
 def calculate_accuracy():
@@ -82,6 +81,42 @@ def upload_gemini():
         db.session.commit()
         return jsonify({'message': 'Output saved successfully!'}), 201
     return jsonify({'message': 'Output text is required!'}), 400
+
+@app.route('/login', methods=['POST'])
+def login():
+    print("Received login request")
+    data = request.get_json()
+    identifier = data.get('identifier')
+    password = data.get('password')
+
+    user = User.query.filter((User.username == identifier) | (User.email == identifier)).first()
+   
+    if user and bcrypt.check_password_hash(user.password, password):
+        return jsonify({"message": "Login successful!"}), 200 
+    else:
+        return jsonify({"error": "Not Existing Account"}), 401
+    
+
+@app.route('/register', methods=['POST'])
+def register():
+    print("Received registration request")
+    data = request.get_json()
+    username = data.get('username')
+    email = data.get('email')
+    password = data.get('password')
+
+    existing_user = User.query.filter((User.username == username) | (User.email == email)).first()
+    if existing_user:
+        return jsonify({"error": "Username or email already exists"}), 409
+
+    password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
+
+    new_user = User(username=username, email=email, password=password_hash)
+
+    db.session.add(new_user)
+    db.session.commit()
+
+    return jsonify({"message": "User registered successfully!"}), 201
 
 if __name__ == '__main__':
     app.run(debug=True)
