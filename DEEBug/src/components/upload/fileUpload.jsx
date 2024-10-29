@@ -33,6 +33,7 @@ const FileUpload = () =>
   const [isEditing, setIsEditing] = useState(false);
   const codeRef = useRef(null);
   const editableCodeRef = useRef(null);
+  const [isTraining, setIsTraining] = useState(false);
 
   // Handle file change
   const handleFileChange = async (event) => 
@@ -133,6 +134,7 @@ const FileUpload = () =>
 
   // Training and generating TensorFlow logs
   const handleTrainAndLog = async () => {
+    setIsTraining(true);
     try {
       await axios.post('http://localhost:5000/train_with_logging');
 
@@ -148,6 +150,10 @@ const FileUpload = () =>
       link.click();
     } catch (error) {
       console.error('Error during training or log download', error);
+    }
+    finally 
+    {
+      setIsTraining(false);
     }
   };
 
@@ -220,8 +226,8 @@ const FileUpload = () =>
         
         {/* Conditionally render Train Model & Download Logs button only after file upload */}
         {fileContent && (
-          <button onClick={handleTrainAndLog} className="train-log-button">
-            Train Model & Download Logs
+          <button onClick={handleTrainAndLog} className="train-log-button" disabled={isTraining}>
+            {isTraining ? <LoadingAnimation /> : 'Train Model & Download Logs'}
           </button>
         )}
       </div>
