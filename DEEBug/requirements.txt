@@ -1,7 +1,8 @@
-tensorflow 
 flask
+tensorflow 
 flask_sqlalchemy
 pymysql
 flask-cors
+flask_bcrypt
 python-dotenv
 google-cloud-storage
