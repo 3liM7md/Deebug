@@ -160,7 +160,7 @@ const FileUpload = () =>
     }
   }, [fileContent, fileType, key, isEditing]);
 
-  return(
+  return (
     <div className="file-upload-container">
       <h2 className="file-upload-title">Upload a File</h2>
       <input
@@ -169,53 +169,61 @@ const FileUpload = () =>
         onChange={handleFileChange}
         className="file-upload-input"
       />
-
+  
       <div>
-      {fileContent && (
-        <div key={key}>
-          <h3 className="file-content-title">File Content:</h3>
-          <button onClick={handleEditToggle} className="edit-toggle-button">
-            {isEditing ? 'View Code' : 'Edit Code'}
-          </button>
-          {isEditing ? (
-            <pre className="file-content-pre">
-              <code
-                ref={editableCodeRef}
-                className={`${fileType} editable-code`}
-                contentEditable={true}
-                suppressContentEditableWarning={true}
-              >
-                {fileContent}
-              </code>
-            </pre>
-          ) : (
-            <pre className="file-content-pre">
-              <code ref={codeRef} className={fileType}>
-                {fileContent}
-              </code>
-            </pre>
-          )}
-        </div>
-      )}
-      {loading ? (<LoadingAnimation/>) : 
-      (
-       <div> 
-      {geminiOutput && (
-        <>
-          <button className="geminiDownloadButton" onClick={writeToTextFile}>Download Gemini Result</button>
-          <div className="accuracy-results-container">
-            <h3 className="accuracy-results-title">Accuracy Results:</h3>
-              <pre className="accuracy-results-pre">
-                {accuracyResults}
+        {fileContent && (
+          <div key={key}>
+            <h3 className="file-content-title">File Content:</h3>
+            <button onClick={handleEditToggle} className="edit-toggle-button">
+              {isEditing ? 'View Code' : 'Edit Code'}
+            </button>
+            {isEditing ? (
+              <pre className="file-content-pre">
+                <code
+                  ref={editableCodeRef}
+                  className={`${fileType} editable-code`}
+                  contentEditable={true}
+                  suppressContentEditableWarning={true}
+                >
+                  {fileContent}
+                </code>
               </pre>
+            ) : (
+              <pre className="file-content-pre">
+                <code ref={codeRef} className={fileType}>
+                  {fileContent}
+                </code>
+              </pre>
+            )}
           </div>
-        </>
-      )}
-      </div>
-      )}
-      <button onClick={handleTrainAndLog} className="train-log-button">
-          Train Model & Download Logs
-        </button>
+        )}
+        {loading ? (
+          <LoadingAnimation />
+        ) : (
+          <div>
+            {geminiOutput && (
+              <>
+                <button
+                  className="geminiDownloadButton"
+                  onClick={writeToTextFile}
+                >
+                  Download Gemini Result
+                </button>
+                <div className="accuracy-results-container">
+                  <h3 className="accuracy-results-title">Accuracy Results:</h3>
+                  <pre className="accuracy-results-pre">{accuracyResults}</pre>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        
+        {/* Conditionally render Train Model & Download Logs button only after file upload */}
+        {fileContent && (
+          <button onClick={handleTrainAndLog} className="train-log-button">
+            Train Model & Download Logs
+          </button>
+        )}
       </div>
     </div>
   );
