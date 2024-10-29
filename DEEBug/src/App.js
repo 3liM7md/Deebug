@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import LineChart from "./LineChart.js";
 import { chartData } from "./ChartConfig.js";
