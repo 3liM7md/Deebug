@@ -1,15 +1,30 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from models import db, gemini
+from models import db, gemini, User
 import difflib
 import os
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras.callbacks import CSVLogger
+from modelGenerate import generateModel
+from flask_bcrypt import Bcrypt
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+# Import storage routes after setting environment variables
+from storage import storage_routes
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/*": {"origins": "*"}})
 
-##function to convert test files to text for few-shot learning method with gemini
-@app.route('/convert_test_file', methods=['POST'])
+#  To save TensorFlow log files locally
+LOG_FOLDER = os.path.join(os.getcwd(), 'training_logs')
+
+# Function to convert test files to text for few-shot learning method with gemini
+@app.route('/api/convert_test_file', methods=['POST'])
 def convertTestFileToText():
     FileID = request.json.get('FileID')
     file_path = ""
@@ -19,60 +34,136 @@ def convertTestFileToText():
         case "FNN":
             file_path = "testfilesForGemini/FNN_31556268_correct.py"
         case "rnn":
-            file_path = "testfilesForGemini/rnn_51971180_correct.py" 
+            file_path = "testfilesForGemini/rnn_51971180_correct.py"
     with open(file_path,'r') as file:
         content  = file.read()
     return jsonify({'content': content}), 200
 
-## When testing database please change this to your local enviroment 
-## not really a good idea to push random stuff to the production database
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
+# Load environment variables for database configuration
+DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
+DB_PORT = int(os.getenv('DATABASE_PORT', 3306))
+DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
+DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
+
+# Database configuration
+app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}/{DB_NAME}'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+# Initialize database
 db.init_app(app)
+bcrypt = Bcrypt(app)
+# Register storage routes blueprint
+app.register_blueprint(storage_routes)
 
-with app.app_context():
-    db.create_all()
+# Create database tables
 
-@app.route('/calculate_accuracy', methods=['POST'])
+@app.route('/api/calculate_accuracy', methods=['POST'])
 def calculate_accuracy():
     gemini_text = request.json.get("gemini_text")
     accuracy_text = request.json.get("accuracy_text")
     correct_file_path = os.path.join("../../testingPythonFiles/correctFiles", accuracy_text.replace("_buggy.py", "_correct.py"))
-
     if not os.path.exists(correct_file_path):
         return "Correct file not found!"
-
     with open(correct_file_path, 'r') as f:
         correct_content = f.read()
-
     gemini_lines = gemini_text.splitlines()
     correct_lines = correct_content.splitlines()
-
     diff = difflib.unified_diff(gemini_lines, correct_lines)
-    diff_count = sum(1 for _ in diff) 
-
+    diff_count = sum(1 for _ in diff)
     # Calculate the accuracy based difference
     total_lines = max(len(gemini_lines), len(correct_lines))
     accuracy_percentage = (total_lines - diff_count) / total_lines * 100
-
     # Returning the accuracy with two decimal precision
     return jsonify({'accuracy_percentage': accuracy_percentage}), 200
 
-@app.route('/upload', methods=['POST'])
+@app.route('/api/upload', methods=['POST'])
 def upload_gemini():
     data = request.json
     gemini_text = data.get('gemini_text')
     accuracy_text = data.get('accuracy_text')
-
     if gemini_text and accuracy_text:
         # Create a new record in the gemini table
         new_gemini = gemini(content=gemini_text,accuracy=accuracy_text)
         db.session.add(new_gemini)
         db.session.commit()
         return jsonify({'message': 'Output saved successfully!'}), 201
-
     return jsonify({'message': 'Output text is required!'}), 400
+
+@app.route('/train_with_logging', methods=['POST'])
+def train_with_logging():
+    try:
+        print("Starting TensorFlow training...")
+
+        # Ensure the log folder exists
+        if not os.path.exists(LOG_FOLDER):
+            print(f"Creating log folder at {LOG_FOLDER}")
+            os.makedirs(LOG_FOLDER)
+        else:
+            print(f"Log folder exists at {LOG_FOLDER}")
+
+        # Path for CSV logger
+        csv_logger_path = os.path.join(LOG_FOLDER, 'training_log.csv')
+        print(f"Log will be saved to: {csv_logger_path}")
+
+        # To generate model and dataset
+        model, X, Y = generateModel()
+
+        # CSV Logger to save training logs
+        csv_logger = CSVLogger(csv_logger_path, append=False)
+
+        # Train model and save logs
+        print("Training model...")
+        model.fit(X, Y, epochs=150, batch_size=128, validation_split=0.1, callbacks=[csv_logger])
+
+        print("Training complete. Logs saved successfully.")
+        return jsonify({'message': 'Training complete and logs generated.'}), 200
+    except Exception as e:
+        print("Error during training: ", str(e))  # Print the error message
+        return jsonify({'error': str(e)}), 500
+
+# To download the generated log file
+@app.route('/download_log/<filename>', methods=['GET'])
+def download_log(filename):
+    try:
+        return send_from_directory(LOG_FOLDER, filename, as_attachment=True)
+    except FileNotFoundError:
+        return jsonify({'error': 'File not found'}), 404
+
+@app.route('/login', methods=['POST'])
+def login():
+    print("Received login request")
+    data = request.get_json()
+    identifier = data.get('identifier')
+    password = data.get('password')
+
+    user = User.query.filter((User.username == identifier) | (User.email == identifier)).first()
+   
+    if user and bcrypt.check_password_hash(user.password, password):
+        return jsonify({"message": "Login successful!"}), 200 
+    else:
+        return jsonify({"error": "Not Existing Account"}), 401
+    
+
+@app.route('/register', methods=['POST'])
+def register():
+    print("Received registration request")
+    data = request.get_json()
+    username = data.get('username')
+    email = data.get('email')
+    password = data.get('password')
+
+    existing_user = User.query.filter((User.username == username) | (User.email == email)).first()
+    if existing_user:
+        return jsonify({"error": "Username or email already exists"}), 409
+
+    password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
+
+    new_user = User(username=username, email=email, password=password_hash)
+
+    db.session.add(new_user)
+    db.session.commit()
+
+    return jsonify({"message": "User registered successfully!"}), 201
 
 if __name__ == '__main__':
     app.run(debug=True)
-
-
