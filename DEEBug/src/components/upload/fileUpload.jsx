@@ -37,6 +37,7 @@ const FileUpload = () => {
   const [uploadStatus, setUploadStatus] = useState('');
   const codeRef = useRef(null);
   const editableCodeRef = useRef(null);
+  const [isTraining, setIsTraining] = useState(false);
 
   useEffect(() => {
     if (showFileDialog) {
@@ -86,7 +87,7 @@ const FileUpload = () => {
         const geminiText = geminiResponse.response.text();
         setGeminiOutput(geminiText);
         await uploadGemini(geminiText, fileName);
-      } catch(error) {
+      } catch (error) {
         console.error("Error retrieving gemini response:", error);
       }
     } catch (error) {
@@ -99,7 +100,7 @@ const FileUpload = () => {
     const file = event.target.files[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = async(e) => {
+      reader.onload = async (e) => {
         setFileContent(e.target.result);
         setCurrentFileName(file.name);
         setKey((prevKey) => prevKey + 1);
@@ -122,7 +123,7 @@ const FileUpload = () => {
           setGeminiOutput(geminiText);
           await uploadGemini(geminiText, file.name);
           setLoading(false);
-        } catch(error) {
+        } catch (error) {
           console.error("Error retrieving gemini response:", error);
           setLoading(false);
         }
@@ -180,13 +181,13 @@ const FileUpload = () => {
           gemini_text: geminiText,
           accuracy_text: finalAccuracy
         })};
-    } catch(error) {
+    } catch (error) {
       console.error("Error uploading gemini output:", error);
     }
   };
 
   const writeToTextFile = () => {
-    const blob = new Blob([geminiOutput], {type: "text/plain"});
+    const blob = new Blob([geminiOutput], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -222,6 +223,30 @@ const FileUpload = () => {
 
   const navigateFolder = (folderPath) => {
     setCurrentPath(folderPath);
+  };
+
+  // Training and generating TensorFlow logs
+  const handleTrainAndLog = async () => {
+    setIsTraining(true);
+    try {
+      await axios.post('http://localhost:5000/train_with_logging');
+
+      // Download the generated log
+      const logResponse = await axios.get('http://localhost:5000/download_log/training_log.csv', {
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([logResponse.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'training_log.csv');
+      document.body.appendChild(link);
+      link.click();
+    } catch (error) {
+      console.error('Error during training or log download', error);
+    }
+    finally {
+      setIsTraining(false);
+    }
   };
 
   useEffect(() => {
@@ -304,7 +329,6 @@ const FileUpload = () => {
           </div>
         </div>
       )}
-
       <div>
         {fileContent && (
           <div key={key}>
@@ -343,16 +367,20 @@ const FileUpload = () => {
           </div>
         )}
         {loading ? (
-          <LoadingAnimation/>
+          <LoadingAnimation />
         ) : (
           <div>
             {geminiOutput && (
               <>
-                <button className="geminiDownloadButton" onClick={writeToTextFile}>
+                <button
+                  className="geminiDownloadButton"
+                  onClick={writeToTextFile}
+                >
                   Download Gemini Result
                 </button>
                 <div className="accuracy-results-container">
                   <h3 className="accuracy-results-title">Accuracy Results:</h3>
+                  <pre className="accuracy-results-pre">{accuracyResults}</pre>
                   <pre className="accuracy-results-pre">
                     {accuracyResults}
                   </pre>
@@ -360,6 +388,12 @@ const FileUpload = () => {
               </>
             )}
           </div>
+        )}
+        {/* Conditionally render Train Model & Download Logs button only after file upload */}
+        {fileContent && (
+          <button onClick={handleTrainAndLog} className="train-log-button" disabled={isTraining}>
+            {isTraining ? <LoadingAnimation /> : 'Train Model & Download Logs'}
+          </button>
         )}
       </div>
     </div>
