@@ -55,7 +55,7 @@ with app.app_context():
 def calculate_accuracy():
     gemini_text = request.json.get("gemini_text")
     accuracy_text = request.json.get("accuracy_text")
-    correct_file_path = os.path.join("../../testingPythonFiles/correctFiles", accuracy_text.replace("_buggy.py", "_correct.py"))
+    correct_file_path = os.path.join("../../testingPythonfiles/correctFiles", accuracy_text.replace("_buggy.py", "_correct.py"))
     if not os.path.exists(correct_file_path):
         return "Correct file not found!"
     with open(correct_file_path, 'r') as f:
@@ -85,3 +85,4 @@ def upload_gemini():
 
 if __name__ == '__main__':
     app.run(debug=True)
+

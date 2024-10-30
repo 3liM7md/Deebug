@@ -35,8 +35,31 @@ const FileUpload = () => {
   const [currentPath, setCurrentPath] = useState('');
   const [currentFileName, setCurrentFileName] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
+  const [pythonOutput, setPythonOutput] = useState('');
+  const [executingPython, setExecutingPython] = useState(false);
+  const [textFeedback, setTextFeedback] = useState('');
   const codeRef = useRef(null);
+  const geminiCodeRef = useRef(null);
   const editableCodeRef = useRef(null);
+  const [pyodideReady, setPyodideReady] = useState(false);
+  const pyodideInstance = useRef(null);
+
+  // Pyodide initialization for running python code
+  useEffect(() => {
+    const loadPyodide = async () => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js';
+      script.async = true;
+      script.onload = async () => {
+        pyodideInstance.current = await window.loadPyodide({
+          indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/'
+        });
+        setPyodideReady(true);
+      };
+      document.body.appendChild(script);
+    };
+    loadPyodide();
+  }, []);
 
   useEffect(() => {
     if (showFileDialog) {
@@ -84,7 +107,8 @@ const FileUpload = () => {
           <EXAMPLE>${rnnResponse.data.content}</EXAMPLE>`
         );
         const geminiText = geminiResponse.response.text();
-        setGeminiOutput(geminiText);
+        
+        
         await uploadGemini(geminiText, fileName);
       } catch(error) {
         console.error("Error retrieving gemini response:", error);
@@ -119,7 +143,22 @@ const FileUpload = () => {
             <EXAMPLE>${rnnResponse.data.content}</EXAMPLE>`
           );
           const geminiText = geminiResponse.response.text();
-          setGeminiOutput(geminiText);
+          
+          // Separate code and feedback from geminiText
+          const codeRegex = /```python\n([\s\S]*?)```/;
+          const codeMatch = geminiText.match(codeRegex);
+          
+          if (codeMatch) {
+            const codeOnly = codeMatch[1].trim();
+            setGeminiOutput(codeOnly);
+            // Extract feedback by removing the code block
+            const feedback = geminiText.replace(codeRegex, '').trim();
+            setTextFeedback(feedback);
+          } else {
+            setGeminiOutput(geminiText);
+            setTextFeedback('');
+          }
+          
           await uploadGemini(geminiText, file.name);
           setLoading(false);
         } catch(error) {
@@ -161,6 +200,41 @@ const FileUpload = () => {
     // Clear the status message after 3 seconds
     setTimeout(() => setUploadStatus(''), 3000);
   };
+
+  // Exeucting python code
+  const executePythonCode = async (code) => {
+    if (!pyodideReady) return;
+    setExecutingPython(true);
+    setPythonOutput('');
+   
+    try {
+      await pyodideInstance.current.runPythonAsync(`
+        import sys
+        from io import StringIO
+        old_stdout = sys.stdout
+        sys.stdout = StringIO()
+      `);
+      
+      await pyodideInstance.current.runPythonAsync(code);
+      
+      const output = await pyodideInstance.current.runPythonAsync(`
+        sys.stdout.getvalue()
+      `);
+   
+      await pyodideInstance.current.runPythonAsync(`
+        sys.stdout = old_stdout
+      `);
+      
+      setPythonOutput(output);
+    } catch (error) {
+      const errorMessage = error.message.split('\n').find(line => 
+        line.includes('Error:') || line.includes('Exception:')
+      );
+      setPythonOutput(errorMessage || 'Error occurred');
+    } finally {
+      setExecutingPython(false);
+    }
+   };
 
   const uploadGemini = async (geminiText, accuracytext) => {
     try {
@@ -219,13 +293,18 @@ const FileUpload = () => {
   };
 
   useEffect(() => {
-    if (fileContent && fileType && codeRef.current && !isEditing) {
-      hljs.highlightElement(codeRef.current);
+    if (fileContent && fileType) {
+      if (codeRef.current && !isEditing) {
+        hljs.highlightElement(codeRef.current);
+      }
+      if (editableCodeRef.current && isEditing) {
+        hljs.highlightElement(editableCodeRef.current);
+      }
+      if (geminiCodeRef.current) {
+        hljs.highlightElement(geminiCodeRef.current);
+      }
     }
-    if (fileContent && fileType && editableCodeRef.current && isEditing) {
-      hljs.highlightElement(editableCodeRef.current);
-    }
-  }, [fileContent, fileType, key, isEditing]);
+  }, [fileContent, fileType, key, isEditing, geminiOutput]);
 
   return (
     <div className="file-upload-container">
@@ -299,63 +378,107 @@ const FileUpload = () => {
         </div>
       )}
 
-      <div>
-        {fileContent && (
-          <div key={key}>
-            <h3 className="file-content-title">File Content:</h3>
-            <div className="button-group">
-              <button onClick={handleEditToggle} className="edit-toggle-button">
-                {isEditing ? 'View Code' : 'Edit Code'}
-              </button>
-              <button onClick={handleUploadToCloud} className="upload-button">
-                Upload to Cloud
-              </button>
-              {uploadStatus && (
-                <span className={`upload-status ${uploadStatus.includes('Error') ? 'error' : 'success'}`}>
-                  {uploadStatus}
-                </span>
+      {fileContent && (
+        <div key={key}>
+          <div className="code-comparison-container">
+            {/* Original Code Panel */}
+            <div className="code-panel">
+              <h3 className="code-panel-title">Original Code:</h3>
+              <div className="button-group">
+                <button onClick={handleEditToggle} className="edit-toggle-button">
+                  {isEditing ? 'View Code' : 'Edit Code'}
+                </button>
+                <button onClick={handleUploadToCloud} className="upload-button">
+                  Upload to Cloud
+                </button>
+                {uploadStatus && (
+                  <span className={`upload-status ${uploadStatus.includes('Error') ? 'error' : 'success'}`}>
+                    {uploadStatus}
+                  </span>
+                )}
+              </div>
+              {isEditing ? (
+                <pre className="file-content-pre">
+                  <code
+                    ref={editableCodeRef}
+                    className={`${fileType} editable-code`}
+                    contentEditable={true}
+                    suppressContentEditableWarning={true}
+                  >
+                    {fileContent}
+                  </code>
+                </pre>
+              ) : (
+                <pre className="file-content-pre">
+                  <code ref={codeRef} className={fileType}>
+                    {fileContent}
+                  </code>
+                </pre>
               )}
             </div>
-            {isEditing ? (
-              <pre className="file-content-pre">
-                <code
-                  ref={editableCodeRef}
-                  className={`${fileType} editable-code`}
-                  contentEditable={true}
-                  suppressContentEditableWarning={true}
-                >
-                  {fileContent}
-                </code>
-              </pre>
-            ) : (
-              <pre className="file-content-pre">
-                <code ref={codeRef} className={fileType}>
-                  {fileContent}
-                </code>
-              </pre>
-            )}
-          </div>
-        )}
-        {loading ? (
-          <LoadingAnimation/>
-        ) : (
-          <div>
+
+            {/* Gemini Output Panel */}
             {geminiOutput && (
-              <>
-                <button className="geminiDownloadButton" onClick={writeToTextFile}>
-                  Download Gemini Result
-                </button>
-                <div className="accuracy-results-container">
-                  <h3 className="accuracy-results-title">Accuracy Results:</h3>
-                  <pre className="accuracy-results-pre">
-                    {accuracyResults}
-                  </pre>
-                </div>
-              </>
+              <div className="code-panel">
+                <h3 className="code-panel-title">Improved Code:</h3>
+                <pre className="file-content-pre">
+                  <code ref={geminiCodeRef} className={fileType}>
+                    {geminiOutput}
+                  </code>
+                </pre>
+              </div>
             )}
           </div>
-        )}
-      </div>
+
+          {fileType === 'python' && (
+            <button
+              onClick={() => executePythonCode(isEditing ? editableCodeRef.current.innerText : fileContent)}
+              className="run-button"
+              disabled={executingPython}
+            >
+              {executingPython ? 'Running...' : 'Run Code'}
+            </button>
+          )}
+
+          {pythonOutput && (
+            <div className="python-output">
+              <h3>Code Output:</h3>
+              <pre>
+                <code>{pythonOutput}</code>
+              </pre>
+            </div>
+          )}
+
+          {/* Feedback Section */}
+          {textFeedback && (
+            <div className="feedback-section">
+              <h3>Analysis and Feedback:</h3>
+              <div className="feedback-content">
+                {textFeedback}
+              </div>
+            </div>
+          )}
+
+          {accuracyResults && (
+            <div className="accuracy-results-container">
+              <h3 className="accuracy-results-title">Accuracy Results:</h3>
+              <pre className="accuracy-results-pre">
+                {accuracyResults}
+              </pre>
+            </div>
+          )}
+        </div>
+      )}
+
+      {loading ? (
+        <LoadingAnimation />
+      ) : (
+        geminiOutput && (
+          <button className="geminiDownloadButton" onClick={writeToTextFile}>
+            Download Gemini Result
+          </button>
+        )
+      )}
     </div>
   );
 };
