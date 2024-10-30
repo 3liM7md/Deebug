@@ -1,9 +1,13 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from models import db, gemini, User
 import difflib
 import os
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras.callbacks import CSVLogger
+from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
 
@@ -15,6 +19,9 @@ from storage import storage_routes
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
+
+#  To save TensorFlow log files locally
+LOG_FOLDER = os.path.join(os.getcwd(), 'training_logs')
 
 # Function to convert test files to text for few-shot learning method with gemini
 @app.route('/api/convert_test_file', methods=['POST'])
@@ -81,6 +88,46 @@ def upload_gemini():
         db.session.commit()
         return jsonify({'message': 'Output saved successfully!'}), 201
     return jsonify({'message': 'Output text is required!'}), 400
+
+@app.route('/train_with_logging', methods=['POST'])
+def train_with_logging():
+    try:
+        print("Starting TensorFlow training...")
+
+        # Ensure the log folder exists
+        if not os.path.exists(LOG_FOLDER):
+            print(f"Creating log folder at {LOG_FOLDER}")
+            os.makedirs(LOG_FOLDER)
+        else:
+            print(f"Log folder exists at {LOG_FOLDER}")
+
+        # Path for CSV logger
+        csv_logger_path = os.path.join(LOG_FOLDER, 'training_log.csv')
+        print(f"Log will be saved to: {csv_logger_path}")
+
+        # To generate model and dataset
+        model, X, Y = generateModel()
+
+        # CSV Logger to save training logs
+        csv_logger = CSVLogger(csv_logger_path, append=False)
+
+        # Train model and save logs
+        print("Training model...")
+        model.fit(X, Y, epochs=150, batch_size=128, validation_split=0.1, callbacks=[csv_logger])
+
+        print("Training complete. Logs saved successfully.")
+        return jsonify({'message': 'Training complete and logs generated.'}), 200
+    except Exception as e:
+        print("Error during training: ", str(e))  # Print the error message
+        return jsonify({'error': str(e)}), 500
+
+# To download the generated log file
+@app.route('/download_log/<filename>', methods=['GET'])
+def download_log(filename):
+    try:
+        return send_from_directory(LOG_FOLDER, filename, as_attachment=True)
+    except FileNotFoundError:
+        return jsonify({'error': 'File not found'}), 404
 
 @app.route('/login', methods=['POST'])
 def login():
