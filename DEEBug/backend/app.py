@@ -26,7 +26,10 @@ def convertTestFileToText():
 
 ## When testing database please change this to your local enviroment 
 ## not really a good idea to push random stuff to the production database
+# app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
+## below is the local environment where all functionality works locally
 app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:root@localhost:3306/deebug'
+
 db.init_app(app)
 
 with app.app_context():
