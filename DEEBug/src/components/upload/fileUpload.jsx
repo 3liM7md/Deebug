@@ -43,6 +43,7 @@ const FileUpload = () => {
   const editableCodeRef = useRef(null);
   const [pyodideReady, setPyodideReady] = useState(false);
   const pyodideInstance = useRef(null);
+  const [isTraining, setIsTraining] = useState(false);
 
   // Pyodide initialization for running python code
   useEffect(() => {
@@ -60,6 +61,7 @@ const FileUpload = () => {
     };
     loadPyodide();
   }, []);
+
 
   useEffect(() => {
     if (showFileDialog) {
@@ -110,7 +112,7 @@ const FileUpload = () => {
         
         
         await uploadGemini(geminiText, fileName);
-      } catch(error) {
+      } catch (error) {
         console.error("Error retrieving gemini response:", error);
       }
     } catch (error) {
@@ -123,7 +125,7 @@ const FileUpload = () => {
     const file = event.target.files[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = async(e) => {
+      reader.onload = async (e) => {
         setFileContent(e.target.result);
         setCurrentFileName(file.name);
         setKey((prevKey) => prevKey + 1);
@@ -161,7 +163,7 @@ const FileUpload = () => {
           
           await uploadGemini(geminiText, file.name);
           setLoading(false);
-        } catch(error) {
+        } catch (error) {
           console.error("Error retrieving gemini response:", error);
           setLoading(false);
         }
@@ -248,13 +250,13 @@ const FileUpload = () => {
         gemini_text: geminiText,
         accuracy_text: finalAccuracy
       });
-    } catch(error) {
+    } catch (error) {
       console.error("Error uploading gemini output:", error);
     }
   };
 
   const writeToTextFile = () => {
-    const blob = new Blob([geminiOutput], {type: "text/plain"});
+    const blob = new Blob([geminiOutput], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -290,6 +292,30 @@ const FileUpload = () => {
 
   const navigateFolder = (folderPath) => {
     setCurrentPath(folderPath);
+  };
+
+  // Training and generating TensorFlow logs
+  const handleTrainAndLog = async () => {
+    setIsTraining(true);
+    try {
+      await axios.post('/api/train_with_logging');
+
+      // Download the generated log
+      const logResponse = await axios.get('/api/download_log/training_log.csv', {
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([logResponse.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'training_log.csv');
+      document.body.appendChild(link);
+      link.click();
+    } catch (error) {
+      console.error('Error during training or log download', error);
+    }
+    finally {
+      setIsTraining(false);
+    }
   };
 
   useEffect(() => {
@@ -478,6 +504,11 @@ const FileUpload = () => {
             Download Gemini Result
           </button>
         )
+      )}
+      {fileContent && (
+        <button onClick={handleTrainAndLog} className="train-log-button" disabled={isTraining}>
+          {isTraining ? <LoadingAnimation /> : 'Train Model & Download Logs'}
+        </button>
       )}
     </div>
   );
