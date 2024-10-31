@@ -111,7 +111,79 @@ def get_codebases_for_user(userId):
         return jsonify(data), 200
     else:
         return jsonify({'message': f'No codebases found for user with userId {userId}'}), 404
+    
 
+# Endpoint to add a codebase entry using SQLAlchemy
+@app.route('/add_codebase', methods=['POST'])
+def add_codebase():
+    data = request.json
+    user_id = data.get('userId')
+    codebase_id = data.get('codebaseId')
+    gemini_id = data.get('geminiId')
+    tensorflow_id = data.get('tensorflowId')
+    python_id = data.get('pythonId')
+
+    # Get the maximum codebaseId currently in use
+    max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
+    new_codebase_id = max_codebase + 1 if max_codebase is not None else 1  # Start from 1 if no existing codebase
+
+
+    # Create a new codebase entry
+    new_codebase = Codebase(
+        codebaseId=new_codebase_id,
+        userId=user_id,
+        geminiId=gemini_id,
+        tensorflowId=tensorflow_id,
+        pythonId=python_id
+    )
+    
+    # Add the new codebase to the database
+    try:
+        db.session.add(new_codebase)
+        db.session.commit()
+        return jsonify({'message': 'Codebase added successfully!'}), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+    
+
+@app.route('/delete_codebase/<int:id>', methods=['DELETE'])
+def delete_codebase(id):
+    codebase = Codebase.query.get(id)
+    if not codebase:
+        return jsonify({"message": "Codebase not found"}), 404
+
+    try:
+        db.session.delete(codebase)
+        db.session.commit()
+        return jsonify({"message": "Codebase deleted successfully"}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": "Error deleting codebase", "error": str(e)}), 500
+
+# Route to fetch a single codebase and its related details by codebaseId
+@app.route('/get_codebase/<int:codebaseId>', methods=['GET'])
+def get_codebase_by_id(codebaseId):
+    # Query for the specific codebase by its ID
+    codebase = Codebase.query.get(codebaseId)
+    
+    # Check if the codebase exists
+    if not codebase:
+        return jsonify({"message": "Codebase not found"}), 404
+
+    # Format the response with related data
+    codebase_data = {
+        'codebaseId': codebase.codebaseId,
+        'userId': codebase.userId,
+        'geminiId': codebase.geminiId,
+        'geminiContent': codebase.gemini.content if codebase.gemini else None,
+        'tensorflowId': codebase.tensorflowId,
+        'tensorflowAccuracy': codebase.tensorflow.accuracy if codebase.tensorflow else None,
+        'pythonId': codebase.pythonId,
+        'pythonContent': codebase.python.content if codebase.python else None
+    }
+
+    return jsonify(codebase_data), 200
 
 if __name__ == '__main__':
     app.run(debug=True)

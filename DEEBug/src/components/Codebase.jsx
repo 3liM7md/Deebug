@@ -2,52 +2,77 @@
 import { cn } from "../utils/util";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
 const Codebase = () => {
     const [codebases, setCodebases] = useState([]);
-    const [counter, setCounter] = useState(1);
     const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
+
     const userId = 1;
 
+    const fetchCodebases = async () => {
+        try {
+            const response = await axios.get(`http://localhost:5000/get_codebases_for_user/${userId}`);
+
+            const formattedCodebases = response.data.map((codebase, index) => ({
+                id: codebase.codebaseId,
+                name: `Codebase #${index + 1}`,
+                isEditing: false,
+                userId: codebase.userId
+            }));                
+            setCodebases(formattedCodebases);
+            setLoading(false);
+        } catch (error) {
+            console.error("Error fetching codebases:", error);
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const fetchCodebases = async () => {
-            try {
-                const response = await axios.get(`http://localhost:5000/get_codebases_for_user/${userId}`);
-
-                const formattedCodebases = response.data.map((codebase) => ({
-                    id: codebase.codebaseId,
-                    name: `Codebase #${codebase.codebaseId}`,
-                    isEditing: false,
-                    userId: codebase.userId
-                }));                
-                setCodebases(formattedCodebases);
-                setLoading(false);
-            } catch (error) {
-                console.error("Error fetching codebases:", error);
-                setLoading(false);
-            }
-        };
-
         fetchCodebases();
     }, [userId]);
 
     if (loading) {
         return <p>Loading codebases...</p>;
-    }
+    }    
 
-    const AddCodebase = () => {
+    const AddCodebase = async () => {
         const newCodebase = {
-            id: Date.now(),
-            name: `Codebase #${counter}`,
-            isEditing: false,
+            userId: userId,
+            geminiId: 1,  // Replace with actual geminiId if needed
+            tensorflowId: 1,  // Replace with actual tensorflowId if needed
+            pythonId: 1,  // Replace with actual pythonId if needed
         };
-        setCodebases([...codebases, newCodebase]);
-        setCounter(counter + 1);
+    
+        try {
+            // Add codebase to backend
+            const response = await axios.post('http://localhost:5000/add_codebase', newCodebase);
+    
+            // Append to the list if successful
+            if (response.status === 201) {
+                setCodebases([...codebases, newCodebase]);
+                await fetchCodebases();
+            }
+        } catch (error) {
+            console.error("Error adding codebase:", error);
+        }
     };
 
-    const DeleteCodebase = (id) => {
-        const updatedCodebases = codebases.filter((codebase) => codebase.id !== id);
-        setCodebases(updatedCodebases);
+    const DeleteCodebase = async (id) => {
+        const confirmDelete = window.confirm("Are you sure you want to delete this codebase?");
+        if (!confirmDelete) return;
+    
+        try {
+            // Send a delete request to the backend
+            await axios.delete(`http://localhost:5000/delete_codebase/${id}`);
+            
+            // Remove the codebase from the local state
+            const updatedCodebases = codebases.filter((codebase) => codebase.id !== id);
+            setCodebases(updatedCodebases);
+        } catch (error) {
+            console.error("Error deleting codebase:", error);
+        }
     };
 
     const ToggleEdit = (id) => {
@@ -70,6 +95,12 @@ const Codebase = () => {
         setCodebases(updatedCodebases);
     };
 
+    
+
+    const openDetailsPage = (codebaseId) => {
+        navigate(`/codebase/${codebaseId}`);
+    };
+
     return (
         <>
             <div>
@@ -85,7 +116,8 @@ const Codebase = () => {
             {codebases.map((codebase) => (
                     <div 
                         key={codebase.id} 
-                        className="bg-purple-400 p-4 shadow-lg rounded-lg mb-3"
+                        className="bg-purple-400 p-4 shadow-lg rounded-3xl mb-3"
+                        onClick={() => openDetailsPage(codebase.id)} // Open details page on card click
                     >
                         {codebase.isEditing ? (
                             <input 
@@ -98,7 +130,7 @@ const Codebase = () => {
                             <div className="max-w-full w-full group/card">
                                 <div
                                 className={cn(
-                                    " cursor-pointer overflow-hidden relative card h-72 rounded-md shadow-xl  max-w-60 mx-auto backgroundImage flex flex-col justify-between p-4",
+                                    " cursor-pointer overflow-hidden relative card h-72 rounded-3xl shadow-xl  max-w-60 mx-auto backgroundImage flex flex-col justify-between p-4",
                                     "bg-[url(https://images.unsplash.com/photo-1544077960-604201fe74bc?ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&ixlib=rb-1.2.1&auto=format&fit=crop&w=1651&q=80)] bg-cover"
                                 )}
                                 >
@@ -131,12 +163,12 @@ const Codebase = () => {
                                 Delete
                             </button>
 
-                            <button 
+                            {/* <button 
                                 className="bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-700"
                                 onClick={() => ToggleEdit(codebase.id)}
                             >
                                 {codebase.isEditing ? 'Save' : 'Edit'}
-                            </button>
+                            </button> */}
                         </div>
                     </div>
                 ))}
