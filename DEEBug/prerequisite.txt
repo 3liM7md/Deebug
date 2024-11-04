@@ -16,4 +16,4 @@ then run the code again and see if it is fixed.
 
 Once you are done with everything run this code in the powershell
 
-Set-ExecutionPolicy Restricted -Scope CurrentUser
+Set-ExecutionPolicy Restricted -Scope CurrentUser  

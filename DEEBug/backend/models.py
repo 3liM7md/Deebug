@@ -7,6 +7,7 @@ class gemini(db.Model):
 
     geminiId = db.Column(db.Integer, primary_key=True, autoincrement=True)
     content = db.Column(db.Text, nullable=False)
+    accuracy = db.Column(db.Double, nullable=False)
 
     def __init__(self,content):
         self.content = content
@@ -22,13 +23,6 @@ class TensorFlow(db.Model):
     geminiId = db.Column(db.Integer, db.ForeignKey('gemini.geminiId'), nullable=True)
     accuracy = db.Column(db.String(45), nullable=True)
 
-class User(db.Model):
-    __tablename__ = 'user'
-    userId = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(45), nullable=True)
-    password = db.Column(db.String(45), nullable=True)
-    email = db.Column(db.String(45), nullable=True)
-
 class Codebase(db.Model):
     __tablename__ = 'codebase'
     codebaseId = db.Column(db.Integer, primary_key=True)
@@ -42,3 +36,17 @@ class Codebase(db.Model):
     python = db.relationship('Python', backref='codebases', lazy='joined', uselist=False)
 
 
+    def __init__(self,content, accuracy):
+        self.content = content
+        self.accuracy = accuracy
+
+# Define the User model
+class User(db.Model):
+    userId = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(45), nullable=False)
+    email = db.Column(db.String(45), unique=True, nullable=False)
+    password = db.Column(db.String(45), nullable=False)
+
+
+    def __repr__(self):
+        return f'<User {self.username}>'

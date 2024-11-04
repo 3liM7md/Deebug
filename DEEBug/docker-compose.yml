@@ -1,0 +1,47 @@
+services:
+  frontend:
+    container_name: frontend
+    build:
+      context: .
+      dockerfile: Dev_Dockerfile
+    ports:
+      - "3000:3000"    
+    environment:
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+    networks:
+      - shared-network
+    develop:
+      watch:
+       - action: sync
+         path: .
+         target: /usr/src/app/frontend
+         ignore: 
+           - node_modules/
+           - backend/
+       - action: rebuild
+         path: package.json
+
+  backend:
+    container_name: backend
+    build:
+      context: ./backend
+      dockerfile: Dev_Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=development
+      - FLASK_APP=app.py
+    networks:
+      - shared-network
+    develop:
+      watch:
+       - action: rebuild
+         path: ./backend
+         target: /usr/src/app/backend
+         ignore: 
+           - __pycache__/
+
+networks:
+  shared-network:
+    driver: bridge
