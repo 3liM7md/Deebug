@@ -27,8 +27,6 @@ def convertTestFileToText():
 ## When testing database please change this to your local enviroment 
 ## not really a good idea to push random stuff to the production database
 app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://outreach_proj1:Glowing8Orion8Star@db.cs.dal.ca/outreach_proj1'
-## below is the local environment where all functionality works locally
-## app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:root@localhost:3306/deebug'
 
 db.init_app(app)
 
@@ -49,71 +47,57 @@ def upload_gemini():
 
     return jsonify({'message': 'Output text is required!'}), 400
 
-# Route to fetch all gemini data
-@app.route('/get_gemini', methods=['GET'])
-def get_gemini():
-    gemini_data = gemini.query.all()
-    data = [{'geminiId': g.geminiId, 'content': g.content} for g in gemini_data]
-    return jsonify(data), 200
+# Route to fetch user details by userId
+@app.route('/get_user_details/<int:userId>', methods=['GET'])
+def get_user_details(userId):
+    # Query the User table by userId
+    user = User.query.get(userId)
+    
+    # Check if the user exists
+    if not user:
+        return jsonify({"message": "User not found"}), 404
 
-# Route to fetch all python data
-@app.route('/get_python', methods=['GET'])
-def get_python():
-    python_data = Python.query.all()
-    data = [{'pythonId': p.pythonId, 'content': p.content} for p in python_data]
-    return jsonify(data), 200
+    # Format the response with user details
+    user_data = {
+        'userId': user.userId,
+        'username': user.username,
+        'email': user.email,
+        'password': user.password  # Be cautious including password in response if in a real app; here only for demonstration
+    }
 
-# Route to fetch all tensorflow data
-@app.route('/get_tensorflow', methods=['GET'])
-def get_tensorflow():
-    tensorflow_data = TensorFlow.query.all()
-    data = [{'tensorflowId': t.tensorflowId, 'geminiId': t.geminiId, 'accuracy': t.accuracy} for t in tensorflow_data]
-    return jsonify(data), 200
-
-# Route to fetch all user data
-@app.route('/get_users', methods=['GET'])
-def get_users():
-    user_data = User.query.all()
-    data = [{'userId': u.userId, 'username': u.username, 'email': u.email} for u in user_data]
-    return jsonify(data), 200
-
-# Route to fetch all codebase data
-@app.route('/get_codebase', methods=['GET'])
-def get_codebase():
-    codebase_data = Codebase.query.all()
-    data = [
-        {
-            'codebaseId': cb.codebaseId,
-            'userId': cb.userId,
-            'geminiId': cb.geminiId,
-            'tensorflowId': cb.tensorflowId,
-            'pythonId': cb.pythonId
-        } for cb in codebase_data
-    ]
-    return jsonify(data), 200
+    return jsonify(user_data), 200
 
 # Route to fetch all codebases linked to a specific user
 @app.route('/get_codebases_for_user/<int:userId>', methods=['GET'])
 def get_codebases_for_user(userId):
-    # Query codebases by userId
-    codebase_data = Codebase.query.filter_by(userId=userId).all()
-    
-    # Format the response data
-    data = [
-        {
-            'codebaseId': cb.codebaseId,
-            'userId': cb.userId,
-            'geminiId': cb.geminiId,
-            'tensorflowId': cb.tensorflowId,
-            'pythonId': cb.pythonId
-        } for cb in codebase_data
-    ]
-    
-    # Return the response
-    if data:
-        return jsonify(data), 200
-    else:
-        return jsonify({'message': f'No codebases found for user with userId {userId}'}), 404
+    try:
+        # Query codebases by userId
+        codebase_data = Codebase.query.filter_by(userId=userId).all()
+
+        # Format the response data
+        data = [
+            {
+                'codebaseId': cb.codebaseId,
+                'userId': cb.userId,
+                'geminiId': cb.geminiId,
+                'geminiContent': cb.gemini.content if cb.gemini else None,
+                'geminiAccuracy': cb.gemini.accuracy if cb.gemini else None,
+                'tensorflowId': cb.tensorflowId,
+                'tensorflowAccuracy': cb.tensorflow.accuracy if cb.tensorflow else None,
+                'pythonId': cb.pythonId,
+                'pythonContent': cb.python.content if cb.python else None
+            } for cb in codebase_data
+        ]
+
+        # Return the response
+        if data:
+            return jsonify(data), 200
+        else:
+            return jsonify({'message': f'No codebases found for user with userId {userId}'}), 404
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
     
 
 # Endpoint to add a codebase entry using SQLAlchemy
@@ -121,23 +105,25 @@ def get_codebases_for_user(userId):
 def add_codebase():
     data = request.json
     user_id = data.get('userId')
-    codebase_id = data.get('codebaseId')
     gemini_id = data.get('geminiId')
     tensorflow_id = data.get('tensorflowId')
     python_id = data.get('pythonId')
+
+    # Validate input
+    if user_id is None:
+        return jsonify({'error': 'userId is required'}), 400
 
     # Get the maximum codebaseId currently in use
     max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
     new_codebase_id = max_codebase + 1 if max_codebase is not None else 1  # Start from 1 if no existing codebase
 
-
-    # Create a new codebase entry
+    # Create a new codebase entry, allowing for NULL values
     new_codebase = Codebase(
         codebaseId=new_codebase_id,
         userId=user_id,
-        geminiId=gemini_id,
-        tensorflowId=tensorflow_id,
-        pythonId=python_id
+        geminiId=gemini_id,  # Can be None
+        tensorflowId=tensorflow_id,  # Can be None
+        pythonId=python_id  # Can be None
     )
     
     # Add the new codebase to the database
@@ -148,6 +134,7 @@ def add_codebase():
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
+
     
 
 @app.route('/delete_codebase/<int:id>', methods=['DELETE'])

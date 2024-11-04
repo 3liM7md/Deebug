@@ -5,22 +5,38 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
 const Codebase = () => {
+    // State for holding list of codebases, loading status, and user details
     const [codebases, setCodebases] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [userDetails, setUserDetails] = useState(null);
     const navigate = useNavigate();
 
+    // Temporary static user ID, modify if needed as of now 4 users exist, [1,2,3,4]
     const userId = 1;
 
+    // Fetches user details from the backend
+    const fetchUserDetails = async () => {
+        try {
+            const response = await axios.get(`http://localhost:5000/get_user_details/${userId}`);
+            setUserDetails(response.data); // Set the user details in state
+        } catch (error) {
+            console.error("Error fetching user details:", error);
+        }
+    };
+
+    // Fetches codebases for the specific user from the backend
     const fetchCodebases = async () => {
         try {
             const response = await axios.get(`http://localhost:5000/get_codebases_for_user/${userId}`);
 
+            // Formats the codebases with additional data (name, editing status)
             const formattedCodebases = response.data.map((codebase, index) => ({
                 id: codebase.codebaseId,
                 name: `Codebase #${index + 1}`,
                 isEditing: false,
                 userId: codebase.userId
-            }));                
+            }));         
+            // Stores formatted codebases in state       
             setCodebases(formattedCodebases);
             setLoading(false);
         } catch (error) {
@@ -29,20 +45,21 @@ const Codebase = () => {
         }
     };
 
+    // Calls fetch functions on component mount
     useEffect(() => {
+        fetchUserDetails();
         fetchCodebases();
     }, [userId]);
 
+    // Shows loading message while data is being fetched
     if (loading) {
         return <p>Loading codebases...</p>;
     }    
 
+    // Adds a new codebase to the backend and updates the list in state
     const AddCodebase = async () => {
         const newCodebase = {
-            userId: userId,
-            geminiId: 1,  // Replace with actual geminiId if needed
-            tensorflowId: 1,  // Replace with actual tensorflowId if needed
-            pythonId: 1,  // Replace with actual pythonId if needed
+            userId: userId
         };
     
         try {
@@ -52,13 +69,14 @@ const Codebase = () => {
             // Append to the list if successful
             if (response.status === 201) {
                 setCodebases([...codebases, newCodebase]);
-                await fetchCodebases();
+                await fetchCodebases();// Refreshes codebases list
             }
         } catch (error) {
             console.error("Error adding codebase:", error);
         }
     };
 
+    // Deletes a codebase by ID after confirming with the user
     const DeleteCodebase = async (id) => {
         const confirmDelete = window.confirm("Are you sure you want to delete this codebase?");
         if (!confirmDelete) return;
@@ -75,7 +93,10 @@ const Codebase = () => {
         }
     };
 
-    const ToggleEdit = (id) => {
+    /**
+     * Code commented as discussed with Technical Director, below code is for the Edit button, however functionality will be worked on in the future
+     * 
+     * const ToggleEdit = (id) => {
         const updatedCodebases = codebases.map((codebase) => {
             if (codebase.id === id) {
                 return { ...codebase, isEditing: !codebase.isEditing };
@@ -94,6 +115,8 @@ const Codebase = () => {
         });
         setCodebases(updatedCodebases);
     };
+     */
+    
 
     
 
@@ -119,6 +142,10 @@ const Codebase = () => {
                         className="bg-purple-400 p-4 shadow-lg rounded-3xl mb-3"
                         onClick={() => openDetailsPage(codebase.id)} // Open details page on card click
                     >
+                        {/*
+
+                        Code commented as discussed with Technical Director, below code is for the Edit button, however functionality will be worked on in the future
+                        
                         {codebase.isEditing ? (
                             <input 
                                 type="text" 
@@ -127,7 +154,10 @@ const Codebase = () => {
                                 className="p-2 border rounded-lg w-full mb-2"
                             />
                         ) : (
-                            <div className="max-w-full w-full group/card">
+                            Card content goes here
+                        )} */}
+
+                        {<div className="max-w-full w-full group/card">
                                 <div
                                 className={cn(
                                     " cursor-pointer overflow-hidden relative card h-72 rounded-3xl shadow-xl  max-w-60 mx-auto backgroundImage flex flex-col justify-between p-4",
@@ -138,7 +168,7 @@ const Codebase = () => {
                                 <div className="flex flex-row items-center space-x-4 z-10">
                                     <div className="flex flex-col">
                                     <p className="font-normal text-base text-gray-50 relative z-10">
-                                        User Name
+                                        {userDetails ? userDetails.username : "Loading..."}
                                     </p>
                                     </div>
                                 </div>
@@ -152,8 +182,7 @@ const Codebase = () => {
                                     </p>
                                 </div>
                                 </div>
-                            </div>
-                        )}
+                            </div>}
                         
                         <div className="flex space-x-2 mt-2">
                             <button 
@@ -163,7 +192,10 @@ const Codebase = () => {
                                 Delete
                             </button>
 
-                            {/* <button 
+                            {/*
+                            Code commented as discussed with Technical Director, below code is for the Edit button, however functionality will be worked on in the future
+                            
+                            <button 
                                 className="bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-700"
                                 onClick={() => ToggleEdit(codebase.id)}
                             >

@@ -33,11 +33,12 @@ class Codebase(db.Model):
     __tablename__ = 'codebase'
     codebaseId = db.Column(db.Integer, primary_key=True)
     userId = db.Column(db.Integer, db.ForeignKey('user.userId'), nullable=False)
-    geminiId = db.Column(db.Integer, db.ForeignKey('gemini.geminiId'), nullable=False)
-    tensorflowId = db.Column(db.Integer, db.ForeignKey('tensorflow.tensorflowId'), nullable=False)
-    pythonId = db.Column(db.Integer, db.ForeignKey('python.pythonId'), nullable=False)
+    geminiId = db.Column(db.Integer, db.ForeignKey('gemini.geminiId'), nullable=True)
+    tensorflowId = db.Column(db.Integer, db.ForeignKey('tensorflow.tensorflowId'), nullable=True)
+    pythonId = db.Column(db.Integer, db.ForeignKey('python.pythonId'), nullable=True)
 
-    user = db.relationship('User', backref=db.backref('codebases', lazy=True))
-    gemini = db.relationship('gemini', backref=db.backref('codebases', lazy=True))
-    tensorflow = db.relationship('TensorFlow', backref=db.backref('codebases', lazy=True))
-    python = db.relationship('Python', backref=db.backref('codebases', lazy=True))
+    gemini = db.relationship('gemini', backref='codebases', lazy='joined', uselist=False)
+    tensorflow = db.relationship('TensorFlow', backref='codebases', lazy='joined', uselist=False)
+    python = db.relationship('Python', backref='codebases', lazy='joined', uselist=False)
+
+
