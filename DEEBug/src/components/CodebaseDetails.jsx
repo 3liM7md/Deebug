@@ -10,7 +10,7 @@ const CodebaseDetails = () => {
     useEffect(() => {
         const fetchCodebaseDetails = async () => {
             try {
-                const response = await axios.get(`http://localhost:5000/get_codebase/${codebaseId}`);
+                const response = await axios.get(`/api/get_codebase/${codebaseId}`);
                 setCodebaseDetails(response.data);
             } catch (error) {
                 console.error("Error fetching codebase details:", error);

@@ -17,7 +17,7 @@ const Codebase = () => {
     // Fetches user details from the backend
     const fetchUserDetails = async () => {
         try {
-            const response = await axios.get(`http://localhost:5000/get_user_details/${userId}`);
+            const response = await axios.get(`/api/get_user_details/${userId}`);
             setUserDetails(response.data); // Set the user details in state
         } catch (error) {
             console.error("Error fetching user details:", error);
@@ -27,7 +27,7 @@ const Codebase = () => {
     // Fetches codebases for the specific user from the backend
     const fetchCodebases = async () => {
         try {
-            const response = await axios.get(`http://localhost:5000/get_codebases_for_user/${userId}`);
+            const response = await axios.get(`/api/get_codebases_for_user/${userId}`);
 
             // Formats the codebases with additional data (name, editing status)
             const formattedCodebases = response.data.map((codebase, index) => ({
@@ -64,7 +64,7 @@ const Codebase = () => {
     
         try {
             // Add codebase to backend
-            const response = await axios.post('http://localhost:5000/add_codebase', newCodebase);
+            const response = await axios.post('/api/add_codebase', newCodebase);
     
             // Append to the list if successful
             if (response.status === 201) {
@@ -83,7 +83,7 @@ const Codebase = () => {
     
         try {
             // Send a delete request to the backend
-            await axios.delete(`http://localhost:5000/delete_codebase/${id}`);
+            await axios.delete(`/api/delete_codebase/${id}`);
             
             // Remove the codebase from the local state
             const updatedCodebases = codebases.filter((codebase) => codebase.id !== id);
@@ -94,7 +94,7 @@ const Codebase = () => {
     };
 
     /**
-     * Code commented as discussed with Technical Director, below code is for the Edit button, however functionality will be worked on in the future
+     * TODO: Finish Implementing the Edit Button,below code is for the Edit button
      * 
      * const ToggleEdit = (id) => {
         const updatedCodebases = codebases.map((codebase) => {
@@ -144,7 +144,7 @@ const Codebase = () => {
                     >
                         {/*
 
-                        Code commented as discussed with Technical Director, below code is for the Edit button, however functionality will be worked on in the future
+                        TODO: Finish Implementing the Edit Button,below code is for the Edit button
                         
                         {codebase.isEditing ? (
                             <input 
@@ -193,7 +193,7 @@ const Codebase = () => {
                             </button>
 
                             {/*
-                            Code commented as discussed with Technical Director, below code is for the Edit button, however functionality will be worked on in the future
+                            TODO: Finish Implementing the Edit Button,below code is for the Edit button
                             
                             <button 
                                 className="bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-700"

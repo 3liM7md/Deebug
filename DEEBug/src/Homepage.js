@@ -8,6 +8,8 @@ import { Route, Routes, useNavigate } from 'react-router-dom';
 import FileUpload from "./components/upload/fileUpload";
 import { chartData } from "./ChartConfig.js";
 import LogOut from './LogOut';
+import Codebase from "./components/Codebase.jsx";
+import CodebaseDetails from './components/CodebaseDetails';
 
 function Homepage() {
     const [data] = useState(chartData);
@@ -49,7 +51,11 @@ function Homepage() {
                 <Route path="/upload" element={<FileUpload />} />
                 <Route path="/visual" element={<LineChart chartData={data} />} />
                 <Route path="/logout" element={<LogOut />} />
-                </Routes>
+                <Route path="/upload" element={<div><FileUpload /></div>} />
+                <Route path="/visual" element={<div> <LineChart chartData={data} /></div>} />
+                <Route path="/projects" element={<div><Codebase/></div>}/>
+                <Route path="/codebase/:codebaseId" element={<CodebaseDetails />} />
+            </Routes>
             <Footer />
         </>
     );
