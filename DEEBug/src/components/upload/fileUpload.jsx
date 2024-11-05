@@ -37,6 +37,9 @@ const FileUpload = () => {
   const [uploadStatus, setUploadStatus] = useState('');
   const codeRef = useRef(null);
   const editableCodeRef = useRef(null);
+  const [feedback, setFeedback] = useState(''); 
+  const [feedbackStatus, setFeedbackStatus] = useState(''); 
+ 
 
   useEffect(() => {
     if (showFileDialog) {
@@ -55,6 +58,29 @@ const FileUpload = () => {
       setLoading(false);
     }
   };
+
+  // Handle user feedback submission
+  const handleFeedbackSubmit = async () => {
+    if (!feedback.trim()) {
+      setFeedbackStatus('Please provide your feedback.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await axios.post('/api/submit_feedback', { feedback, fileName: currentFileName });
+      setFeedbackStatus('Thank you for your feedback!');
+      setFeedback(''); 
+      setLoading(false);
+    } catch (error) {
+      console.error("Error submitting feedback:", error);
+      setFeedbackStatus('Error submitting feedback. Please try again.');
+      setLoading(false);
+    }
+
+    setTimeout(() => setFeedbackStatus(''), 3000);
+  };
+
 
   const handleFileSelect = async (fileName) => {
     try {
@@ -95,6 +121,7 @@ const FileUpload = () => {
     }
   };
 
+  
   const handleFileChange = async (event) => {
     const file = event.target.files[0];
     if (file) {
@@ -169,11 +196,18 @@ const FileUpload = () => {
         gemini_text: geminiText
       });
       const finalAccuracy = accuracyTest.data.accuracy_percentage;
+      if(finalAccuracy == null){
       setAccuracyResults(finalAccuracy);
       await axios.post('/api/upload', {
         gemini_text: geminiText,
-        accuracy_text: finalAccuracy
-      });
+        accuracy_text: 0
+      })}
+      else{
+        setAccuracyResults(finalAccuracy);
+        await axios.post('/api/upload', {
+          gemini_text: geminiText,
+          accuracy_text: finalAccuracy
+        })};
     } catch(error) {
       console.error("Error uploading gemini output:", error);
     }
@@ -247,6 +281,24 @@ const FileUpload = () => {
           Browse Cloud Files
         </button>
       </div>
+      
+      {geminiOutput && (
+        <div className="gemini-output-container">
+          <h3>Gemini Output:</h3>
+          {/* <pre>{geminiOutput}</pre> */}
+          <div className="feedback-container">
+            <h4 className="feeback-heading">Provide Feedback</h4>
+            <textarea className="feedback-textarea"
+              rows="5"
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              placeholder="Type your feedback here..."
+            />
+            <button className="feedback-button"onClick={handleFeedbackSubmit}>Submit Feedback</button>
+            {feedbackStatus && <div className="feedback-status">{feedbackStatus}</div>}
+          </div>
+        </div>
+      )}
 
       {showFileDialog && (
         <div className="file-dialog-overlay">
