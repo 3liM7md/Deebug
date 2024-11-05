@@ -90,7 +90,7 @@ def upload_gemini():
     return jsonify({'message': 'Output text is required!'}), 400
 
 # Route to fetch user details by userId
-@app.route('/get_user_details/<int:userId>', methods=['GET'])
+@app.route('/api/get_user_details/<int:userId>', methods=['GET'])
 def get_user_details(userId):
     # Query the User table by userId
     user = User.query.get(userId)
@@ -110,7 +110,7 @@ def get_user_details(userId):
     return jsonify(user_data), 200
 
 # Route to fetch all codebases linked to a specific user
-@app.route('/get_codebases_for_user/<int:userId>', methods=['GET'])
+@app.route('/api/get_codebases_for_user/<int:userId>', methods=['GET'])
 def get_codebases_for_user(userId):
     try:
         # Query codebases by userId
@@ -143,7 +143,7 @@ def get_codebases_for_user(userId):
     
 
 # Endpoint to add a codebase entry using SQLAlchemy
-@app.route('/add_codebase', methods=['POST'])
+@app.route('/api/add_codebase', methods=['POST'])
 def add_codebase():
     data = request.json
     user_id = data.get('userId')
@@ -179,7 +179,7 @@ def add_codebase():
 
     
 
-@app.route('/delete_codebase/<int:id>', methods=['DELETE'])
+@app.route('/api/delete_codebase/<int:id>', methods=['DELETE'])
 def delete_codebase(id):
     codebase = Codebase.query.get(id)
     if not codebase:
@@ -194,7 +194,7 @@ def delete_codebase(id):
         return jsonify({"message": "Error deleting codebase", "error": str(e)}), 500
 
 # Route to fetch a single codebase and its related details by codebaseId
-@app.route('/get_codebase/<int:codebaseId>', methods=['GET'])
+@app.route('/api/get_codebase/<int:codebaseId>', methods=['GET'])
 def get_codebase_by_id(codebaseId):
     # Query for the specific codebase by its ID
     codebase = Codebase.query.get(codebaseId)

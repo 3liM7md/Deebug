@@ -9,8 +9,9 @@ class gemini(db.Model):
     content = db.Column(db.Text, nullable=False)
     accuracy = db.Column(db.Double, nullable=False)
 
-    def __init__(self,content):
+    def __init__(self,content,accuracy):
         self.content = content
+        self.accuracy = accuracy
 
 class Python(db.Model):
     __tablename__ = 'python'
@@ -35,10 +36,6 @@ class Codebase(db.Model):
     tensorflow = db.relationship('TensorFlow', backref='codebases', lazy='joined', uselist=False)
     python = db.relationship('Python', backref='codebases', lazy='joined', uselist=False)
 
-
-    def __init__(self,content, accuracy):
-        self.content = content
-        self.accuracy = accuracy
 
 # Define the User model
 class User(db.Model):

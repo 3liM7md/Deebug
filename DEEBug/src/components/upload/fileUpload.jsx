@@ -381,9 +381,6 @@ const FileUpload = () => {
                 <div className="accuracy-results-container">
                   <h3 className="accuracy-results-title">Accuracy Results:</h3>
                   <pre className="accuracy-results-pre">{accuracyResults}</pre>
-                  <pre className="accuracy-results-pre">
-                    {accuracyResults}
-                  </pre>
                 </div>
               </>
             )}
