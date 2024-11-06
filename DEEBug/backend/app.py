@@ -4,6 +4,8 @@ from flask_cors import CORS
 from models import db, gemini, User
 import difflib
 import os
+import subprocess
+import sys
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras.callbacks import CSVLogger
@@ -34,7 +36,7 @@ def convertTestFileToText():
         case "FNN":
             file_path = "testfilesForGemini/FNN_31556268_correct.py"
         case "rnn":
-            file_path = "testfilesForGemini/rnn_51971180_correct.py"
+            file_path = "testfilesForGemini/rnn_51971180_correct.py" 
     with open(file_path,'r') as file:
         content  = file.read()
     return jsonify({'content': content}), 200
@@ -61,7 +63,7 @@ app.register_blueprint(storage_routes)
 def calculate_accuracy():
     gemini_text = request.json.get("gemini_text")
     accuracy_text = request.json.get("accuracy_text")
-    correct_file_path = os.path.join("../../testingPythonfiles/correctFiles", accuracy_text.replace("_buggy.py", "_correct.py"))
+    correct_file_path = os.path.join("testingPythonfiles/correctFiles", accuracy_text.replace("_buggy.py", "_correct.py"))
     if not os.path.exists(correct_file_path):
         return "Correct file not found!"
     with open(correct_file_path, 'r') as f:
@@ -164,6 +166,21 @@ def register():
     db.session.commit()
 
     return jsonify({"message": "User registered successfully!"}), 201
+
+
+@app.route('/api/run_code', methods=['POST'])
+def run_code():
+    data = request.get_json()
+    code = data.get('code')
+    with open("temp_script.py", "w") as temp_file:
+        temp_file.write(code)
+    
+    result = subprocess.run([sys.executable, "temp_script.py"], capture_output=True, text=True)
+
+    if result.returncode == 0:
+        return jsonify({"output": result.stdout}),200
+    else:
+        return jsonify({"error": result.stderr},400)
 
 if __name__ == '__main__':
     app.run(debug=True)

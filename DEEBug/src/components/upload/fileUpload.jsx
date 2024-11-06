@@ -8,7 +8,7 @@ import json from 'highlight.js/lib/languages/json';
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import axios from 'axios';
 import LoadingAnimation from '../spinner';
-import { Folder, File } from 'lucide-react';
+import { Folder, File, Code } from 'lucide-react';
 import './fileUpload.css';
 
 // Register the languages
@@ -29,38 +29,19 @@ const FileUpload = () => {
   const [geminiOutput, setGeminiOutput] = useState("");
   const [accuracyResults, setAccuracyResults] = useState("");
   const [loading, setLoading] = useState(false);
+  const [iscodeRunning, setIsCodeRunning] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [showFileDialog, setShowFileDialog] = useState(false);
   const [bucketFiles, setBucketFiles] = useState([]);
   const [currentPath, setCurrentPath] = useState('');
   const [currentFileName, setCurrentFileName] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
-  const [pythonOutput, setPythonOutput] = useState('');
-  const [executingPython, setExecutingPython] = useState(false);
   const [textFeedback, setTextFeedback] = useState('');
+  const [codeoutput, setoutput] = useState('');
   const codeRef = useRef(null);
   const geminiCodeRef = useRef(null);
   const editableCodeRef = useRef(null);
-  const [pyodideReady, setPyodideReady] = useState(false);
-  const pyodideInstance = useRef(null);
   const [isTraining, setIsTraining] = useState(false);
-
-  // Pyodide initialization for running python code
-  useEffect(() => {
-    const loadPyodide = async () => {
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js';
-      script.async = true;
-      script.onload = async () => {
-        pyodideInstance.current = await window.loadPyodide({
-          indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/'
-        });
-        setPyodideReady(true);
-      };
-      document.body.appendChild(script);
-    };
-    loadPyodide();
-  }, []);
 
 
   useEffect(() => {
@@ -203,41 +184,6 @@ const FileUpload = () => {
     setTimeout(() => setUploadStatus(''), 3000);
   };
 
-  // Exeucting python code
-  const executePythonCode = async (code) => {
-    if (!pyodideReady) return;
-    setExecutingPython(true);
-    setPythonOutput('');
-   
-    try {
-      await pyodideInstance.current.runPythonAsync(`
-        import sys
-        from io import StringIO
-        old_stdout = sys.stdout
-        sys.stdout = StringIO()
-      `);
-      
-      await pyodideInstance.current.runPythonAsync(code);
-      
-      const output = await pyodideInstance.current.runPythonAsync(`
-        sys.stdout.getvalue()
-      `);
-   
-      await pyodideInstance.current.runPythonAsync(`
-        sys.stdout = old_stdout
-      `);
-      
-      setPythonOutput(output);
-    } catch (error) {
-      const errorMessage = error.message.split('\n').find(line => 
-        line.includes('Error:') || line.includes('Exception:')
-      );
-      setPythonOutput(errorMessage || 'Error occurred');
-    } finally {
-      setExecutingPython(false);
-    }
-   };
-
   const uploadGemini = async (geminiText, accuracytext) => {
     try {
       const accuracyTest = await axios.post('/api/calculate_accuracy', {
@@ -245,15 +191,38 @@ const FileUpload = () => {
         gemini_text: geminiText
       });
       const finalAccuracy = accuracyTest.data.accuracy_percentage;
+      if(finalAccuracy == null){
       setAccuracyResults(finalAccuracy);
       await axios.post('/api/upload', {
         gemini_text: geminiText,
-        accuracy_text: finalAccuracy
-      });
+      })}
+      else{
+        setAccuracyResults(finalAccuracy);
+        await axios.post('/api/upload', {
+          gemini_text: geminiText,
+          accuracy_text: finalAccuracy
+        })};
     } catch (error) {
       console.error("Error uploading gemini output:", error);
     }
   };
+
+  const run_code = async () => {
+    try {
+      setIsCodeRunning(true);
+      setoutput("")
+  
+      const response = await axios.post('/api/run_code', { code: fileContent });
+      
+      setoutput(response.data.output);
+    } catch (error) {
+      console.error("Error running code:", error);
+      setoutput("Error running the code");
+    } finally {
+      setIsCodeRunning(false);
+    }
+  };
+  
 
   const writeToTextFile = () => {
     const blob = new Blob([geminiOutput], { type: "text/plain" });
@@ -457,21 +426,13 @@ const FileUpload = () => {
           </div>
 
           {fileType === 'python' && (
-            <button
-              onClick={() => executePythonCode(isEditing ? editableCodeRef.current.innerText : fileContent)}
-              className="run-button"
-              disabled={executingPython}
-            >
-              {executingPython ? 'Running...' : 'Run Code'}
+            <div className='python-output'>
+            <button className='run-button' onClick={run_code} disabled={iscodeRunning}>
+            {iscodeRunning ? <LoadingAnimation /> : 'Run Code'}
             </button>
-          )}
-
-          {pythonOutput && (
-            <div className="python-output">
-              <h3>Code Output:</h3>
-              <pre>
-                <code>{pythonOutput}</code>
-              </pre>
+            <div className='python-content'>
+                {codeoutput}
+            </div>
             </div>
           )}
 
