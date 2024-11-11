@@ -29,7 +29,7 @@ const FileUpload = () => {
   const [geminiOutput, setGeminiOutput] = useState("");
   const [accuracyResults, setAccuracyResults] = useState("");
   const [loading, setLoading] = useState(false);
-  const [iscodeRunning, setIsCodeRunning] = useState(false);
+  const [isCodeRunning, setIsCodeRunning] = useState({});
   const [isEditing, setIsEditing] = useState(false);
   const [showFileDialog, setShowFileDialog] = useState(false);
   const [bucketFiles, setBucketFiles] = useState([]);
@@ -37,7 +37,7 @@ const FileUpload = () => {
   const [currentFileName, setCurrentFileName] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
   const [textFeedback, setTextFeedback] = useState('');
-  const [codeoutput, setoutput] = useState('');
+  const [codeOutputs, setCodeOutputs] = useState({});
   const codeRef = useRef(null);
   const geminiCodeRef = useRef(null);
   const editableCodeRef = useRef(null);
@@ -207,19 +207,26 @@ const FileUpload = () => {
     }
   };
 
-  const run_code = async () => {
+  const run_code = async (code, sectionKey) => {
     try {
-      setIsCodeRunning(true);
-      setoutput("")
+      // Set code running status to true for the current section
+      setIsCodeRunning((prev) => ({ ...prev, [sectionKey]: true }));
+      setCodeOutputs((prev) => ({ ...prev, [sectionKey]: "Loading..." }));
   
-      const response = await axios.post('/api/run_code', { code: fileContent });
-      
-      setoutput(response.data.output);
+      // Run the code and capture the output
+      const response = await axios.post('/api/run_code', { code });
+  
+      // Set the output for the specific section
+      setCodeOutputs((prev) => ({
+        ...prev,
+        [sectionKey]: response.data.output || "No output received from server",
+      }));
     } catch (error) {
       console.error("Error running code:", error);
-      setoutput("Error running the code");
+      setCodeOutputs((prev) => ({ ...prev, [sectionKey]: "Error running the code" }));
     } finally {
-      setIsCodeRunning(false);
+      // Set code running status to false for the current section
+      setIsCodeRunning((prev) => ({ ...prev, [sectionKey]: false }));
     }
   };
   
@@ -410,32 +417,48 @@ const FileUpload = () => {
                   </code>
                 </pre>
               )}
-            </div>
-
-            {/* Gemini Output Panel */}
-            {geminiOutput && (
-              <div className="code-panel">
-                <h3 className="code-panel-title">Improved Code:</h3>
-                <pre className="file-content-pre">
-                  <code ref={geminiCodeRef} className={fileType}>
-                    {geminiOutput}
-                  </code>
-                </pre>
+            {fileType === 'python' && (
+              <div className='python-output'>
+                <button
+                 className='run-button'
+                 onClick={() => run_code(fileContent, "original")}
+                 disabled={isCodeRunning["original"]}
+                >
+                 {isCodeRunning["original"] ? <LoadingAnimation /> : 'Run Code'}
+                </button>
+              <div className='python-content'>
+                {codeOutputs["original"]}
               </div>
-            )}
-          </div>
+              </div>
+           )}
 
+          {/* Gemini Output Panel */}
+          {geminiOutput && (
+            <div className="code-panel">
+              <h3 className="code-panel-title">Improved Code:</h3>
+              <pre className="file-content-pre">
+                <code ref={geminiCodeRef} className={fileType}>
+                {geminiOutput}
+                </code>
+              </pre>
           {fileType === 'python' && (
             <div className='python-output'>
-            <button className='run-button' onClick={run_code} disabled={iscodeRunning}>
-            {iscodeRunning ? <LoadingAnimation /> : 'Run Code'}
-            </button>
-            <div className='python-content'>
-                {codeoutput}
-            </div>
+              <button
+                className='run-button'
+                onClick={() => run_code(geminiCodeRef.current.innerText, "improved")}
+                disabled={isCodeRunning["improved"]}
+              >
+              {isCodeRunning["improved"] ? <LoadingAnimation /> : 'Run Code'}
+              </button>
+              <div className='python-content'>
+                {codeOutputs["improved"]}
+              </div>
             </div>
           )}
-
+        </div>
+           )}
+        </div>
+      </div>
           {/* Feedback Section */}
           {textFeedback && (
             <div className="feedback-section">

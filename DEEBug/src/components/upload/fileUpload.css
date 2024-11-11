@@ -267,6 +267,7 @@
   line-height: 1.5;
   min-width: 0;
   overflow-x: auto; 
+  overflow-y: auto;
 }
 
 .code-panel {
