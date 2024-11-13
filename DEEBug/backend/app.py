@@ -50,6 +50,41 @@ app.register_blueprint(storage_routes)
 # Create database tables
 with app.app_context():
     db.create_all()
+# Endpoint to process feedback and generate a new response from Gemini
+@app.route('/api/submit_feedback', methods=['POST'])
+def submit_feedback():
+    data = request.json
+    feedback = data.get('feedback')
+    initial_output = data.get('initial_output')  # Initial improved code
+
+    if not feedback or not initial_output:
+        return jsonify({'message': 'Feedback and initial output are required'}), 400
+
+    # Send feedback to Gemini and initial improved code 
+    try:
+        gemini_response = gemini.generateContent(
+            f"Here is the current improved code:\n{initial_output}\n\nBased on the following feedback, please improve the code:\n{feedback}"
+        )
+        refined_code = gemini_response.response.text()
+        return jsonify({'refined_output': refined_code}), 200
+    except Exception as e:
+        print("Error processing feedback with Gemini:", e)
+        return jsonify({'message': 'Error processing feedback with Gemini'}), 500
+# @app.route('/api/submit_feedback', methods=['POST'])
+# def submit_feedback():
+#     data = request.json
+#     feedback = data.get('feedback')
+#     file_name = data.get('fileName')
+    
+#     if not feedback or not file_name:
+#         return jsonify({'message': 'Feedback and filename are required'}), 400
+
+#     new_feedback = Feedback(feedback=feedback, file_name=file_name)
+#     db.session.add(new_feedback)
+#     db.session.commit()
+    
+#     return jsonify({'message': 'Feedback submitted successfully!'}), 201
+
 
 @app.route('/api/calculate_accuracy', methods=['POST'])
 def calculate_accuracy():

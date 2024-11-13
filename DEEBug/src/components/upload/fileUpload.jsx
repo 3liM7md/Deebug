@@ -39,6 +39,8 @@ const FileUpload = () => {
   const editableCodeRef = useRef(null);
   const [feedback, setFeedback] = useState(''); 
   const [feedbackStatus, setFeedbackStatus] = useState(''); 
+  const [geminiFeedbackResponse, setGeminiFeedbackResponse] = useState('');
+  const [geminiLoading, setGeminiLoading] = useState(false);
  
 
   useEffect(() => {
@@ -65,17 +67,23 @@ const FileUpload = () => {
       setFeedbackStatus('Please provide your feedback.');
       return;
     }
-
+  
     try {
-      setLoading(true);
-      await axios.post('/api/submit_feedback', { feedback, fileName: currentFileName });
-      setFeedbackStatus('Thank you for your feedback!');
+      setGeminiLoading(true)
+      // Send the feedback prompt to Gemini for processing
+      const geminiResponse = await model.generateContent(
+        `Here is the revised version of the code:\n${geminiOutput}\n\nBased on the following feedback, please make further improvements:\n${feedback}`
+      );
+      const processedFeedback = geminiResponse.response.text();
+      
+      setGeminiFeedbackResponse(processedFeedback);
+      setFeedbackStatus('Feedback processed successfully!');
       setFeedback(''); 
-      setLoading(false);
     } catch (error) {
-      console.error("Error submitting feedback:", error);
-      setFeedbackStatus('Error submitting feedback. Please try again.');
-      setLoading(false);
+      console.error("Error processing feedback with Gemini:", error);
+      setFeedbackStatus('Error processing feedback. Please try again.');
+    } finally {
+      setGeminiLoading(false);
     }
 
     setTimeout(() => setFeedbackStatus(''), 3000);
@@ -261,7 +269,7 @@ const FileUpload = () => {
     }
   }, [fileContent, fileType, key, isEditing]);
 
-  return (
+    return (
     <div className="file-upload-container">
       <h2 className="file-upload-title">Upload or Retrieve a File</h2>
       <div className="button-container">
@@ -282,24 +290,6 @@ const FileUpload = () => {
         </button>
       </div>
       
-      {geminiOutput && (
-        <div className="gemini-output-container">
-          <h3>Gemini Output:</h3>
-          {/* <pre>{geminiOutput}</pre> */}
-          <div className="feedback-container">
-            <h4 className="feeback-heading">Provide Feedback</h4>
-            <textarea className="feedback-textarea"
-              rows="5"
-              value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
-              placeholder="Type your feedback here..."
-            />
-            <button className="feedback-button"onClick={handleFeedbackSubmit}>Submit Feedback</button>
-            {feedbackStatus && <div className="feedback-status">{feedbackStatus}</div>}
-          </div>
-        </div>
-      )}
-
       {showFileDialog && (
         <div className="file-dialog-overlay">
           <div className="file-dialog">
@@ -407,6 +397,30 @@ const FileUpload = () => {
             )}
           </div>
         )}
+        
+        {geminiOutput && (
+        <div className="gemini-output-container">
+          <h3>Gemini Output:</h3>
+          <pre>{geminiOutput}</pre>
+          <div className="feedback-container">
+            <h4 className="feeback-heading">Provide Feedback</h4>
+            <textarea className="feedback-textarea"
+              rows="5"
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              placeholder="Type your feedback here..."
+            />
+            <button className="feedback-button"onClick={handleFeedbackSubmit}>Submit Feedback</button>
+            {feedbackStatus && <div className="feedback-status">{feedbackStatus}</div>}
+          </div>
+          {geminiFeedbackResponse && (
+            <div className="feedback-output-container">
+             <h3>Improved Output Based on Feedback:</h3>
+             <pre>{geminiFeedbackResponse}</pre>
+            </div>
+          )}
+        </div>
+      )}
       </div>
     </div>
   );
