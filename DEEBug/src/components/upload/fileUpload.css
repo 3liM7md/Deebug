@@ -271,3 +271,16 @@
   text-align: center; 
   margin-top: 10px; 
 }
+
+.feedback-output-container {
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-all;
+  background-color: #1a1d24;
+  color: #abb2bf;
+  width: 100%;
+  display: block;
+  min-height: 100px;
+  padding: 20px;
+  overflow: auto;
+}
