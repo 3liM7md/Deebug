@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import hljs from 'highlight.js';
+import * as JsDiff from 'diff';
 import 'highlight.js/styles/atom-one-dark.css';
 import python from 'highlight.js/lib/languages/python';
 import javascript from 'highlight.js/lib/languages/javascript';
@@ -294,6 +295,33 @@ const FileUpload = () => {
     }
   };
 
+  const generateDiff = (original, improved) => {
+    const diff = JsDiff.diffWords(original, improved);
+  
+    return diff.map((part, index) => {
+      let style = {};
+      let content = part.value;
+  
+      if (part.added) {
+        style = { backgroundColor: '#98FB98', color: 'grey' };
+      } else if (part.removed) {
+        style = { backgroundColor: '#A42A04', color: 'grey' };
+      } else {
+        style = {color: '#C8C8C8'}
+      }
+  
+      const highlightedContent = hljs.highlight(fileType, content).value;
+  
+      return (
+        <span key={index} style={style}>
+          <span dangerouslySetInnerHTML={{ __html: highlightedContent }} />
+        </span>
+      );
+    });
+  };
+  
+  
+
   useEffect(() => {
     if (fileContent && fileType) {
       if (codeRef.current && !isEditing) {
@@ -301,9 +329,6 @@ const FileUpload = () => {
       }
       if (editableCodeRef.current && isEditing) {
         hljs.highlightElement(editableCodeRef.current);
-      }
-      if (geminiCodeRef.current) {
-        hljs.highlightElement(geminiCodeRef.current);
       }
     }
   }, [fileContent, fileType, key, isEditing, geminiOutput]);
@@ -438,14 +463,14 @@ const FileUpload = () => {
               <h3 className="code-panel-title">Improved Code:</h3>
               <pre className="file-content-pre">
                 <code ref={geminiCodeRef} className={fileType}>
-                {geminiOutput}
+                {generateDiff(fileContent, geminiOutput)}
                 </code>
               </pre>
           {fileType === 'python' && (
             <div className='python-output'>
               <button
                 className='run-button'
-                onClick={() => run_code(geminiCodeRef.current.innerText, "improved")}
+                onClick={() => run_code(geminiOutput, "improved")}
                 disabled={isCodeRunning["improved"]}
               >
               {isCodeRunning["improved"] ? <LoadingAnimation /> : 'Run Code'}
@@ -454,9 +479,9 @@ const FileUpload = () => {
                 {codeOutputs["improved"]}
               </div>
             </div>
-          )}
+          )} 
         </div>
-           )}
+           )}    
         </div>
       </div>
           {/* Feedback Section */}
