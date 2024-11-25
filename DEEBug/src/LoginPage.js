@@ -33,7 +33,7 @@ const LoginPage = () => {
         console.log(data.message);
         sessionStorage.setItem("authenticated", "true");
         sessionStorage.setItem("userId", data.userId); 
-        navigate("/");  
+        navigate("/projects");  
       } else {
         setError(data.error || "Invalid credentials, please try again.");
       }
