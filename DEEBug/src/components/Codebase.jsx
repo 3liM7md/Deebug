@@ -12,7 +12,7 @@ const Codebase = () => {
     const navigate = useNavigate();
 
     // Temporary static user ID, modify if needed as of now 4 users exist, [1,2,3,4]
-    const userId = 1;
+    const userId = sessionStorage.getItem("userId");
 
     // Fetches user details from the backend
     const fetchUserDetails = async () => {

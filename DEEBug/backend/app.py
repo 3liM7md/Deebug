@@ -266,7 +266,10 @@ def login():
     user = User.query.filter((User.username == identifier) | (User.email == identifier)).first()
    
     if user and bcrypt.check_password_hash(user.password, password):
-        return jsonify({"message": "Login successful!"}), 200 
+        return jsonify({
+            "message": "Login successful!",
+            "userId": user.userId
+        }), 200 
     else:
         return jsonify({"error": "Not Existing Account"}), 401
     
