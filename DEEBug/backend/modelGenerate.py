@@ -7,11 +7,11 @@ from keras.models import Sequential
 from keras.layers import Dense, Input
 from keras import optimizers
 from tensorflow.keras.callbacks import Callback
-
+#Function for accuracy calculation 
 def regression_accuracy(y_true, y_pred):
     tolerance = 0.1  
     return tf.reduce_mean(tf.cast(tf.abs(y_true - y_pred) <= tolerance, tf.float32))
-
+#Callback made to generate the metrics 
 class MetricsLoggingCallback(Callback):
     def __init__(self, filename, train_data, large_weight_threshold=0.5):
         super().__init__()
@@ -35,26 +35,29 @@ class MetricsLoggingCallback(Callback):
                 'gradient_min', 'gradient_median'
             ]
             writer.writerow(headers)
-
+    # The main usage is that it helps in logging the metrics after each epoch
     def on_epoch_end(self, epoch, logs=None):
         logs = logs or {}
 
-        # Metrics containing training loss, validation loss, gradients calculations
+        # Metrics to calculate training loss, validation loss, training accuracy and validation accuracy
         train_loss = logs.get('loss', np.nan)
         val_loss = logs.get('val_loss', np.nan)
         train_acc = logs.get('regression_accuracy', np.nan)
         val_acc = logs.get('val_regression_accuracy', np.nan)
+        # To analyze the gradients to detect problems like vanishing and exploding during training
         gradients = self._get_gradients()
         gradient_values = [g.numpy().flatten() for g in gradients if g is not None] if gradients else []
         all_gradients = np.concatenate(gradient_values) if gradient_values else np.array([])
         gradient_vanish = 1 if len(all_gradients) > 0 and np.abs(all_gradients).max() < 1e-5 else 0
         gradient_explode = 1 if len(all_gradients) > 0 and np.abs(all_gradients).max() > 1e3 else 0
         nan_gradients_count = np.isnan(all_gradients).sum() if len(all_gradients) > 0 else 0
+        # To calculate the calculations based on the gradients
         mean_gradient = np.mean(all_gradients) if len(all_gradients) > 0 else np.nan
         gradient_std = np.std(all_gradients) if len(all_gradients) > 0 else np.nan
         gradient_max = np.max(all_gradients) if len(all_gradients) > 0 else np.nan
         gradient_min = np.min(all_gradients) if len(all_gradients) > 0 else np.nan
         gradient_median = np.median(all_gradients) if len(all_gradients) > 0 else np.nan
+        # To detect issues while training for inconsistency by checking weights
         weights = np.concatenate([w.flatten() for w in self.model.get_weights() if w.size > 0])
         mean_weight = np.mean(weights)
         std_weight = np.std(weights)
@@ -74,6 +77,7 @@ class MetricsLoggingCallback(Callback):
         if len(self.loss_history) > 1:
             loss_oscillation = 1 if np.abs(self.loss_history[-2] - train_loss) > 0.01 else 0
 
+        # To identify the issues regarding the gaps in performance using activations 
         dying_relu = self._check_dying_relu()
         saturated_activation = self._check_saturated_activation()
         acc_gap_too_big = 1 if abs(train_acc - val_acc) > 0.1 else 0
@@ -90,7 +94,8 @@ class MetricsLoggingCallback(Callback):
                 gradient_min, gradient_median
             ])
 
-    def _get_gradients(self):
+    # To calculate the gradients using some training data
+    def _get_gradients(self): 
         gradients = []
         for x_batch, y_batch in self.train_data.take(1):
             with tf.GradientTape() as tape:
@@ -99,7 +104,8 @@ class MetricsLoggingCallback(Callback):
             gradients = tape.gradient(loss, self.model.trainable_weights)
         return gradients
 
-    def _check_dying_relu(self):
+    # To check for issues related to dying ReLU
+    def _check_dying_relu(self): 
         dying_relu_count = 0
         for layer in self.model.layers:
             if hasattr(layer, 'activation') and layer.activation.__name__ == 'relu':
@@ -110,6 +116,7 @@ class MetricsLoggingCallback(Callback):
                         dying_relu_count += 1
         return dying_relu_count
 
+    # To identify the saturation levels in activations 
     def _check_saturated_activation(self):
         saturated_count = 0
         total_count = 0
@@ -122,6 +129,7 @@ class MetricsLoggingCallback(Callback):
                     total_count += activations.size
         return (saturated_count / total_count) if total_count > 0 else 0
 
+    #To get the activations values in a particular layer
     def _get_activation_values(self, layer):
         @tf.function
         def get_partial_model_output(inputs):
