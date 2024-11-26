@@ -96,7 +96,7 @@ def upload_gemini():
 
 # TensorFlow Training
 
-@app.route('/train_with_logging', methods=['POST'])
+@app.route('/api/train_with_logging', methods=['POST'])
 def train_with_logging():
     try:
         print("Starting TensorFlow training...")
