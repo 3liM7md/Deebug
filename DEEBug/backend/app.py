@@ -114,7 +114,7 @@ def train_with_logging():
         return jsonify({'error': str(e)}), 500
 
 # To download the generated log file
-@app.route('/download_log/<filename>', methods=['GET'])
+@app.route('/api/download_log/<filename>', methods=['GET'])
 def download_log(filename):
     try:
         return send_from_directory(LOG_FOLDER, filename, as_attachment=True)
