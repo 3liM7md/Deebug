@@ -4,6 +4,8 @@ from flask_cors import CORS
 from models import db, gemini, User
 import difflib
 import os
+import subprocess
+import sys
 import numpy as np
 import tensorflow as tf
 from modelGenerate import generateModel
@@ -94,7 +96,7 @@ def upload_gemini():
 
 # TensorFlow Training
 
-@app.route('/train_with_logging', methods=['POST'])
+@app.route('/api/train_with_logging', methods=['POST'])
 def train_with_logging():
     try:
         print("Starting TensorFlow training...")
@@ -112,7 +114,7 @@ def train_with_logging():
         return jsonify({'error': str(e)}), 500
 
 # To download the generated log file
-@app.route('/download_log/<filename>', methods=['GET'])
+@app.route('/api/download_log/<filename>', methods=['GET'])
 def download_log(filename):
     try:
         return send_from_directory(LOG_FOLDER, filename, as_attachment=True)
@@ -154,6 +156,20 @@ def register():
 
     return jsonify({"message": "User registered successfully!"}), 201
 
+
+@app.route('/api/run_code', methods=['POST'])
+def run_code():
+    data = request.get_json()
+    code = data.get('code')
+    with open("temp_script.py", "w") as temp_file:
+        temp_file.write(code)
+    
+    result = subprocess.run([sys.executable, "temp_script.py"], capture_output=True, text=True)
+
+    if result.returncode == 0:
+        return jsonify({"output": result.stdout}),200
+    else:
+        return jsonify({"error": result.stderr},400)
 
 if __name__ == '__main__':
     app.run(debug=True)
