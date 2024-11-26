@@ -295,6 +295,8 @@ const FileUpload = () => {
     }
   };
 
+  // Lets us use both highlight.js and js.diff in the improved code section
+  // creates a map and then feeds the js.diff results to highlight.js
   const generateDiff = (original, improved) => {
     const diff = JsDiff.diffWords(original, improved);
   
