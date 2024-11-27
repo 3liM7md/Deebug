@@ -1,6 +1,0 @@
-tensorflow 
-flask
-flask_sqlalchemy
-pymysql
-flask-cors
-python-dotenv

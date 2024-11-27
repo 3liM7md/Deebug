@@ -8,9 +8,6 @@ class gemini(db.Model):
     geminiId = db.Column(db.Integer, primary_key=True, autoincrement=True)
     content = db.Column(db.Text, nullable=False)
     accuracy = db.Column(db.Double, nullable=False)
-    feedback = db.Column(db.Text, nullable=False)
-    file_name = db.Column(db.String(255), nullable=False)
-
 
     def __init__(self,content, accuracy):
         self.content = content
@@ -18,3 +15,13 @@ class gemini(db.Model):
 
     def __repr__(self):
          return f"<Feedback {self.id} - {self.file_name}>"
+# Define the User model
+class User(db.Model):
+    userId = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(45), nullable=False)
+    email = db.Column(db.String(45), unique=True, nullable=False)
+    password = db.Column(db.String(45), nullable=False)
+
+
+    def __repr__(self):
+        return f'<User {self.username}>'

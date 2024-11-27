@@ -4,6 +4,22 @@
   margin: 0 auto;
 }
 
+.train-log-button {
+  background-color: #007bff; /* A primary blue color */
+  color: white;
+  font-weight: bold;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  margin-top: 1rem;
+}
+
+.train-log-button:hover {
+  background-color: #0056b3; /* Darker blue for hover effect */
+}
+
 .file-upload-title {
   font-size: 1.5rem;
   font-weight: bold;
@@ -283,4 +299,57 @@
   min-height: 100px;
   padding: 20px;
   overflow: auto;
+}
+.run-button {
+  padding: 8px 16px;
+  background-color: #28a745;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.run-button:hover {
+  background-color: #218838;
+}
+
+.run-button:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+.feedback-section, .python-output {
+  margin-top: 20px;
+  padding: 15px;
+  background-color: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.feedback-content, .python-content {
+  white-space: pre-wrap;
+  font-family: 'Arial', sans-serif;
+  line-height: 1.5;
+  min-width: 0;
+  overflow-x: auto; 
+  overflow-y: auto;
+}
+
+.code-panel {
+  flex: 1;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 15px;
+  background-color: #f8f9fa;
+  margin-top: 1em;
+  min-width: 0; 
+}
+
+.code-panel-title {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 1.1em;
+  color: #333;
 }
