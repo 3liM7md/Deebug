@@ -4,9 +4,10 @@ from flask_cors import CORS
 from models import db, gemini, Python, TensorFlow, User, Codebase
 import difflib
 import os
+import subprocess
+import sys
 import numpy as np
 import tensorflow as tf
-from tensorflow.keras.callbacks import CSVLogger
 from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
@@ -20,8 +21,26 @@ from storage import storage_routes
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
 
+# Load environment variables for database configuration
+DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
+DB_PORT = int(os.getenv('DATABASE_PORT', 3306))
+DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
+DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
+
+# Database configuration
+app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}/{DB_NAME}'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+# Initialize extensions
+db.init_app(app)
+bcrypt = Bcrypt(app)
+
+# Register storage routes blueprint
+app.register_blueprint(storage_routes)
+
 #  To save TensorFlow log files locally
 LOG_FOLDER = os.path.join(os.getcwd(), 'training_logs')
+os.makedirs(LOG_FOLDER, exist_ok=True)
 
 # Function to convert test files to text for few-shot learning method with gemini
 @app.route('/api/convert_test_file', methods=['POST'])
@@ -35,27 +54,12 @@ def convertTestFileToText():
             file_path = "testfilesForGemini/FNN_31556268_correct.py"
         case "rnn":
             file_path = "testfilesForGemini/rnn_51971180_correct.py" 
-    with open(file_path,'r') as file:
-        content  = file.read()
-    return jsonify({'content': content}), 200
-
-# Load environment variables for database configuration
-DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
-DB_PORT = int(os.getenv('DATABASE_PORT', 3306))
-DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
-DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
-
-# Database configuration
-app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}/{DB_NAME}'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-# Initialize database
-db.init_app(app)
-bcrypt = Bcrypt(app)
-# Register storage routes blueprint
-app.register_blueprint(storage_routes)
-
-# Create database tables
+    try:
+        with open(file_path, 'r') as file:
+            content = file.read()
+        return jsonify({'content': content}), 200
+    except FileNotFoundError:
+        return jsonify({"error": "File not found!"}), 404
 
 @app.route('/api/calculate_accuracy', methods=['POST'])
 def calculate_accuracy():
@@ -75,6 +79,7 @@ def calculate_accuracy():
     accuracy_percentage = (total_lines - diff_count) / total_lines * 100
     # Returning the accuracy with two decimal precision
     return jsonify({'accuracy_percentage': accuracy_percentage}), 200
+
 
 @app.route('/api/upload', methods=['POST'])
 def upload_gemini():
@@ -217,39 +222,27 @@ def get_codebase_by_id(codebaseId):
 
     return jsonify(codebase_data), 200
 @app.route('/train_with_logging', methods=['POST'])
+# TensorFlow Training
+
+@app.route('/api/train_with_logging', methods=['POST'])
 def train_with_logging():
     try:
         print("Starting TensorFlow training...")
+        csv_logger_path = os.path.join(LOG_FOLDER, 'training_log.csv')  
 
-        # Ensure the log folder exists
-        if not os.path.exists(LOG_FOLDER):
-            print(f"Creating log folder at {LOG_FOLDER}")
-            os.makedirs(LOG_FOLDER)
-        else:
-            print(f"Log folder exists at {LOG_FOLDER}")
-
-        # Path for CSV logger
-        csv_logger_path = os.path.join(LOG_FOLDER, 'training_log.csv')
-        print(f"Log will be saved to: {csv_logger_path}")
-
-        # To generate model and dataset
-        model, X, Y = generateModel()
-
-        # CSV Logger to save training logs
-        csv_logger = CSVLogger(csv_logger_path, append=False)
-
-        # Train model and save logs
-        print("Training model...")
-        model.fit(X, Y, epochs=150, batch_size=128, validation_split=0.1, callbacks=[csv_logger])
+        # Model is being generated which then helps in logs generation
+        log_filename = generateModel(csv_logger_path)
+        if not log_filename:
+            raise Exception("Failed to generate model logs")
 
         print("Training complete. Logs saved successfully.")
-        return jsonify({'message': 'Training complete and logs generated.'}), 200
+        return jsonify({'message': 'Training complete and logs generated.', 'log_file': log_filename}), 200
     except Exception as e:
-        print("Error during training: ", str(e))  # Print the error message
+        print(f"Error during training: {e}")
         return jsonify({'error': str(e)}), 500
 
 # To download the generated log file
-@app.route('/download_log/<filename>', methods=['GET'])
+@app.route('/api/download_log/<filename>', methods=['GET'])
 def download_log(filename):
     try:
         return send_from_directory(LOG_FOLDER, filename, as_attachment=True)
@@ -272,7 +265,6 @@ def login():
         }), 200 
     else:
         return jsonify({"error": "Not Existing Account"}), 401
-    
 
 @app.route('/register', methods=['POST'])
 def register():
@@ -294,6 +286,21 @@ def register():
     db.session.commit()
 
     return jsonify({"message": "User registered successfully!"}), 201
+
+
+@app.route('/api/run_code', methods=['POST'])
+def run_code():
+    data = request.get_json()
+    code = data.get('code')
+    with open("temp_script.py", "w") as temp_file:
+        temp_file.write(code)
+    
+    result = subprocess.run([sys.executable, "temp_script.py"], capture_output=True, text=True)
+
+    if result.returncode == 0:
+        return jsonify({"output": result.stdout}),200
+    else:
+        return jsonify({"error": result.stderr},400)
 
 if __name__ == '__main__':
     app.run(debug=True)
