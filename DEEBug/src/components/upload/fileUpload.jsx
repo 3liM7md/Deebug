@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import hljs from 'highlight.js';
+import * as JsDiff from 'diff';
 import 'highlight.js/styles/atom-one-dark.css';
 import python from 'highlight.js/lib/languages/python';
 import javascript from 'highlight.js/lib/languages/javascript';
@@ -8,7 +9,7 @@ import json from 'highlight.js/lib/languages/json';
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import axios from 'axios';
 import LoadingAnimation from '../spinner';
-import { Folder, File } from 'lucide-react';
+import { Folder, File, Code } from 'lucide-react';
 import './fileUpload.css';
 
 // Register the languages
@@ -29,15 +30,24 @@ const FileUpload = () => {
   const [geminiOutput, setGeminiOutput] = useState("");
   const [accuracyResults, setAccuracyResults] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isCodeRunning, setIsCodeRunning] = useState({});
   const [isEditing, setIsEditing] = useState(false);
   const [showFileDialog, setShowFileDialog] = useState(false);
   const [bucketFiles, setBucketFiles] = useState([]);
   const [currentPath, setCurrentPath] = useState('');
   const [currentFileName, setCurrentFileName] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
+  const [textFeedback, setTextFeedback] = useState('');
+  const [codeOutputs, setCodeOutputs] = useState({});
   const codeRef = useRef(null);
+  const geminiCodeRef = useRef(null);
   const editableCodeRef = useRef(null);
+  const [feedback, setFeedback] = useState(''); 
+  const [feedbackStatus, setFeedbackStatus] = useState(''); 
+  const [geminiFeedbackResponse, setGeminiFeedbackResponse] = useState('');
+  const [geminiLoading, setGeminiLoading] = useState(false);
   const [isTraining, setIsTraining] = useState(false);
+
 
   useEffect(() => {
     if (showFileDialog) {
@@ -56,6 +66,35 @@ const FileUpload = () => {
       setLoading(false);
     }
   };
+
+  // Handle user feedback submission
+  const handleFeedbackSubmit = async () => {
+    if (!feedback.trim()) {
+      setFeedbackStatus('Please provide your feedback.');
+      return;
+    }
+  
+    try {
+      setGeminiLoading(true)
+      // Send the feedback prompt to Gemini for processing
+      const geminiResponse = await model.generateContent(
+        `Here is the revised version of the code:\n${geminiOutput}\n\nBased on the following feedback, please make further improvements:\n${feedback}`
+      );
+      const processedFeedback = geminiResponse.response.text();
+      
+      setGeminiFeedbackResponse(processedFeedback);
+      setFeedbackStatus('Feedback processed successfully!');
+      setFeedback(''); 
+    } catch (error) {
+      console.error("Error processing feedback with Gemini:", error);
+      setFeedbackStatus('Error processing feedback. Please try again.');
+    } finally {
+      setGeminiLoading(false);
+    }
+
+    setTimeout(() => setFeedbackStatus(''), 3000);
+  };
+
 
   const handleFileSelect = async (fileName) => {
     try {
@@ -85,7 +124,8 @@ const FileUpload = () => {
           <EXAMPLE>${rnnResponse.data.content}</EXAMPLE>`
         );
         const geminiText = geminiResponse.response.text();
-        setGeminiOutput(geminiText);
+        
+        
         await uploadGemini(geminiText, fileName);
       } catch (error) {
         console.error("Error retrieving gemini response:", error);
@@ -96,6 +136,7 @@ const FileUpload = () => {
     }
   };
 
+  
   const handleFileChange = async (event) => {
     const file = event.target.files[0];
     if (file) {
@@ -120,7 +161,22 @@ const FileUpload = () => {
             <EXAMPLE>${rnnResponse.data.content}</EXAMPLE>`
           );
           const geminiText = geminiResponse.response.text();
-          setGeminiOutput(geminiText);
+          
+          // Separate code and feedback from geminiText
+          const codeRegex = /```python\n([\s\S]*?)```/;
+          const codeMatch = geminiText.match(codeRegex);
+          
+          if (codeMatch) {
+            const codeOnly = codeMatch[1].trim();
+            setGeminiOutput(codeOnly);
+            // Extract feedback by removing the code block
+            const feedback = geminiText.replace(codeRegex, '').trim();
+            setTextFeedback(feedback);
+          } else {
+            setGeminiOutput(geminiText);
+            setTextFeedback('');
+          }
+          
           await uploadGemini(geminiText, file.name);
           setLoading(false);
         } catch (error) {
@@ -174,6 +230,7 @@ const FileUpload = () => {
       setAccuracyResults(finalAccuracy);
       await axios.post('/api/upload', {
         gemini_text: geminiText,
+        accuracy_text: 0
       })}
       else{
         setAccuracyResults(finalAccuracy);
@@ -181,10 +238,34 @@ const FileUpload = () => {
           gemini_text: geminiText,
           accuracy_text: finalAccuracy
         })};
-    } catch (error) {
+    } catch(error) {
       console.error("Error uploading gemini output:", error);
     }
   };
+
+  const run_code = async (code, sectionKey) => {
+    try {
+      // Set code running status to true for the current section
+      setIsCodeRunning((prev) => ({ ...prev, [sectionKey]: true }));
+      setCodeOutputs((prev) => ({ ...prev, [sectionKey]: "Loading..." }));
+  
+      // Run the code and capture the output
+      const response = await axios.post('/api/run_code', { code });
+  
+      // Set the output for the specific section
+      setCodeOutputs((prev) => ({
+        ...prev,
+        [sectionKey]: response.data.output || "No output received from server",
+      }));
+    } catch (error) {
+      console.error("Error running code:", error);
+      setCodeOutputs((prev) => ({ ...prev, [sectionKey]: "Error running the code" }));
+    } finally {
+      // Set code running status to false for the current section
+      setIsCodeRunning((prev) => ({ ...prev, [sectionKey]: false }));
+    }
+  };
+  
 
   const writeToTextFile = () => {
     const blob = new Blob([geminiOutput], { type: "text/plain" });
@@ -229,10 +310,10 @@ const FileUpload = () => {
   const handleTrainAndLog = async () => {
     setIsTraining(true);
     try {
-      await axios.post('http://localhost:5000/train_with_logging');
+      await axios.post('/api/train_with_logging');
 
       // Download the generated log
-      const logResponse = await axios.get('http://localhost:5000/download_log/training_log.csv', {
+      const logResponse = await axios.get('/api/download_log/training_log.csv', {
         responseType: 'blob'
       });
       const url = window.URL.createObjectURL(new Blob([logResponse.data]));
@@ -249,16 +330,47 @@ const FileUpload = () => {
     }
   };
 
-  useEffect(() => {
-    if (fileContent && fileType && codeRef.current && !isEditing) {
-      hljs.highlightElement(codeRef.current);
-    }
-    if (fileContent && fileType && editableCodeRef.current && isEditing) {
-      hljs.highlightElement(editableCodeRef.current);
-    }
-  }, [fileContent, fileType, key, isEditing]);
+  // Lets us use both highlight.js and js.diff in the improved code section
+  // creates a map and then feeds the js.diff results to highlight.js
+  const generateDiff = (original, improved) => {
+    const diff = JsDiff.diffWords(original, improved);
+  
+    return diff.map((part, index) => {
+      let style = {};
+      let content = part.value;
+  
+      if (part.added) {
+        style = { backgroundColor: '#98FB98', color: 'grey' };
+      } else if (part.removed) {
+        style = { backgroundColor: '#A42A04', color: 'grey' };
+      } else {
+        style = {color: '#C8C8C8'}
+      }
+  
+      const highlightedContent = hljs.highlight(fileType, content).value;
+  
+      return (
+        <span key={index} style={style}>
+          <span dangerouslySetInnerHTML={{ __html: highlightedContent }} />
+        </span>
+      );
+    });
+  };
+  
+  
 
-  return (
+  useEffect(() => {
+    if (fileContent && fileType) {
+      if (codeRef.current && !isEditing) {
+        hljs.highlightElement(codeRef.current);
+      }
+      if (editableCodeRef.current && isEditing) {
+        hljs.highlightElement(editableCodeRef.current);
+      }
+    }
+  }, [fileContent, fileType, key, isEditing, geminiOutput]);
+
+    return (
     <div className="file-upload-container">
       <h2 className="file-upload-title">Upload or Retrieve a File</h2>
       <div className="button-container">
@@ -278,7 +390,7 @@ const FileUpload = () => {
           Browse Cloud Files
         </button>
       </div>
-
+      
       {showFileDialog && (
         <div className="file-dialog-overlay">
           <div className="file-dialog">
@@ -329,73 +441,143 @@ const FileUpload = () => {
           </div>
         </div>
       )}
-      <div>
-        {fileContent && (
-          <div key={key}>
-            <h3 className="file-content-title">File Content:</h3>
-            <div className="button-group">
-              <button onClick={handleEditToggle} className="edit-toggle-button">
-                {isEditing ? 'View Code' : 'Edit Code'}
-              </button>
-              <button onClick={handleUploadToCloud} className="upload-button">
-                Upload to Cloud
-              </button>
-              {uploadStatus && (
-                <span className={`upload-status ${uploadStatus.includes('Error') ? 'error' : 'success'}`}>
-                  {uploadStatus}
-                </span>
-              )}
-            </div>
-            {isEditing ? (
-              <pre className="file-content-pre">
-                <code
-                  ref={editableCodeRef}
-                  className={`${fileType} editable-code`}
-                  contentEditable={true}
-                  suppressContentEditableWarning={true}
-                >
-                  {fileContent}
-                </code>
-              </pre>
-            ) : (
-              <pre className="file-content-pre">
-                <code ref={codeRef} className={fileType}>
-                  {fileContent}
-                </code>
-              </pre>
-            )}
-          </div>
-        )}
-        {loading ? (
-          <LoadingAnimation />
-        ) : (
-          <div>
-            {geminiOutput && (
-              <>
-                <button
-                  className="geminiDownloadButton"
-                  onClick={writeToTextFile}
-                >
-                  Download Gemini Result
+
+      {fileContent && (
+        <div key={key}>
+          <div className="code-comparison-container">
+            {/* Original Code Panel */}
+            <div className="code-panel">
+              <h3 className="code-panel-title">Original Code:</h3>
+              <div className="button-group">
+                <button onClick={handleEditToggle} className="edit-toggle-button">
+                  {isEditing ? 'View Code' : 'Edit Code'}
                 </button>
-                <div className="accuracy-results-container">
-                  <h3 className="accuracy-results-title">Accuracy Results:</h3>
-                  <pre className="accuracy-results-pre">{accuracyResults}</pre>
-                  <pre className="accuracy-results-pre">
-                    {accuracyResults}
-                  </pre>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-        {/* Conditionally render Train Model & Download Logs button only after file upload */}
-        {fileContent && (
-          <button onClick={handleTrainAndLog} className="train-log-button" disabled={isTraining}>
-            {isTraining ? <LoadingAnimation /> : 'Train Model & Download Logs'}
-          </button>
-        )}
+                <button onClick={handleUploadToCloud} className="upload-button">
+                  Upload to Cloud
+                </button>
+                {uploadStatus && (
+                  <span className={`upload-status ${uploadStatus.includes('Error') ? 'error' : 'success'}`}>
+                    {uploadStatus}
+                  </span>
+                )}
+              </div>
+              {isEditing ? (
+                <pre className="file-content-pre">
+                  <code
+                    ref={editableCodeRef}
+                    className={`${fileType} editable-code`}
+                    contentEditable={true}
+                    suppressContentEditableWarning={true}
+                  >
+                    {fileContent}
+                  </code>
+                </pre>
+              ) : (
+                <pre className="file-content-pre">
+                  <code ref={codeRef} className={fileType}>
+                    {fileContent}
+                  </code>
+                </pre>
+              )}
+            {fileType === 'python' && (
+              <div className='python-output'>
+                <button
+                 className='run-button'
+                 onClick={() => run_code(fileContent, "original")}
+                 disabled={isCodeRunning["original"]}
+                >
+                 {isCodeRunning["original"] ? <LoadingAnimation /> : 'Run Code'}
+                </button>
+              <div className='python-content'>
+                {codeOutputs["original"]}
+              </div>
+              </div>
+           )}
+
+          {/* Gemini Output Panel */}
+          {geminiOutput && (
+            <div className="code-panel">
+              <h3 className="code-panel-title">Improved Code:</h3>
+              <pre className="file-content-pre">
+                <code ref={geminiCodeRef} className={fileType}>
+                {generateDiff(fileContent, geminiOutput)}
+                </code>
+              </pre>
+          {fileType === 'python' && (
+            <div className='python-output'>
+              <button
+                className='run-button'
+                onClick={() => run_code(geminiOutput, "improved")}
+                disabled={isCodeRunning["improved"]}
+              >
+              {isCodeRunning["improved"] ? <LoadingAnimation /> : 'Run Code'}
+              </button>
+              <div className='python-content'>
+                {codeOutputs["improved"]}
+              </div>
+            </div>
+          )} 
+        </div>
+           )}    
+        </div>
       </div>
+
+          {/* Feedback Section */}
+          {textFeedback && (
+            <div className="feedback-section">
+              <h3>Analysis and Feedback:</h3>
+              <div className="feedback-content">
+                {textFeedback}
+              </div>
+            </div>
+          )}
+               {geminiOutput && (
+        <div>
+          <div className="feedback-container">
+            <h4 className="feeback-heading">Provide Feedback</h4>
+            <textarea className="feedback-textarea"
+              rows="5"
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              placeholder="Type your feedback here..."
+            />
+            <button className="feedback-button"onClick={handleFeedbackSubmit}>Submit Feedback</button>
+            {feedbackStatus && <div className="feedback-status">{feedbackStatus}</div>}
+          </div>
+          {geminiFeedbackResponse && (
+            <div className="feedback-output-container">
+             <h3>Improved Output Based on Feedback:</h3>
+             <pre>{geminiFeedbackResponse}</pre>
+            </div>
+          )}
+        </div>
+      )}
+
+          {accuracyResults && (
+            <div className="accuracy-results-container">
+              <h3 className="accuracy-results-title">Accuracy Results:</h3>
+              <pre className="accuracy-results-pre">
+                {accuracyResults}
+              </pre>
+            </div>
+          )}
+        </div>
+      )}
+
+      {loading ? (
+        <LoadingAnimation />
+      ) : (
+        geminiOutput && (
+          <button className="geminiDownloadButton" onClick={writeToTextFile}>
+            Download Gemini Result
+          </button>
+        )
+      )}
+      {fileContent && (
+        <button onClick={handleTrainAndLog} className="train-log-button" disabled={isTraining}>
+          {isTraining ? <LoadingAnimation /> : 'Train Model & Download Logs'}
+        </button>
+      )}
     </div>
   );
 };

@@ -6,3 +6,5 @@ flask-cors
 python-dotenv
 flask_bcrypt
 google-cloud-storage
+cryptography
+scikit-learn

@@ -6,6 +6,7 @@ function LogOut() {
 
     useEffect(() => {
         sessionStorage.removeItem("authenticated");
+        sessionStorage.removeItem("userId");
 
         navigate("/");
     }, [navigate]);
