@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from models import db, gemini, User
+from models import db, gemini, Python, TensorFlow, User, Codebase
 import difflib
 import os
 import subprocess
@@ -113,6 +113,136 @@ def upload_gemini():
         return jsonify({'message': 'Output saved successfully!'}), 201
     return jsonify({'message': 'Output text is required!'}), 400
 
+# Route to fetch user details by userId
+@app.route('/api/get_user_details/<int:userId>', methods=['GET'])
+def get_user_details(userId):
+    # Query the User table by userId
+    user = User.query.get(userId)
+    
+    # Check if the user exists
+    if not user:
+        return jsonify({"message": "User not found"}), 404
+
+    # Format the response with user details
+    user_data = {
+        'userId': user.userId,
+        'username': user.username,
+        'email': user.email,
+        'password': user.password  # Be cautious including password in response if in a real app; here only for demonstration
+    }
+
+    return jsonify(user_data), 200
+
+# Route to fetch all codebases linked to a specific user
+@app.route('/api/get_codebases_for_user/<int:userId>', methods=['GET'])
+def get_codebases_for_user(userId):
+    try:
+        # Query codebases by userId
+        codebase_data = Codebase.query.filter_by(userId=userId).all()
+
+        # Format the response data
+        data = [
+            {
+                'codebaseId': cb.codebaseId,
+                'userId': cb.userId,
+                'geminiId': cb.geminiId,
+                'geminiContent': cb.gemini.content if cb.gemini else None,
+                'geminiAccuracy': cb.gemini.accuracy if cb.gemini else None,
+                'tensorflowId': cb.tensorflowId,
+                'tensorflowAccuracy': cb.tensorflow.accuracy if cb.tensorflow else None,
+                'pythonId': cb.pythonId,
+                'pythonContent': cb.python.content if cb.python else None
+            } for cb in codebase_data
+        ]
+
+        # Return the response
+        if data:
+            return jsonify(data), 200
+        else:
+            return jsonify({'message': f'No codebases found for user with userId {userId}'}), 404
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+    
+
+# Endpoint to add a codebase entry using SQLAlchemy
+@app.route('/api/add_codebase', methods=['POST'])
+def add_codebase():
+    data = request.json
+    user_id = data.get('userId')
+    gemini_id = data.get('geminiId')
+    tensorflow_id = data.get('tensorflowId')
+    python_id = data.get('pythonId')
+
+    # Validate input
+    if user_id is None:
+        return jsonify({'error': 'userId is required'}), 400
+
+    # Get the maximum codebaseId currently in use
+    max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
+    new_codebase_id = max_codebase + 1 if max_codebase is not None else 1  # Start from 1 if no existing codebase
+
+    # Create a new codebase entry, allowing for NULL values
+    new_codebase = Codebase(
+        codebaseId=new_codebase_id,
+        userId=user_id,
+        geminiId=gemini_id,  # Can be None
+        tensorflowId=tensorflow_id,  # Can be None
+        pythonId=python_id  # Can be None
+    )
+    
+    # Add the new codebase to the database
+    try:
+        db.session.add(new_codebase)
+        db.session.commit()
+        return jsonify({'message': 'Codebase added successfully!'}), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+    
+
+@app.route('/api/delete_codebase/<int:id>', methods=['DELETE'])
+def delete_codebase(id):
+    codebase = Codebase.query.get(id)
+    if not codebase:
+        return jsonify({"message": "Codebase not found"}), 404
+
+    try:
+        db.session.delete(codebase)
+        db.session.commit()
+        return jsonify({"message": "Codebase deleted successfully"}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": "Error deleting codebase", "error": str(e)}), 500
+
+# Route to fetch a single codebase and its related details by codebaseId
+@app.route('/api/get_codebase/<int:codebaseId>', methods=['GET'])
+def get_codebase_by_id(codebaseId):
+    # Query for the specific codebase by its ID
+    codebase = Codebase.query.get(codebaseId)
+    
+    # Check if the codebase exists
+    if not codebase:
+        return jsonify({"message": "Codebase not found"}), 404
+
+    # Format the response with related data
+    codebase_data = {
+        'codebaseId': codebase.codebaseId,
+        'userId': codebase.userId,
+        'geminiId': codebase.geminiId,
+        'geminiContent': codebase.gemini.content if codebase.gemini else None,
+        'tensorflowId': codebase.tensorflowId,
+        'tensorflowAccuracy': codebase.tensorflow.accuracy if codebase.tensorflow else None,
+        'pythonId': codebase.pythonId,
+        'pythonContent': codebase.python.content if codebase.python else None
+    }
+
+    return jsonify(codebase_data), 200
+@app.route('/train_with_logging', methods=['POST'])
+# TensorFlow Training
+
 @app.route('/api/train_with_logging', methods=['POST'])
 def train_with_logging():
     try:
@@ -163,7 +293,10 @@ def login():
     user = User.query.filter((User.username == identifier) | (User.email == identifier)).first()
    
     if user and bcrypt.check_password_hash(user.password, password):
-        return jsonify({"message": "Login successful!"}), 200 
+        return jsonify({
+            "message": "Login successful!",
+            "userId": user.userId
+        }), 200 
     else:
         return jsonify({"error": "Not Existing Account"}), 401
     
