@@ -42,6 +42,10 @@ const FileUpload = () => {
   const codeRef = useRef(null);
   const geminiCodeRef = useRef(null);
   const editableCodeRef = useRef(null);
+  const [feedback, setFeedback] = useState(''); 
+  const [feedbackStatus, setFeedbackStatus] = useState(''); 
+  const [geminiFeedbackResponse, setGeminiFeedbackResponse] = useState('');
+  const [geminiLoading, setGeminiLoading] = useState(false);
   const [isTraining, setIsTraining] = useState(false);
 
 
@@ -62,6 +66,35 @@ const FileUpload = () => {
       setLoading(false);
     }
   };
+
+  // Handle user feedback submission
+  const handleFeedbackSubmit = async () => {
+    if (!feedback.trim()) {
+      setFeedbackStatus('Please provide your feedback.');
+      return;
+    }
+  
+    try {
+      setGeminiLoading(true)
+      // Send the feedback prompt to Gemini for processing
+      const geminiResponse = await model.generateContent(
+        `Here is the revised version of the code:\n${geminiOutput}\n\nBased on the following feedback, please make further improvements:\n${feedback}`
+      );
+      const processedFeedback = geminiResponse.response.text();
+      
+      setGeminiFeedbackResponse(processedFeedback);
+      setFeedbackStatus('Feedback processed successfully!');
+      setFeedback(''); 
+    } catch (error) {
+      console.error("Error processing feedback with Gemini:", error);
+      setFeedbackStatus('Error processing feedback. Please try again.');
+    } finally {
+      setGeminiLoading(false);
+    }
+
+    setTimeout(() => setFeedbackStatus(''), 3000);
+  };
+
 
   const handleFileSelect = async (fileName) => {
     try {
@@ -103,6 +136,7 @@ const FileUpload = () => {
     }
   };
 
+  
   const handleFileChange = async (event) => {
     const file = event.target.files[0];
     if (file) {
@@ -196,6 +230,7 @@ const FileUpload = () => {
       setAccuracyResults(finalAccuracy);
       await axios.post('/api/upload', {
         gemini_text: geminiText,
+        accuracy_text: 0
       })}
       else{
         setAccuracyResults(finalAccuracy);
@@ -203,7 +238,7 @@ const FileUpload = () => {
           gemini_text: geminiText,
           accuracy_text: finalAccuracy
         })};
-    } catch (error) {
+    } catch(error) {
       console.error("Error uploading gemini output:", error);
     }
   };
@@ -335,7 +370,7 @@ const FileUpload = () => {
     }
   }, [fileContent, fileType, key, isEditing, geminiOutput]);
 
-  return (
+    return (
     <div className="file-upload-container">
       <h2 className="file-upload-title">Upload or Retrieve a File</h2>
       <div className="button-container">
@@ -355,7 +390,7 @@ const FileUpload = () => {
           Browse Cloud Files
         </button>
       </div>
-
+      
       {showFileDialog && (
         <div className="file-dialog-overlay">
           <div className="file-dialog">
@@ -486,6 +521,7 @@ const FileUpload = () => {
            )}    
         </div>
       </div>
+
           {/* Feedback Section */}
           {textFeedback && (
             <div className="feedback-section">
@@ -495,6 +531,27 @@ const FileUpload = () => {
               </div>
             </div>
           )}
+               {geminiOutput && (
+        <div>
+          <div className="feedback-container">
+            <h4 className="feeback-heading">Provide Feedback</h4>
+            <textarea className="feedback-textarea"
+              rows="5"
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              placeholder="Type your feedback here..."
+            />
+            <button className="feedback-button"onClick={handleFeedbackSubmit}>Submit Feedback</button>
+            {feedbackStatus && <div className="feedback-status">{feedbackStatus}</div>}
+          </div>
+          {geminiFeedbackResponse && (
+            <div className="feedback-output-container">
+             <h3>Improved Output Based on Feedback:</h3>
+             <pre>{geminiFeedbackResponse}</pre>
+            </div>
+          )}
+        </div>
+      )}
 
           {accuracyResults && (
             <div className="accuracy-results-container">

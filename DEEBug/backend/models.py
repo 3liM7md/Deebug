@@ -13,6 +13,10 @@ class gemini(db.Model):
         self.content = content
         self.accuracy = accuracy
 
+    def __repr__(self):
+         return f"<Feedback {self.id} - {self.file_name}>"
+    
+    
 class Python(db.Model):
     __tablename__ = 'python'
     pythonId = db.Column(db.Integer, primary_key=True)
