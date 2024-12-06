@@ -327,11 +327,11 @@ def register():
 def run_code():
     data = request.get_json()
     code = data.get('code')
-    with open("temp_script.py", "w") as temp_file:
+    with open("./temp_script.py", "w") as temp_file:
         temp_file.write(code)
     
     result = subprocess.run([sys.executable, "temp_script.py"], capture_output=True, text=True)
-
+    
     if result.returncode == 0:
         return jsonify({"output": result.stdout}),200
     else:
