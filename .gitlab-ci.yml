@@ -1,0 +1,41 @@
+stages:
+  - test_code
+
+variables:
+  FLASK_ENV: production
+  FLASK_APP: DEEBug/backend/app.py
+
+
+test_frontend:
+  stage: test_code
+  image: node:16
+  script:
+    - cd DEEBug
+    - echo "Installing npm dependencies..."
+    - npm install
+    - echo "Starting the application..."
+    - npm start &
+    - echo "Waiting for the app to be ready..."
+    - sleep 60
+    - curl http://localhost:3000
+  after_script:
+    - pkill -f "npm start"
+  only:
+    - main
+    - develop
+
+test_backend:
+  stage: test_code
+  image: python:3.10
+  script:
+    - cd DEEBug/backend
+    - echo "Installing python dependencies..."
+    - pip install -r requirements.txt
+    - echo "Starting the application..."
+    - python app.py &
+    - echo "Waiting for the app to be ready..."
+    - sleep 120
+    - curl http://localhost:5000
+  only:
+    - main
+    - develop
