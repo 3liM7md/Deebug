@@ -12,6 +12,7 @@ const Header = () => {
                         {/* <li><a href="/projects" className="hover:text-gray-300">Projects</a></li>  */}
                         <li><a href="/upload" className="hover:text-gray-300">Upload</a></li>
                         <li><a href="/visual" className="hover:text-gray-300">Visual</a></li>
+                        <li><a href="/resources" className="hover:text-gray-300">Resources</a></li>
                         <li><a href="/logOut" id = "logOut" className="hover:text-gray-300">Logout</a></li>
                     </ul>
                 </div>
