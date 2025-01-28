@@ -1,9 +1,6 @@
-import React from "react"
-
-
+import React from "react";
 
 const Resources = () => {
-
 
     return (
         <>
@@ -25,8 +22,7 @@ const Resources = () => {
                 <div className="w-1/6 bg-blue-200"></div>
             </div>
         </>
-    )
+    );
 }
 
-
-export default Resources
+export default Resources;
