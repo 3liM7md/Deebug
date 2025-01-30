@@ -12,7 +12,7 @@ const WelcomePage = () => {
 
     return (
         <>
-            <nav class="navBar">
+            <nav className="navBar">
                 <div className="navbar-logo">
                     <h1>DEEBug | Welcome Page!</h1>
                 </div>
@@ -28,7 +28,7 @@ const WelcomePage = () => {
                 </div>
 
                 <div className="About-Deebug">
-                    <p>About DEEBug:</p>
+                    <p>About DEEBug</p>
                 </div>
 
                 <div className="Deebug-History">

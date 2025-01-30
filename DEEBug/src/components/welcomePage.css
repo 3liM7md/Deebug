@@ -45,27 +45,25 @@
     gap: 5px;
     background-color: #FFFFFFCC;
     border-radius: 25px;
-    padding: 5px;
-    margin: 10px;
 
 }
 
 .Main-Content > div {
+    display:flex;
+    justify-content: center; 
+    align-items: center; 
     border-radius: 20px;
     border: 1px solid #ccc;
     padding: 10px;
+    margin: 10px;
 }
 
 
 .Main-Content > div.Welcome-Message {
-    display: flex;
     grid-area: welcomeMSG;
-    justify-content: center; 
-    align-items: center; 
     background-color: rgb(255, 255, 255); /* red */
     border-color: white;
     height: 10vh;
-    text-align: center;
     color: black;
     font-weight: bold;
     font-size: 45px;
@@ -75,38 +73,54 @@
     grid-area: aboutDeebug;
     background-color: #EF8C00; 
     height: 20vh;
-    text-align: center;
-
+    color: white;
+    font-weight: bold;
+    font-size: 25px;
 }
 
 .Main-Content > div.Deebug-History {
     grid-area: historyDeebug;
     background-color: #EA4D3D;
     height: 20vh;
-    text-align: center;
-
+    color: white;
+    font-weight: bold;
+    font-size: 25px;
 }
 
 .Main-Content > div.Getting-Started {
     grid-area: getStarted;
     background-color: #64C466; 
     height: 20vh;
-    text-align: center;
-
+    color: white;
+    font-weight: bold;
+    font-size: 25px;
 
 }
 
 .Main-Content > div.Images {
     grid-area: images;
     background-color: #EB539F; 
-    text-align: center;
-
+    color: white;
+    font-weight: bold;
+    font-size: 25px;
 
 }
 
 .Main-Content > div.Footer {
     grid-area: footer;
     background-color: #d5d5d5; 
-    text-align: center;
+    border-radius: 0px;
+    margin: 0px;
+}
 
+.Main-Content > div:hover {
+    transition: transform 0.4s ease;
+    transform: scale(1.01);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+
+}
+.Main-Content > .Footer:hover, 
+.Main-Content > .Welcome-Message:hover {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0);
+    transform: scale(1.00);
 }
