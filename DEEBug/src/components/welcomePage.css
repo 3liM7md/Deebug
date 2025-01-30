@@ -1,14 +1,112 @@
-.loginButton {
-    background-color: rgb(235, 83, 159);
-    color: white;
-    padding: 10px 20px;
-    border-radius: 20px;
-    font-size: 16px;
-    font-weight: bold;
-    transition: background-color 0.3s ease, color 0.3s ease;
+.navBar {
+    background-color: #a23fff;
+    border-radius: 50px;
+    margin: 10px;
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center;
 }
 
-.loginButton:hover {
-    background-color: #4b0082;
-    color: #f0e6ff;
+.navbar-logo {
+    padding: 10px 25px;
+    color: white;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.loginButton > button {
+    background-color: #c17fff;
+    color: white;
+    padding: 10px 25px;
+    margin: 10px;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: bold;
+    transition: background-color 0.3s ease, color 0.3s ease, transform scale 0.3s ease;
+}
+
+
+.loginButton > button:hover {
+    background-color: #cb96fd;
+    color: white;
+    transform: scale(1.05);
+
+}
+
+.Main-Content {
+    display: grid;
+    grid-template-areas:
+        "welcomeMSG welcomeMSG"
+        "aboutDeebug images"
+        "historyDeebug images"
+        "getStarted images"
+        "footer footer";
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    background-color: #FFFFFFCC;
+    border-radius: 25px;
+    padding: 5px;
+    margin: 10px;
+
+}
+
+.Main-Content > div {
+    border-radius: 20px;
+    border: 1px solid #ccc;
+    padding: 10px;
+}
+
+
+.Main-Content > div.Welcome-Message {
+    display: flex;
+    grid-area: welcomeMSG;
+    justify-content: center; 
+    align-items: center; 
+    background-color: rgb(255, 255, 255); /* red */
+    border-color: white;
+    height: 10vh;
+    text-align: center;
+    color: black;
+    font-weight: bold;
+    font-size: 45px;
+}
+
+.Main-Content > div.About-Deebug {
+    grid-area: aboutDeebug;
+    background-color: #EF8C00; 
+    height: 20vh;
+    text-align: center;
+
+}
+
+.Main-Content > div.Deebug-History {
+    grid-area: historyDeebug;
+    background-color: #EA4D3D;
+    height: 20vh;
+    text-align: center;
+
+}
+
+.Main-Content > div.Getting-Started {
+    grid-area: getStarted;
+    background-color: #64C466; 
+    height: 20vh;
+    text-align: center;
+
+
+}
+
+.Main-Content > div.Images {
+    grid-area: images;
+    background-color: #EB539F; 
+    text-align: center;
+
+
+}
+
+.Main-Content > div.Footer {
+    grid-area: footer;
+    background-color: #d5d5d5; 
+    text-align: center;
+
 }

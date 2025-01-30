@@ -12,9 +12,40 @@ const WelcomePage = () => {
 
     return (
         <>
-            {/* //on login click redirect to login page. -- Must switch to button  */}
-            <button className="loginButton" onClick={redirectToLogin}>Login</button>
-        
+            <nav class="navBar">
+                <div className="navbar-logo">
+                    <h1>DEEBug | Welcome Page!</h1>
+                </div>
+
+                <div className="loginButton">
+                    <button  onClick={redirectToLogin}>Login</button>
+                </div>
+            </nav>
+
+            <div className="Main-Content">
+                <div className="Welcome-Message">
+                    <h1>Welcome to DEEBug!</h1>
+                </div>
+
+                <div className="About-Deebug">
+                    <p>About DEEBug:</p>
+                </div>
+
+                <div className="Deebug-History">
+                    <p>History Of DEEBug</p>
+                </div>
+
+                <div className="Getting-Started">
+                    <p>Getting Started</p>
+                </div>
+
+                <div className="Images">
+                    <p>Images</p>
+                </div>
+                <div className="Footer">
+                    <p>© 2024 DEEBug. All rights reserved.</p>
+                </div>
+            </div>
         </>
     )
 }
