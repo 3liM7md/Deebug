@@ -1,28 +1,91 @@
-import React from "react";
-
 const Resources = () => {
-
     return (
-        <>
-            <div className="flex">
-                <div className="flex flex-col border-solid border-2 w-1/6">
-                    <div className="p-5">
-                        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed sed ante eros. 
-                    </div>
-                    
-                    <div className="p-5">
-                        nulla augue ornare ligula, dictum elementum lectus augue in justo.
-                    </div>
-                </div>
-
-                
-                
-                <div className="w-2/3 bg-red-200">2222222222222</div>
-
-                <div className="w-1/6 bg-blue-200"></div>
+        <div className="flex flex-col sm:flex-row min-h-screen">
+            {/* Left Sidebar - Documentation Menu */}
+            <div className="sm:w-1/6 bg-purple-50 p-4 border-r-2 border-purple-200">
+                <h2 className="text-lg font-semibold text-purple-600 mb-4">Documentation</h2>
+                <nav>
+                    <ul className="space-y-2">
+                        <li>
+                            <a href="#" className="block p-2 text-purple-600 hover:bg-purple-100 rounded-lg">
+                                Introduction
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" className="block p-2 text-purple-600 hover:bg-purple-100 rounded-lg">
+                                Installation
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" className="block p-2 text-purple-600 hover:bg-purple-100 rounded-lg">
+                                Usage Guide
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" className="block p-2 text-purple-600 hover:bg-purple-100 rounded-lg">
+                                API Reference
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
             </div>
-        </>
+
+            {/* Main Content */}
+            <main className="sm:w-2/3 p-8">
+                <h1 className="text-3xl font-bold text-purple-600 mb-6">Introduction</h1>
+
+                <section className="space-y-8">
+                    <div id="overview">
+                        <h2 className="text-xl font-semibold text-purple-600 mb-4">Overview</h2>
+                        <p className="text-gray-600">
+                            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed sed ante eros.
+                            Nulla augue ornare ligula, dictum elementum lectus augue in justo.
+                        </p>
+                    </div>
+
+                    <div id="features">
+                        <h2 className="text-xl font-semibold text-purple-600 mb-4">Key Features</h2>
+                        <p className="text-gray-600">
+                            Fusce vehicula dolor eu est dapibus, a blandit nulla tempor.
+                            Praesent rutrum tellus non purus tempus, id aliquam magna consequat.
+                        </p>
+                    </div>
+
+                    <div id="getting-started">
+                        <h2 className="text-xl font-semibold text-purple-600 mb-4">Getting Started</h2>
+                        <p className="text-gray-600">
+                            Cras quis nulla commodo, aliquam lectus consectetur, lobortis augue.
+                            Integer id quam sit amet magna accumsan tristique.
+                        </p>
+                    </div>
+                </section>
+            </main>
+
+            {/* Right Sidebar - Subheadings */}
+            <div className="sm:w-1/6 bg-purple-50 p-4 border-l-2 border-purple-200">
+                <div className="sticky top-4">
+                    <h3 className="text-purple-600 font-semibold mb-4">On This Page</h3>
+                    <ul className="space-y-2">
+                        <li>
+                            <a href="#overview" className="block text-sm text-purple-600 hover:underline">
+                                Overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#features" className="block text-sm text-purple-600 hover:underline">
+                                Key Features
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#getting-started" className="block text-sm text-purple-600 hover:underline">
+                                Getting Started
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     );
-}
+};
 
 export default Resources;
