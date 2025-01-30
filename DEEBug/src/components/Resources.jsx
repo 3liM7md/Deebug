@@ -1,6 +1,6 @@
 const Resources = () => {
     return (
-        <div className="flex flex-col sm:flex-row min-h-screen">
+        <div className="flex flex-col sm:flex-row min-h-screen overflow-visible">
             {/* Left Sidebar - Documentation Menu */}
             <div className="sm:w-1/6 bg-purple-50 p-4 border-r-2 border-purple-200">
                 <h2 className="text-lg font-semibold text-purple-600 mb-4">Documentation</h2>
@@ -63,7 +63,7 @@ const Resources = () => {
 
             {/* Right Sidebar - Subheadings */}
             <div className="sm:w-1/6 bg-purple-50 p-4 border-l-2 border-purple-200">
-                <div className="sticky top-4">
+                <div className="sticky top-20">
                     <h3 className="text-purple-600 font-semibold mb-4">On This Page</h3>
                     <ul className="space-y-2">
                         <li>
