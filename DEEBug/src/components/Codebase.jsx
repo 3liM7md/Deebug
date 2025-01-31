@@ -58,6 +58,7 @@ const Codebase = () => {
 
     // Adds a new codebase to the backend and updates the list in state
     const AddCodebase = async () => {
+        navigate("/codebase/new/data-preparation"); 
         const newCodebase = {
             userId: userId
         };
