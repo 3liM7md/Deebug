@@ -17,6 +17,7 @@ function App() {
           <Route path="/*" element={<Homepage/>} />
           <Route path="/codebase/new" element={<NewCodebase />} />
           <Route path="/codebase/new/:section" element={<CodeEditorPage />} />
+          <Route path="/codebase/edit/:codebaseId/:section" element={<CodeEditorPage/>} />
           <Route path="/codebase/view/:id" element={<ViewCodebase />} />
         </Routes>
       </Router>

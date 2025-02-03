@@ -216,7 +216,9 @@ def delete_codebase(id):
     except Exception as e:
         db.session.rollback()
         return jsonify({"message": "Error deleting codebase", "error": str(e)}), 500
+    
 
+    
 # Route to fetch a single codebase and its related details by codebaseId
 @app.route('/api/get_codebase/<int:codebaseId>', methods=['GET'])
 def get_codebase_by_id(codebaseId):
