@@ -3,6 +3,9 @@ import { cn } from "../utils/util";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import PopupGfg from "./NewCodebase";
+import Popup from 'reactjs-popup';
+
 
 const Codebase = () => {
     // State for holding list of codebases, loading status, and user details
@@ -127,6 +130,9 @@ const Codebase = () => {
     return (
         <>
             <div>
+                <Popup trigger={<button className="bg-slate-300 p-2 rounded-xl hover:bg-slate-500 mt-3 ml-3 font-bold">Add New Codebase</button>} modal nested>
+                    {PopupGfg}
+                </Popup>
                 <button 
                     className="bg-slate-300 p-2 rounded-xl hover:bg-slate-500 mt-3 ml-3 font-bold" 
                     onClick={AddCodebase}
