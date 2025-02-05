@@ -10,6 +10,7 @@ import { chartData } from "./ChartConfig.js";
 import LogOut from './LogOut';
 import Codebase from "./components/Codebase.jsx";
 import CodebaseDetails from './components/CodebaseDetails';
+import NavBar from "./components/NavBar.jsx";
 
 function Homepage() {
     const [data] = useState(chartData);
@@ -47,6 +48,7 @@ function Homepage() {
     return (
         <>
             <Header />
+            <NavBar></NavBar>
             <Routes>
                 <Route path="/upload" element={<FileUpload />} />
                 <Route path="/visual" element={<LineChart chartData={data} />} />

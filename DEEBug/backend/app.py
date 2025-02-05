@@ -25,6 +25,10 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 #  To save TensorFlow log files locally
 LOG_FOLDER = os.path.join(os.getcwd(), 'training_logs')
 
+# Function for pipeline to test the code is running
+@app.route('/', methods=['GET'])
+def test():
+    return 'API Works!', 200
 # Function to convert test files to text for few-shot learning method with gemini
 @app.route('/api/convert_test_file', methods=['POST'])
 def convertTestFileToText():
