@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Editor } from "@monaco-editor/react";
 
-
 const sections = [
   "data-preparation",
   "model-definition",
@@ -12,52 +11,51 @@ const sections = [
 ];
 
 const CodeEditorPage = () => {
-  const {codebaseId, section } = useParams();
+  const { codebaseId, section } = useParams();
   const navigate = useNavigate();
   const [content, setContent] = useState("");
 
   useEffect(() => {
-    // Load saved content if user revisits the section
     const savedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
-    // const currentCodebase = savedCodebases[savedCodebases.length - 1] || {};
-    const currentCodebase = savedCodebases.find(cb => cb.id === codebaseId ) || {}; 
-    // setContent(currentCodebase[section] || "");
-    if (currentCodebase) {
-      // Load the section's content (if available)
-      setContent(currentCodebase[section] || "");
-  } else {
-      console.warn("No existing codebase found for ID:", codebaseId);
-  }
-  }, [section,codebaseId]);
+    const currentCodebase = savedCodebases.find(cb => cb.id === codebaseId) || {};
+    setContent(currentCodebase[section] || "");
+  }, [section, codebaseId]);
 
-  const handleNext = () => {
-    // Retrieve existing codebases
+  const saveContent = () => {
     let savedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
-    //Adding new way to approach the problem.
-
     let codebaseIndex = savedCodebases.findIndex(cb => cb.id === codebaseId);
-    if(codebaseIndex === -1){
-      savedCodebases.push({id: codebaseId});
+
+    if (codebaseIndex === -1) {
+      savedCodebases.push({ id: codebaseId });
       codebaseIndex = savedCodebases.length - 1;
     }
 
-    // Save the current section content
     savedCodebases[codebaseIndex][section] = content;
     localStorage.setItem("codebases", JSON.stringify(savedCodebases));
+  };
 
+  const handlePrev = () => {
+    saveContent();
+    const currentIndex = sections.indexOf(section);
+    if (currentIndex > 0) {
+      navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex - 1]}`);
+    }
+  };
+
+  const handleNext = () => {
+    saveContent();
     const currentIndex = sections.indexOf(section);
     if (currentIndex < sections.length - 1) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
     } else {
       alert("Codebase saved successfully!");
-      navigate("/projects"); // Redirect back to project list
+      navigate("/projects");
     }
-
   };
 
   return (
     <div className="container mx-auto p-6">
-      <h2 className="text-2xl font-bold mb-4">
+      <h2 className="text-2xl font-bold text-purple-700 mb-4">
         {section.replace("-", " ").toUpperCase()}
       </h2>
 
@@ -70,15 +68,31 @@ const CodeEditorPage = () => {
         options={{
           readOnly: false,
           automaticLayout: true,
-        }}  
+        }}
       />
 
-      <button
-        className="bg-blue-500 text-white px-4 py-2 rounded-lg mt-4"
-        onClick={handleNext}
-      >
-        {section === "visualization" ? "Finish" : "Next"}
-      </button>
+      <div className="flex justify-between w-11/12 mx-auto mt-6">
+        {/* Previous Button */}
+        <button
+          className={`px-4 py-2 rounded-lg font-semibold transition-all 
+          ${section === "data-preparation"
+              ? "bg-gray-400 text-gray-200 cursor-not-allowed"
+              : "bg-purple-500 text-white hover:bg-red-600"
+            }`}
+          onClick={handlePrev}
+          disabled={section === "data-preparation"}
+        >
+          Previous
+        </button>
+
+        {/* Next Button */}
+        <button
+          className="px-4 py-2 rounded-lg font-semibold bg-purple-500 text-white hover:bg-green-600 transition-all"
+          onClick={handleNext}
+        >
+          {section === "visualization" ? "Finish" : "Next"}
+        </button>
+      </div>
     </div>
   );
 };
