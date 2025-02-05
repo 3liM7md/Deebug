@@ -11,6 +11,7 @@ import LogOut from './LogOut';
 import Codebase from "./components/Codebase.jsx";
 import CodebaseDetails from './components/CodebaseDetails';
 import NavBar from "./components/NavBar.jsx";
+import Resources from "./components/Resources.jsx";
 
 function Homepage() {
     const [data] = useState(chartData);
@@ -57,6 +58,7 @@ function Homepage() {
                 <Route path="/visual" element={<div> <LineChart chartData={data} /></div>} />
                 <Route path="/projects" element={<div><Codebase/></div>}/>
                 <Route path="/codebase/:codebaseId" element={<CodebaseDetails />} />
+                <Route path="/resources" element={<Resources />} />
             </Routes>
             <Footer />
         </>
