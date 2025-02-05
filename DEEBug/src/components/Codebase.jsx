@@ -3,6 +3,13 @@ import { cn } from "../utils/util";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import DataPreparation from "../DataPreparation";
+import ModelDefinition from "../ModelDefinition";
+import TrainingConfig from "../TrainingConfig";
+import Evaulation from "../Evaluation";
+import Visualization from "../Visualization";
+
+
 
 const Codebase = () => {
     // State for holding list of codebases, loading status, and user details
@@ -229,6 +236,12 @@ const Codebase = () => {
                     </div>
                 ))}
             </div>
+
+            <DataPreparation></DataPreparation>
+            <ModelDefinition></ModelDefinition>
+            <TrainingConfig></TrainingConfig>
+            <Evaulation></Evaulation>
+            <Visualization></Visualization>
         </>
     );
 };
