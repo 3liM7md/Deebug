@@ -12,6 +12,7 @@ from tensorflow.keras.callbacks import CSVLogger
 from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
+import Auth
 
 # Load environment variables
 load_dotenv()
@@ -297,9 +298,12 @@ def login():
     user = User.query.filter((User.username == identifier) | (User.email == identifier)).first()
    
     if user and bcrypt.check_password_hash(user.password, password):
+        token = Auth.createToken(user.userId)
+        print(token)
         return jsonify({
             "message": "Login successful!",
-            "userId": user.userId
+            "userId": user.userId,
+            "session_token": token,
         }), 200 
     else:
         return jsonify({"error": "Not Existing Account"}), 401
