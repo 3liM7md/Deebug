@@ -54,7 +54,6 @@ function Homepage() {
     return (
         <>
             <Header />
-            <NavBar></NavBar>
             <Routes>
                 <Route path="/upload" element={<FileUpload />} />
                 <Route path="/visual" element={<LineChart chartData={data} />} />

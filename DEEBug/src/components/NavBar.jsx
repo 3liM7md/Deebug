@@ -49,7 +49,7 @@ const NavBar = ({currentStep}) => {
 
         {/* Percentage Text (Centered in Green Part) */}
         <div
-          className="absolute top-1/2 text-white text-sm font-semibold"
+          className="absolute pl-8 top-1/2 text-white text-sm font-semibold"
           style={{
             left: `${progressPercentage / 2}%`,
             transform: "translate(-50%, -50%)",

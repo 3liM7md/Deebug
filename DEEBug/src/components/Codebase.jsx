@@ -82,7 +82,6 @@ const Codebase = () => {
 
     // Deletes a codebase by ID after confirming with the user
     const DeleteCodebase = async (id) => {
-
         Swal.fire({
             title: "Are you sure you want to delete this codebase?",
             showCancelButton: true,
