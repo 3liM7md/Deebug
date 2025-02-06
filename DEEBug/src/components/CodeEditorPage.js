@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Editor } from "@monaco-editor/react";
+import Header from "./Header";
+import Footer from "./Footer";
 
 const sections = [
   "data-preparation",
@@ -54,45 +56,50 @@ const CodeEditorPage = () => {
   };
 
   return (
-    <div className="container mx-auto p-6">
-      <h2 className="text-2xl font-bold text-purple-700 mb-4">
-        {section.replace("-", " ").toUpperCase()}
-      </h2>
+    <div>
+      <Header />
+      <div className="container mx-auto p-6">
+        <h2 className="text-2xl font-bold text-purple-700 mb-4">
+          {section.replace("-", " ").toUpperCase()}
+        </h2>
 
-      <Editor
-        height="400px"
-        defaultLanguage="python"
-        theme="vs-dark"
-        value={content}
-        onChange={(value) => setContent(value)}
-        options={{
-          readOnly: false,
-          automaticLayout: true,
-        }}
-      />
+        <Editor
+          height="400px"
+          defaultLanguage="python"
+          theme="vs-dark"
+          value={content}
+          onChange={(value) => setContent(value)}
+          options={{
+            fontSize: 14,
+            readOnly: false,
+            automaticLayout: true,
+          }}
+        />
 
-      <div className="flex justify-between w-11/12 mx-auto mt-6">
-        {/* Previous Button */}
-        <button
-          className={`px-4 py-2 rounded-lg font-semibold transition-all 
+        <div className="flex justify-between w-11/12 mx-auto mt-6">
+          {/* Previous Button */}
+          <button
+            className={`px-4 py-2 rounded-lg font-semibold transition-all 
           ${section === "data-preparation"
-              ? "bg-gray-400 text-gray-200 cursor-not-allowed"
-              : "bg-purple-500 text-white hover:bg-red-600"
-            }`}
-          onClick={handlePrev}
-          disabled={section === "data-preparation"}
-        >
-          Previous
-        </button>
+                ? "bg-gray-400 text-gray-200 cursor-not-allowed"
+                : "bg-purple-500 text-white hover:bg-red-600"
+              }`}
+            onClick={handlePrev}
+            disabled={section === "data-preparation"}
+          >
+            Previous
+          </button>
 
-        {/* Next Button */}
-        <button
-          className="px-4 py-2 rounded-lg font-semibold bg-purple-500 text-white hover:bg-green-600 transition-all"
-          onClick={handleNext}
-        >
-          {section === "visualization" ? "Finish" : "Next"}
-        </button>
+          {/* Next Button */}
+          <button
+            className="px-4 py-2 rounded-lg font-semibold bg-purple-500 text-white hover:bg-green-600 transition-all"
+            onClick={handleNext}
+          >
+            {section === "visualization" ? "Finish" : "Next"}
+          </button>
+        </div>
       </div>
+      <Footer />
     </div>
   );
 };
