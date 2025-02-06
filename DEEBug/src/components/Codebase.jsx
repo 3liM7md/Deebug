@@ -3,6 +3,7 @@ import { cn } from "../utils/util";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import Swal from "sweetalert2";
 
 
 const Codebase = () => {
@@ -81,23 +82,29 @@ const Codebase = () => {
 
     // Deletes a codebase by ID after confirming with the user
     const DeleteCodebase = async (id) => {
-        const confirmDelete = window.confirm("Are you sure you want to delete this codebase?");
-        if (!confirmDelete) return;
-    
-        try {
-            // Send a delete request to the backend
-            await axios.delete(`/api/delete_codebase/${id}`);
-            
-            let updatedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
-            
-            // Remove the codebase from the local state
-            updatedCodebases = codebases.filter((codebase) => codebase.id !== id);
-            setCodebases(updatedCodebases);
-            alert("Codebase deleted successfully!");
-            navigate(`/projects`)
-        } catch (error) {
-            console.error("Error deleting codebase:", error);
-        }
+
+        Swal.fire({
+            title: "Are you sure you want to delete this codebase?",
+            showCancelButton: true,
+            confirmButtonText: "Delete",
+          }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    // Send a delete request to the backend
+                    await axios.delete(`/api/delete_codebase/${id}`);
+                    
+                    let updatedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
+                    
+                    // Remove the codebase from the local state
+                    updatedCodebases = codebases.filter((codebase) => codebase.id !== id);
+                    setCodebases(updatedCodebases);
+                    Swal.fire("Codebase Deleted!", "", "success");
+                    navigate(`/projects`)
+                } catch (error) {
+                    console.error("Error deleting codebase:", error);
+                }
+            }
+          });
     };
 
     const EditCodebase = (codebaseId) => {

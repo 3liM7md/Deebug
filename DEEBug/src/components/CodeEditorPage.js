@@ -9,6 +9,7 @@ import TrainingConfig from "./TrainingConfig";
 import Evaulation from "./Evaluation";
 import Visualization from "./Visualization";
 import NavBar from "./NavBar";
+import Swal from 'sweetalert2'
 
 const sections = [
   "data-preparation",
@@ -59,7 +60,16 @@ const CodeEditorPage = () => {
     } else {
       setCurrentIndex(prevIndex => prevIndex + 1);
       setTimeout(() => {
-        alert("Codebase saved successfully!");
+        Swal.fire({
+          title: "Completed!",
+          text: "Codebase saved successfully!",
+          icon: "success",
+          confirmButtonText: "OK"
+        })
+        .then(() => {
+          setCurrentIndex(sections.length); // Ensure it's set to the last step
+          navigate("/projects");
+        });
         navigate("/projects");
       }, 300);
     }
