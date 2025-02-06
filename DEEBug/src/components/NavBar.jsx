@@ -15,7 +15,7 @@ const NavBar = () => {
       const progressPercentage = currentStep  * 20;
 
     return (
-        <div className="flex flex-col items-center w-full  pb-8 pt-5">
+        <div className="flex flex-col items-center w-full  pb-4 pt-5">
       {/* Labels Above */}
       <div className="flex justify-between w-full max-w-7xl mb-2">
         <div className="flex justify-between w-full max-w-7xl mb-2">

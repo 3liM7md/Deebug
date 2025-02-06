@@ -1,10 +1,10 @@
-import NavBar from "./components/NavBar";
+import NavBar from "./NavBar";
 
 function TrainingConfig(){
     return (
         <>
             <NavBar></NavBar>
-            <h1 className="text-center font-bold text-4xl">Training Configuration</h1>
+            <h1 className="text-center font-bold text-4xl pb-4">Training Configuration</h1>
         </>
     );
 }

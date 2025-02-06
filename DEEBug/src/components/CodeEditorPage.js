@@ -3,6 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Editor } from "@monaco-editor/react";
 import Header from "./Header";
 import Footer from "./Footer";
+import DataPreparation from "./DataPreparation";
+import ModelDefinition from "./ModelDefinition";
+import TrainingConfig from "./TrainingConfig";
+import Evaulation from "./Evaluation";
+import Visualization from "./Visualization";
 
 const sections = [
   "data-preparation",
@@ -16,6 +21,7 @@ const CodeEditorPage = () => {
   const { codebaseId, section } = useParams();
   const navigate = useNavigate();
   const [content, setContent] = useState("");
+  const currentIndex = sections.indexOf(section);
 
   useEffect(() => {
     const savedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
@@ -59,9 +65,25 @@ const CodeEditorPage = () => {
     <div>
       <Header />
       <div className="container mx-auto p-6">
-        <h2 className="text-2xl font-bold text-purple-700 mb-4">
+        {/* <h2 className="text-2xl font-bold text-purple-700 mb-4">
           {section.replace("-", " ").toUpperCase()}
-        </h2>
+        </h2> */}
+
+        {
+          currentIndex === 0 && <DataPreparation></DataPreparation>
+        }
+        {
+          currentIndex === 1 && <ModelDefinition></ModelDefinition>         
+        }
+        {
+          currentIndex === 2 && <TrainingConfig></TrainingConfig>
+        }
+        {
+          currentIndex === 3 && <Evaulation></Evaulation>
+        }
+        {
+          currentIndex === 4 && <Visualization></Visualization>
+        }
 
         <Editor
           height="400px"
