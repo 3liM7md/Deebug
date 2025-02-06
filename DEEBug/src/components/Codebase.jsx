@@ -32,12 +32,15 @@ const Codebase = () => {
         try {
             const response = await axios.get(`/api/get_codebases_for_user/${userId}`);
 
+            console.log(response.data)
+
             // Formats the codebases with additional data (name, editing status)
             const formattedCodebases = response.data.map((codebase, index) => ({
                 id: codebase.codebaseId,
-                name: `Codebase #${index + 1}`,
+                name: codebase.codebase_name,
                 isEditing: false,
-                userId: codebase.userId
+                userId: codebase.userId,
+                description: codebase.codebase_desc
             }));         
             // Stores formatted codebases in state       
             setCodebases(formattedCodebases);
@@ -163,7 +166,7 @@ const Codebase = () => {
                             Card content goes here
                         )} */}
 
-                        {<div className="max-w-full w-full group/card">
+                        {<div className="w-64 group/card">
                                 <div
                                 className={cn(
                                     " cursor-pointer overflow-hidden relative card h-72 rounded-3xl shadow-xl  max-w-60 mx-auto backgroundImage flex flex-col justify-between p-4",
@@ -180,11 +183,11 @@ const Codebase = () => {
                                 </div>
                                 <div className="text content">
                                     <h1 className="font-bold text-xl md:text-2xl text-gray-50 relative z-10">
-                                    {codebase.name}
+                                    {codebase.name? codebase.name : `Codebase #${codebase.id}`}
                                     </h1>
                                     <p className="font-normal text-sm text-gray-50 relative z-10 my-4">
-                                    Card with Author avatar, complete name and time to read - most
-                                    suitable for blogs.
+                                    
+                                    {codebase.description? codebase.description : 'Card with Author avatar, complete name and time to read - most suitable for blogs.'}
                                     </p>
                                 </div>
                                 </div>

@@ -155,7 +155,9 @@ def get_codebases_for_user(userId):
                 'tensorflowId': cb.tensorflowId,
                 'tensorflowAccuracy': cb.tensorflow.accuracy if cb.tensorflow else None,
                 'pythonId': cb.pythonId,
-                'pythonContent': cb.python.content if cb.python else None
+                'pythonContent': cb.python.content if cb.python else None,
+                'codebase_name' : cb.codebase_name,
+                'codebase_desc' : cb.codebase_desc
             } for cb in codebase_data
         ]
 
@@ -178,6 +180,10 @@ def add_codebase():
     gemini_id = data.get('geminiId')
     tensorflow_id = data.get('tensorflowId')
     python_id = data.get('pythonId')
+    codebase_name = data.get("title")
+    codebase_desc = data.get("description")
+
+    print(codebase_name)
 
     # Validate input
     if user_id is None:
@@ -193,7 +199,9 @@ def add_codebase():
         userId=user_id,
         geminiId=gemini_id,  # Can be None
         tensorflowId=tensorflow_id,  # Can be None
-        pythonId=python_id  # Can be None
+        pythonId=python_id,  # Can be None
+        codebase_name = codebase_name,
+        codebase_desc = codebase_desc
     )
     
     # Add the new codebase to the database
@@ -240,7 +248,9 @@ def get_codebase_by_id(codebaseId):
         'tensorflowId': codebase.tensorflowId,
         'tensorflowAccuracy': codebase.tensorflow.accuracy if codebase.tensorflow else None,
         'pythonId': codebase.pythonId,
-        'pythonContent': codebase.python.content if codebase.python else None
+        'pythonContent': codebase.python.content if codebase.python else None,
+        'codebase_name' : codebase.codebase_name,
+        'codebase_desc' : codebase.codebase_desc
     }
 
     return jsonify(codebase_data), 200
