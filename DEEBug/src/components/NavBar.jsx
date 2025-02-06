@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-const NavBar = () => {
-    const steps = [
-        "Data Preparation",
-        "Model Definition",
-        "Training Config",
-        "Evaluation",
-        "Visualization",
-      ];
-    
-      const [currentStep, setCurrentStep] = useState(1);
+const NavBar = ({currentStep}) => {
+      // const [currentStep, setCurrentStep] = useState(1);
 
       const progressPercentage = currentStep  * 20;
 

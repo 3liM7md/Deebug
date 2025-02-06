@@ -8,6 +8,7 @@ import ModelDefinition from "./ModelDefinition";
 import TrainingConfig from "./TrainingConfig";
 import Evaulation from "./Evaluation";
 import Visualization from "./Visualization";
+import NavBar from "./NavBar";
 
 const sections = [
   "data-preparation",
@@ -21,7 +22,7 @@ const CodeEditorPage = () => {
   const { codebaseId, section } = useParams();
   const navigate = useNavigate();
   const [content, setContent] = useState("");
-  const currentIndex = sections.indexOf(section);
+  let [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
 
   useEffect(() => {
     const savedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
@@ -44,20 +45,23 @@ const CodeEditorPage = () => {
 
   const handlePrev = () => {
     saveContent();
-    const currentIndex = sections.indexOf(section);
     if (currentIndex > 0) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex - 1]}`);
+      setCurrentIndex(prevIndex => prevIndex - 1);
     }
   };
 
   const handleNext = () => {
     saveContent();
-    const currentIndex = sections.indexOf(section);
     if (currentIndex < sections.length - 1) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
+      setCurrentIndex(prevIndex => prevIndex + 1);
     } else {
-      alert("Codebase saved successfully!");
-      navigate("/projects");
+      setCurrentIndex(prevIndex => prevIndex + 1);
+      setTimeout(() => {
+        alert("Codebase saved successfully!");
+        navigate("/projects");
+      }, 300);
     }
   };
 
@@ -65,10 +69,7 @@ const CodeEditorPage = () => {
     <div>
       <Header />
       <div className="container mx-auto p-6">
-        {/* <h2 className="text-2xl font-bold text-purple-700 mb-4">
-          {section.replace("-", " ").toUpperCase()}
-        </h2> */}
-
+        <NavBar currentStep={currentIndex}></NavBar>
         {
           currentIndex === 0 && <DataPreparation></DataPreparation>
         }
