@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Editor } from "@monaco-editor/react";
 import Header from "./Header";
 import Footer from "./Footer";
 import DataPreparation from "./DataPreparation";
@@ -70,33 +69,20 @@ const CodeEditorPage = () => {
         </h2> */}
 
         {
-          currentIndex === 0 && <DataPreparation></DataPreparation>
+          currentIndex === 0 && <DataPreparation setContent ={setContent} content = {content} className='pt-10'/>
         }
         {
-          currentIndex === 1 && <ModelDefinition></ModelDefinition>         
+          currentIndex === 1 && <ModelDefinition setContent ={setContent} content = {content} className='pt-10'/>
         }
         {
-          currentIndex === 2 && <TrainingConfig></TrainingConfig>
+          currentIndex === 2 && <TrainingConfig setContent ={setContent} content = {content} className='pt-10'/>
         }
         {
-          currentIndex === 3 && <Evaulation></Evaulation>
+          currentIndex === 3 && <Evaulation setContent ={setContent} content = {content} className='pt-10'/>
         }
         {
-          currentIndex === 4 && <Visualization></Visualization>
+          currentIndex === 4 && <Visualization setContent ={setContent} content = {content} className='pt-10'/>
         }
-
-        <Editor
-          height="400px"
-          defaultLanguage="python"
-          theme="vs-dark"
-          value={content}
-          onChange={(value) => setContent(value)}
-          options={{
-            fontSize: 14,
-            readOnly: false,
-            automaticLayout: true,
-          }}
-        />
 
         <div className="flex justify-between w-11/12 mx-auto mt-6">
           {/* Previous Button */}
