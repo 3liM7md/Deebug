@@ -55,7 +55,7 @@ const CodeEditorPage = () => {
     localStorage.setItem("codebases", JSON.stringify(savedCodebases));
 
   const handlePrev = () => {
-    saveContent();
+    // saveContent();
     if (currentIndex > 0) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex - 1]}`);
       setCurrentIndex(prevIndex => prevIndex - 1);
@@ -63,7 +63,7 @@ const CodeEditorPage = () => {
   };
 
   const handleNext = () => {
-    saveContent();
+    // saveContent();
     if (currentIndex < sections.length - 1) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
       setCurrentIndex(prevIndex => prevIndex + 1);
@@ -113,8 +113,9 @@ const CodeEditorPage = () => {
       >
         {section === "visualization" ? "Finish" : "Next"}
       </button>
+      </div>
     </div>
   );
-};
+}};
 
 export default CodeEditorPage;
