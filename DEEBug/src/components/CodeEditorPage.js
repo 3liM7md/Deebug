@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Editor } from "@monaco-editor/react";
-
+import Header from "./Header";
+import Footer from "./Footer";
+import DataPreparation from "./DataPreparation";
+import ModelDefinition from "./ModelDefinition";
+import TrainingConfig from "./TrainingConfig";
+import Evaulation from "./Evaluation";
+import Visualization from "./Visualization";
+import NavBar from "./NavBar";
+import Swal from 'sweetalert2'
 
 const sections = [
   "data-preparation",
@@ -15,6 +23,7 @@ const CodeEditorPage = () => {
   const {codebaseId, section } = useParams();
   const navigate = useNavigate();
   const [content, setContent] = useState("");
+  let [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
 
   useEffect(() => {
     // Load saved content if user revisits the section
@@ -45,33 +54,58 @@ const CodeEditorPage = () => {
     savedCodebases[codebaseIndex][section] = content;
     localStorage.setItem("codebases", JSON.stringify(savedCodebases));
 
-    const currentIndex = sections.indexOf(section);
+  const handlePrev = () => {
+    saveContent();
+    if (currentIndex > 0) {
+      navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex - 1]}`);
+      setCurrentIndex(prevIndex => prevIndex - 1);
+    }
+  };
+
+  const handleNext = () => {
+    saveContent();
     if (currentIndex < sections.length - 1) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
+      setCurrentIndex(prevIndex => prevIndex + 1);
     } else {
-      alert("Codebase saved successfully!");
-      navigate("/projects"); // Redirect back to project list
+      setCurrentIndex(prevIndex => prevIndex + 1);
+      setTimeout(() => {
+        Swal.fire({
+          title: "Completed!",
+          text: "Codebase saved successfully!",
+          icon: "success",
+          confirmButtonText: "OK"
+        })
+        .then(() => {
+          setCurrentIndex(sections.length); // Ensure it's set to the last step
+          navigate("/projects");
+        });
+        navigate("/projects");
+      }, 300);
     }
 
   };
 
   return (
-    <div className="container mx-auto p-6">
-      <h2 className="text-2xl font-bold mb-4">
-        {section.replace("-", " ").toUpperCase()}
-      </h2>
-
-      <Editor
-        height="400px"
-        defaultLanguage="python"
-        theme="vs-dark"
-        value={content}
-        onChange={(value) => setContent(value)}
-        options={{
-          readOnly: false,
-          automaticLayout: true,
-        }}  
-      />
+    <div>
+      <Header />
+      <div className="container mx-auto p-6">
+        <NavBar currentStep={currentIndex}></NavBar>
+        {
+          currentIndex === 0 && <DataPreparation></DataPreparation>
+        }
+        {
+          currentIndex === 1 && <ModelDefinition></ModelDefinition>         
+        }
+        {
+          currentIndex === 2 && <TrainingConfig></TrainingConfig>
+        }
+        {
+          currentIndex === 3 && <Evaulation></Evaulation>
+        }
+        {
+          currentIndex === 4 && <Visualization></Visualization>
+        }
 
       <button
         className="bg-blue-500 text-white px-4 py-2 rounded-lg mt-4"

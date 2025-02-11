@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-const NavBar = () => {
-    const steps = [
-        "Data Preparation",
-        "Model Definition",
-        "Training Config",
-        "Evaluation",
-        "Visualization",
-      ];
-    
-      const [currentStep, setCurrentStep] = useState(1);
+const NavBar = ({currentStep}) => {
+      // const [currentStep, setCurrentStep] = useState(1);
 
       const progressPercentage = currentStep  * 20;
 
@@ -57,7 +49,7 @@ const NavBar = () => {
 
         {/* Percentage Text (Centered in Green Part) */}
         <div
-          className="absolute top-1/2 text-white text-sm font-semibold"
+          className="absolute pl-8 top-1/2 text-white text-sm font-semibold"
           style={{
             left: `${progressPercentage / 2}%`,
             transform: "translate(-50%, -50%)",
