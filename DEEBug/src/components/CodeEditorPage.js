@@ -20,29 +20,39 @@ const sections = [
 ];
 
 const CodeEditorPage = () => {
-  const { codebaseId, section } = useParams();
+  const {codebaseId, section } = useParams();
   const navigate = useNavigate();
   const [content, setContent] = useState("");
   let [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
 
   useEffect(() => {
+    // Load saved content if user revisits the section
     const savedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
-    const currentCodebase = savedCodebases.find(cb => cb.id === codebaseId) || {};
-    setContent(currentCodebase[section] || "");
-  }, [section, codebaseId]);
+    // const currentCodebase = savedCodebases[savedCodebases.length - 1] || {};
+    const currentCodebase = savedCodebases.find(cb => cb.id === codebaseId ) || {}; 
+    // setContent(currentCodebase[section] || "");
+    if (currentCodebase) {
+      // Load the section's content (if available)
+      setContent(currentCodebase[section] || "");
+  } else {
+      console.warn("No existing codebase found for ID:", codebaseId);
+  }
+  }, [section,codebaseId]);
 
-  const saveContent = () => {
+  const handleNext = () => {
+    // Retrieve existing codebases
     let savedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
-    let codebaseIndex = savedCodebases.findIndex(cb => cb.id === codebaseId);
+    //Adding new way to approach the problem.
 
-    if (codebaseIndex === -1) {
-      savedCodebases.push({ id: codebaseId });
+    let codebaseIndex = savedCodebases.findIndex(cb => cb.id === codebaseId);
+    if(codebaseIndex === -1){
+      savedCodebases.push({id: codebaseId});
       codebaseIndex = savedCodebases.length - 1;
     }
 
+    // Save the current section content
     savedCodebases[codebaseIndex][section] = content;
     localStorage.setItem("codebases", JSON.stringify(savedCodebases));
-  };
 
   const handlePrev = () => {
     saveContent();
@@ -73,6 +83,7 @@ const CodeEditorPage = () => {
         navigate("/projects");
       }, 300);
     }
+
   };
 
   return (
@@ -96,43 +107,12 @@ const CodeEditorPage = () => {
           currentIndex === 4 && <Visualization></Visualization>
         }
 
-        <Editor
-          height="400px"
-          defaultLanguage="python"
-          theme="vs-dark"
-          value={content}
-          onChange={(value) => setContent(value)}
-          options={{
-            fontSize: 14,
-            readOnly: false,
-            automaticLayout: true,
-          }}
-        />
-
-        <div className="flex justify-between w-11/12 mx-auto mt-6">
-          {/* Previous Button */}
-          <button
-            className={`px-4 py-2 rounded-lg font-semibold transition-all 
-          ${section === "data-preparation"
-                ? "bg-gray-400 text-gray-200 cursor-not-allowed"
-                : "bg-purple-500 text-white hover:bg-red-600"
-              }`}
-            onClick={handlePrev}
-            disabled={section === "data-preparation"}
-          >
-            Previous
-          </button>
-
-          {/* Next Button */}
-          <button
-            className="px-4 py-2 rounded-lg font-semibold bg-purple-500 text-white hover:bg-green-600 transition-all"
-            onClick={handleNext}
-          >
-            {section === "visualization" ? "Finish" : "Next"}
-          </button>
-        </div>
-      </div>
-      <Footer />
+      <button
+        className="bg-blue-500 text-white px-4 py-2 rounded-lg mt-4"
+        onClick={handleNext}
+      >
+        {section === "visualization" ? "Finish" : "Next"}
+      </button>
     </div>
   );
 };
