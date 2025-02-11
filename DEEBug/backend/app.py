@@ -119,8 +119,14 @@ def upload_gemini():
     return jsonify({'message': 'Output text is required!'}), 400
 
 # Route to fetch user details by userId
-@app.route('/api/get_user_details/<int:userId>', methods=['GET'])
-def get_user_details(userId):
+@app.route('/api/get_user_details/<int:userId>/<string:session_token>', methods=['GET'])
+def get_user_details(userId,session_token):
+    print(session_token)
+
+    isAuthenicated = Auth.compareTokens(userId,session_token)
+    if not isAuthenicated:
+        print("FAIL")
+        return jsonify({'message': 'User not authenticated'}), 405 
     # Query the User table by userId
     user = User.query.get(userId)
     
@@ -139,8 +145,14 @@ def get_user_details(userId):
     return jsonify(user_data), 200
 
 # Route to fetch all codebases linked to a specific user
-@app.route('/api/get_codebases_for_user/<int:userId>', methods=['GET'])
-def get_codebases_for_user(userId):
+@app.route('/api/get_codebases_for_user/<int:userId>/<string:session_token>', methods=['GET'])
+def get_codebases_for_user(userId, session_token):
+    print(session_token)
+    
+    isAuthenticated = Auth.compareTokens(userId, session_token)
+    if not isAuthenticated:
+        print('FAIL')
+        return jsonify({'message': 'User not authenticated'}), 405 
     try:
         # Query codebases by userId
         codebase_data = Codebase.query.filter_by(userId=userId).all()

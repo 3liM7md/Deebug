@@ -28,11 +28,12 @@ const LoginPage = () => {
       });
 
       const data = await response.json();
-
+      console.log(data)
       if (response.ok) {
         console.log(data.message);
         sessionStorage.setItem("authenticated", "true");
         sessionStorage.setItem("userId", data.userId); 
+        sessionStorage.setItem("session_token", data.session_token)
         navigate("/projects");  
       } else {
         setError(data.error || "Invalid credentials, please try again.");

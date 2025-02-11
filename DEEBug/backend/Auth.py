@@ -41,5 +41,5 @@ def compareTokens(userId, token):
     if(savedToken == token):
         return True
     else:
-        raise Exception("Invalid token")
+        raise False
     

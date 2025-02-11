@@ -10,14 +10,14 @@ const Codebase = () => {
     const [loading, setLoading] = useState(true);
     const [userDetails, setUserDetails] = useState(null);
     const navigate = useNavigate();
-
+    const session_token = sessionStorage.getItem("session_token")
     // Temporary static user ID, modify if needed as of now 4 users exist, [1,2,3,4]
     const userId = sessionStorage.getItem("userId");
-
+    console.log(JSON.stringify(session_token))
     // Fetches user details from the backend
     const fetchUserDetails = async () => {
         try {
-            const response = await axios.get(`/api/get_user_details/${userId}`);
+            const response = await axios.get(`/api/get_user_details/${userId}/${session_token}`);
             setUserDetails(response.data); // Set the user details in state
         } catch (error) {
             console.error("Error fetching user details:", error);
@@ -27,7 +27,8 @@ const Codebase = () => {
     // Fetches codebases for the specific user from the backend
     const fetchCodebases = async () => {
         try {
-            const response = await axios.get(`/api/get_codebases_for_user/${userId}`);
+            
+            const response = await axios.get(`/api/get_codebases_for_user/${userId}/${session_token}`);
 
             // Formats the codebases with additional data (name, editing status)
             const formattedCodebases = response.data.map((codebase, index) => ({
