@@ -213,7 +213,12 @@ def add_codebase():
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
-    
+
+@app.route('/api/change_codebase_details', methods=['POST'])
+def change_codebase_details():
+    print(request)
+
+    return "hello"
 
 @app.route('/api/delete_codebase/<int:id>', methods=['DELETE'])
 def delete_codebase(id):
