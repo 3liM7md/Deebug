@@ -45,7 +45,7 @@ const CodeEditorPage = () => {
   };
 
   const handlePrev = () => {
-    saveContent();
+    // saveContent();
     if (currentIndex > 0) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex - 1]}`);
       setCurrentIndex((prevIndex) => prevIndex - 1);
@@ -53,7 +53,7 @@ const CodeEditorPage = () => {
   };
 
   const handleNext = () => {
-    saveContent();
+    // saveContent();
     if (currentIndex < sections.length - 1) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
       setCurrentIndex((prevIndex) => prevIndex + 1);
@@ -99,8 +99,15 @@ const CodeEditorPage = () => {
         </div>
       </div>
       <Footer />
+      <button
+        className="bg-blue-500 text-white px-4 py-2 rounded-lg mt-4"
+        onClick={handleNext}
+      >
+        {section === "visualization" ? "Finish" : "Next"}
+      </button>
+      </div>
     </div>
   );
-};
+}};
 
 export default CodeEditorPage;
