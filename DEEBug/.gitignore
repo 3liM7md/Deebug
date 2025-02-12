@@ -27,3 +27,5 @@ yarn-error.log*
 *pycache*
 # Backup created by sql when changes are made to .mwb file
 *mwb.bak*
+
+/backend/userScripts/
