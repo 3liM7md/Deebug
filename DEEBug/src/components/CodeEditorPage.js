@@ -6,10 +6,10 @@ import Footer from "./Footer";
 import DataPreparation from "./DataPreparation";
 import ModelDefinition from "./ModelDefinition";
 import TrainingConfig from "./TrainingConfig";
-import Evaulation from "./Evaluation";
+import Evaluation from "./Evaluation";
 import Visualization from "./Visualization";
 import NavBar from "./NavBar";
-import Swal from 'sweetalert2'
+import Swal from "sweetalert2";
 
 const sections = [
   "data-preparation",
@@ -20,45 +20,35 @@ const sections = [
 ];
 
 const CodeEditorPage = () => {
-  const {codebaseId, section } = useParams();
+  const { codebaseId, section } = useParams();
   const navigate = useNavigate();
   const [content, setContent] = useState("");
-  let [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
+  const [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
 
   useEffect(() => {
-    // Load saved content if user revisits the section
     const savedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
-    // const currentCodebase = savedCodebases[savedCodebases.length - 1] || {};
-    const currentCodebase = savedCodebases.find(cb => cb.id === codebaseId ) || {}; 
-    // setContent(currentCodebase[section] || "");
-    if (currentCodebase) {
-      // Load the section's content (if available)
-      setContent(currentCodebase[section] || "");
-  } else {
-      console.warn("No existing codebase found for ID:", codebaseId);
-  }
-  }, [section,codebaseId]);
+    const currentCodebase = savedCodebases.find((cb) => cb.id === codebaseId) || {};
+    setContent(currentCodebase[section] || "");
+  }, [section, codebaseId]);
 
-  const handleNext = () => {
-    // Retrieve existing codebases
+  const saveContent = () => {
     let savedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
-    //Adding new way to approach the problem.
+    let codebaseIndex = savedCodebases.findIndex((cb) => cb.id === codebaseId);
 
-    let codebaseIndex = savedCodebases.findIndex(cb => cb.id === codebaseId);
-    if(codebaseIndex === -1){
-      savedCodebases.push({id: codebaseId});
+    if (codebaseIndex === -1) {
+      savedCodebases.push({ id: codebaseId });
       codebaseIndex = savedCodebases.length - 1;
     }
 
-    // Save the current section content
     savedCodebases[codebaseIndex][section] = content;
     localStorage.setItem("codebases", JSON.stringify(savedCodebases));
+  };
 
   const handlePrev = () => {
     saveContent();
     if (currentIndex > 0) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex - 1]}`);
-      setCurrentIndex(prevIndex => prevIndex - 1);
+      setCurrentIndex((prevIndex) => prevIndex - 1);
     }
   };
 
@@ -66,53 +56,49 @@ const CodeEditorPage = () => {
     saveContent();
     if (currentIndex < sections.length - 1) {
       navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
-      setCurrentIndex(prevIndex => prevIndex + 1);
+      setCurrentIndex((prevIndex) => prevIndex + 1);
     } else {
-      setCurrentIndex(prevIndex => prevIndex + 1);
-      setTimeout(() => {
-        Swal.fire({
-          title: "Completed!",
-          text: "Codebase saved successfully!",
-          icon: "success",
-          confirmButtonText: "OK"
-        })
-        .then(() => {
-          setCurrentIndex(sections.length); // Ensure it's set to the last step
-          navigate("/projects");
-        });
+      Swal.fire({
+        title: "Completed!",
+        text: "Codebase saved successfully!",
+        icon: "success",
+        confirmButtonText: "OK",
+      }).then(() => {
         navigate("/projects");
-      }, 300);
+      });
     }
-
   };
 
   return (
     <div>
       <Header />
       <div className="container mx-auto p-6">
-        <NavBar currentStep={currentIndex}></NavBar>
-        {
-          currentIndex === 0 && <DataPreparation></DataPreparation>
-        }
-        {
-          currentIndex === 1 && <ModelDefinition></ModelDefinition>         
-        }
-        {
-          currentIndex === 2 && <TrainingConfig></TrainingConfig>
-        }
-        {
-          currentIndex === 3 && <Evaulation></Evaulation>
-        }
-        {
-          currentIndex === 4 && <Visualization></Visualization>
-        }
+        <NavBar currentStep={currentIndex} />
 
-      <button
-        className="bg-blue-500 text-white px-4 py-2 rounded-lg mt-4"
-        onClick={handleNext}
-      >
-        {section === "visualization" ? "Finish" : "Next"}
-      </button>
+        {currentIndex === 0 && <DataPreparation />}
+        {currentIndex === 1 && <ModelDefinition />}
+        {currentIndex === 2 && <TrainingConfig />}
+        {currentIndex === 3 && <Evaluation />}
+        {currentIndex === 4 && <Visualization />}
+
+        <div className="flex justify-between mt-4">
+          {currentIndex > 0 && (
+            <button
+              className="bg-gray-500 text-white px-4 py-2 rounded-lg"
+              onClick={handlePrev}
+            >
+              Previous
+            </button>
+          )}
+          <button
+            className="bg-blue-500 text-white px-4 py-2 rounded-lg"
+            onClick={handleNext}
+          >
+            {section === "visualization" ? "Finish" : "Next"}
+          </button>
+        </div>
+      </div>
+      <Footer />
     </div>
   );
 };
