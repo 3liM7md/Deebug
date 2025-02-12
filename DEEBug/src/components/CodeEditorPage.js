@@ -106,8 +106,8 @@ const CodeEditorPage = () => {
         {section === "visualization" ? "Finish" : "Next"}
       </button>
       </div>
-    </div>
+   
   );
-}};
+};
 
 export default CodeEditorPage;
