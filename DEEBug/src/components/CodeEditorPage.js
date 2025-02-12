@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Editor } from "@monaco-editor/react";
 import Header from "./Header";
 import Footer from "./Footer";
 import DataPreparation from "./DataPreparation";
@@ -73,25 +72,43 @@ const CodeEditorPage = () => {
     <div>
       <Header />
       <div className="container mx-auto p-6">
-        <NavBar currentStep={currentIndex} />
+        {/* <h2 className="text-2xl font-bold text-purple-700 mb-4">
+          {section.replace("-", " ").toUpperCase()}
+        </h2> */}
 
-        {currentIndex === 0 && <DataPreparation />}
-        {currentIndex === 1 && <ModelDefinition />}
-        {currentIndex === 2 && <TrainingConfig />}
-        {currentIndex === 3 && <Evaluation />}
-        {currentIndex === 4 && <Visualization />}
+        {
+          currentIndex === 0 && <DataPreparation setContent ={setContent} content = {content} className='pt-10'/>
+        }
+        {
+          currentIndex === 1 && <ModelDefinition setContent ={setContent} content = {content} className='pt-10'/>
+        }
+        {
+          currentIndex === 2 && <TrainingConfig setContent ={setContent} content = {content} className='pt-10'/>
+        }
+        {
+          currentIndex === 3 && <Evaulation setContent ={setContent} content = {content} className='pt-10'/>
+        }
+        {
+          currentIndex === 4 && <Visualization setContent ={setContent} content = {content} className='pt-10'/>
+        }
 
-        <div className="flex justify-between mt-4">
-          {currentIndex > 0 && (
-            <button
-              className="bg-gray-500 text-white px-4 py-2 rounded-lg"
-              onClick={handlePrev}
-            >
-              Previous
-            </button>
-          )}
+        <div className="flex justify-between w-11/12 mx-auto mt-6">
+          {/* Previous Button */}
           <button
-            className="bg-blue-500 text-white px-4 py-2 rounded-lg"
+            className={`px-4 py-2 rounded-lg font-semibold transition-all 
+          ${section === "data-preparation"
+                ? "bg-gray-400 text-gray-200 cursor-not-allowed"
+                : "bg-purple-500 text-white hover:bg-red-600"
+              }`}
+            onClick={handlePrev}
+            disabled={section === "data-preparation"}
+          >
+            Previous
+          </button>
+
+          {/* Next Button */}
+          <button
+            className="px-4 py-2 rounded-lg font-semibold bg-purple-500 text-white hover:bg-green-600 transition-all"
             onClick={handleNext}
           >
             {section === "visualization" ? "Finish" : "Next"}
@@ -99,14 +116,7 @@ const CodeEditorPage = () => {
         </div>
       </div>
       <Footer />
-      <button
-        className="bg-blue-500 text-white px-4 py-2 rounded-lg mt-4"
-        onClick={handleNext}
-      >
-        {section === "visualization" ? "Finish" : "Next"}
-      </button>
-      </div>
-   
+    </div>
   );
 };
 
