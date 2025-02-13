@@ -86,7 +86,7 @@ const CodeEditorPage = () => {
           currentIndex === 2 && <TrainingConfig setContent ={setContent} content = {content} className='pt-10'/>
         }
         {
-          currentIndex === 3 && <Evaulation setContent ={setContent} content = {content} className='pt-10'/>
+          currentIndex === 3 && <Evaluation setContent ={setContent} content = {content} className='pt-10'/>
         }
         {
           currentIndex === 4 && <Visualization setContent ={setContent} content = {content} className='pt-10'/>
