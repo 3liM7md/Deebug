@@ -4,7 +4,7 @@ import { Editor } from "@monaco-editor/react";
 function Evaulation({setContent, content}) {
     return (
         <>
-            <NavBar></NavBar>
+           
             <h1 className="text-center font-bold text-4xl pb-10">Evaulation</h1>
             <Editor
                 height="400px"

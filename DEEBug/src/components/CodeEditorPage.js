@@ -9,6 +9,7 @@ import Evaluation from "./Evaluation";
 import Visualization from "./Visualization";
 import NavBar from "./NavBar";
 import Swal from "sweetalert2";
+import { Editor } from "@monaco-editor/react";
 
 const sections = [
   "data-preparation",
@@ -71,26 +72,18 @@ const CodeEditorPage = () => {
   return (
     <div>
       <Header />
-      <div className="container mx-auto p-6">
+      
         {/* <h2 className="text-2xl font-bold text-purple-700 mb-4">
           {section.replace("-", " ").toUpperCase()}
         </h2> */}
 
-        {
-          currentIndex === 0 && <DataPreparation setContent ={setContent} content = {content} className='pt-10'/>
-        }
-        {
-          currentIndex === 1 && <ModelDefinition setContent ={setContent} content = {content} className='pt-10'/>
-        }
-        {
-          currentIndex === 2 && <TrainingConfig setContent ={setContent} content = {content} className='pt-10'/>
-        }
-        {
-          currentIndex === 3 && <Evaluation setContent ={setContent} content = {content} className='pt-10'/>
-        }
-        {
-          currentIndex === 4 && <Visualization setContent ={setContent} content = {content} className='pt-10'/>
-        }
+<NavBar currentStep={currentIndex} />
+<div className="container mx-auto p-6">
+         {currentIndex === 0 && <DataPreparation />}
+         {currentIndex === 1 && <ModelDefinition />}
+         {currentIndex === 2 && <TrainingConfig />}
+         {currentIndex === 3 && <Evaluation />}
+         {currentIndex === 4 && <Visualization />}
 
         <div className="flex justify-between w-11/12 mx-auto mt-6">
           {/* Previous Button */}
@@ -121,3 +114,5 @@ const CodeEditorPage = () => {
 };
 
 export default CodeEditorPage;
+
+
