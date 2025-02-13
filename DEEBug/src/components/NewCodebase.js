@@ -1,99 +1,62 @@
-import React from 'react';
-import Popup from 'reactjs-popup';
-import 'reactjs-popup/dist/index.css';
-import axios from "axios";
-import { useState } from "react";
 
-export default function PopupGfg() {
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
-    const userId = sessionStorage.getItem("userId");
-    const [codebases, setCodebases] = useState([]);
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Editor } from '@monaco-editor/react';
 
+const NewCodebase = () => {
+    const navigate = useNavigate();
+    
+    const [codeContent, setCodeContent] = useState({
+        dataPreparation: '',
+        modelDefinition: '',
+        trainingConfig: '',
+        evaluation: '',
+        visualization: '',
+    });
 
-    const fetchCodebases = async () => {
-        try {
-            const response = await axios.get(`/api/get_codebases_for_user/${userId}`);
-
-            // Formats the codebases with additional data (name, editing status)
-            const formattedCodebases = response.data.map((codebase, index) => ({
-                id: codebase.codebaseId,
-                name: `Codebase #${index + 1}`,
-                isEditing: false,
-                userId: codebase.userId
-            }));
-            // Stores formatted codebases in state
-            setCodebases(formattedCodebases);
-        } catch (error) {
-            console.error("Error fetching codebases:", error);
-        }
+    // Handle content change
+    const handleEditorChange = (section, value) => {
+        setCodeContent((prev) => ({
+            ...prev,
+            [section]: value,
+        }));
     };
 
-    const AddCodebase = async () => {
-        const newCodebase = {
-            userId: userId,
-            title: title,
-            description: description
-        };
-        console.log(newCodebase);
-
-        try {
-            // Add codebase to backend
-            const response = await axios.post('/api/add_codebase', newCodebase);
-
-            // Append to the list if successful
-            if (response.status === 201) {
-                setCodebases([...codebases, newCodebase]);
-                await fetchCodebases();// Refreshes codebases list
-            }
-        } catch (error) {
-            console.error("Error adding codebase:", error);
-        }
+    // Save function (for now, just console.log the values)
+    const handleSave = () => {
+        console.log("Codebase Saved:", codeContent);
+        alert("Codebase saved locally!");
+        navigate("/projects");  // Redirect back to project list
     };
-    // create a popup with a field for title for the new codebase and a text field for the description
+
     return (
-        <div style={{ padding: '20px', backgroundColor: '#f9f9f9', borderRadius: '10px' }}>
-            <h1 style={{ fontSize: '2em', fontWeight: 'bold', marginBottom: '20px' }}>Popup - test</h1>
-            <label style={{ display: 'block', marginBottom: '10px' }}>Title: </label>
-            <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                style={{
-                    width: '100%',
-                    padding: '10px',
-                    marginBottom: '20px',
-                    borderRadius: '5px',
-                    border: '1px solid #ccc'
-                }}
-            />
-            <label style={{ display: 'block', marginBottom: '10px' }}>Description: </label>
-            <textarea
-                rows="4"
-                cols="50"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                style={{
-                    width: '100%',
-                    padding: '10px',
-                    marginBottom: '20px',
-                    borderRadius: '5px',
-                    border: '1px solid #ccc'
-                }}
-            />
+        <div className="container mx-auto p-6">
+            <h2 className="text-2xl font-bold mb-4">New Codebase</h2>
+
+            {/* Editors for Different Sections */}
+            {Object.keys(codeContent).map((section) => (
+                <div key={section} className="mb-6">
+                    <h3 className="text-lg font-semibold mb-2 capitalize">{section.replace(/([A-Z])/g, ' $1')}</h3>
+                    <Editor
+                        height="200px"
+                        defaultLanguage="python"
+                        theme="vs-dark"
+                        value={codeContent[section]}
+                        onChange={(value) => handleEditorChange(section, value)}
+                        options={{ readOnly: false }}
+                    />
+                </div>
+            ))}
+
+            {/* Save Button */}
             <button
-                onClick={AddCodebase}
-                style={{
-                    padding: '10px 20px',
-                    backgroundColor: '#007bff',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '5px',
-                    cursor: 'pointer'
-                }}
+                className="bg-blue-500 text-white px-4 py-2 rounded-lg mt-4"
+                onClick={handleSave}
             >
-                Submit
+                Save Codebase
             </button>
         </div>
-    )
+    );
 };
+
+export default NewCodebase;

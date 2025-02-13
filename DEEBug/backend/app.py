@@ -1,3 +1,4 @@
+from storage import storage_routes
 from flask import Flask, request, jsonify, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
@@ -17,7 +18,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Import storage routes after setting environment variables
-from storage import storage_routes
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
@@ -26,10 +26,14 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 LOG_FOLDER = os.path.join(os.getcwd(), 'training_logs')
 
 # Function for pipeline to test the code is running
+
+
 @app.route('/', methods=['GET'])
 def test():
     return 'API Works!', 200
 # Function to convert test files to text for few-shot learning method with gemini
+
+
 @app.route('/api/convert_test_file', methods=['POST'])
 def convertTestFileToText():
     FileID = request.json.get('FileID')
@@ -40,10 +44,11 @@ def convertTestFileToText():
         case "FNN":
             file_path = "testfilesForGemini/FNN_31556268_correct.py"
         case "rnn":
-            file_path = "testfilesForGemini/rnn_51971180_correct.py" 
-    with open(file_path,'r') as file:
-        content  = file.read()
+            file_path = "testfilesForGemini/rnn_51971180_correct.py"
+    with open(file_path, 'r') as file:
+        content = file.read()
     return jsonify({'content': content}), 200
+
 
 # Load environment variables for database configuration
 DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
@@ -72,7 +77,7 @@ def submit_feedback():
     if not feedback or not initial_output:
         return jsonify({'message': 'Feedback and initial output are required'}), 400
 
-    # Send feedback to Gemini and initial improved code 
+    # Send feedback to Gemini and initial improved code
     try:
         gemini_response = gemini.generateContent(
             f"Here is the current improved code:\n{initial_output}\n\nBased on the following feedback, please improve the code:\n{feedback}"
@@ -84,12 +89,12 @@ def submit_feedback():
         return jsonify({'message': 'Error processing feedback with Gemini'}), 500
 
 
-
 @app.route('/api/calculate_accuracy', methods=['POST'])
 def calculate_accuracy():
     gemini_text = request.json.get("gemini_text")
     accuracy_text = request.json.get("accuracy_text")
-    correct_file_path = os.path.join("testingPythonfiles/correctFiles", accuracy_text.replace("_buggy.py", "_correct.py"))
+    correct_file_path = os.path.join(
+        "testingPythonfiles/correctFiles", accuracy_text.replace("_buggy.py", "_correct.py"))
     if not os.path.exists(correct_file_path):
         return "Correct file not found!"
     with open(correct_file_path, 'r') as f:
@@ -104,6 +109,7 @@ def calculate_accuracy():
     # Returning the accuracy with two decimal precision
     return jsonify({'accuracy_percentage': accuracy_percentage}), 200
 
+
 @app.route('/api/upload', methods=['POST'])
 def upload_gemini():
     data = request.json
@@ -111,18 +117,20 @@ def upload_gemini():
     accuracy_text = data.get('accuracy_text')
     if gemini_text and accuracy_text:
         # Create a new record in the gemini table
-        new_gemini = gemini(content=gemini_text,accuracy=accuracy_text)
+        new_gemini = gemini(content=gemini_text, accuracy=accuracy_text)
         db.session.add(new_gemini)
         db.session.commit()
         return jsonify({'message': 'Output saved successfully!'}), 201
     return jsonify({'message': 'Output text is required!'}), 400
 
 # Route to fetch user details by userId
+
+
 @app.route('/api/get_user_details/<int:userId>', methods=['GET'])
 def get_user_details(userId):
     # Query the User table by userId
     user = User.query.get(userId)
-    
+
     # Check if the user exists
     if not user:
         return jsonify({"message": "User not found"}), 404
@@ -132,12 +140,15 @@ def get_user_details(userId):
         'userId': user.userId,
         'username': user.username,
         'email': user.email,
-        'password': user.password  # Be cautious including password in response if in a real app; here only for demonstration
+        # Be cautious including password in response if in a real app; here only for demonstration
+        'password': user.password
     }
 
     return jsonify(user_data), 200
 
 # Route to fetch all codebases linked to a specific user
+
+
 @app.route('/api/get_codebases_for_user/<int:userId>', methods=['GET'])
 def get_codebases_for_user(userId):
     try:
@@ -170,8 +181,6 @@ def get_codebases_for_user(userId):
         return jsonify({'error': str(e)}), 500
 
 
-    
-
 # Endpoint to add a codebase entry using SQLAlchemy
 @app.route('/api/add_codebase', methods=['POST'])
 def add_codebase():
@@ -191,7 +200,8 @@ def add_codebase():
 
     # Get the maximum codebaseId currently in use
     max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
-    new_codebase_id = max_codebase + 1 if max_codebase is not None else 1  # Start from 1 if no existing codebase
+    # Start from 1 if no existing codebase
+    new_codebase_id = max_codebase + 1 if max_codebase is not None else 1
 
     # Create a new codebase entry, allowing for NULL values
     new_codebase = Codebase(
@@ -203,7 +213,7 @@ def add_codebase():
         codebase_name = codebase_name,
         codebase_desc = codebase_desc
     )
-    
+
     # Add the new codebase to the database
     try:
         db.session.add(new_codebase)
@@ -255,12 +265,13 @@ def delete_codebase(id):
         db.session.rollback()
         return jsonify({"message": "Error deleting codebase", "error": str(e)}), 500
 
+
 # Route to fetch a single codebase and its related details by codebaseId
 @app.route('/api/get_codebase/<int:codebaseId>', methods=['GET'])
 def get_codebase_by_id(codebaseId):
     # Query for the specific codebase by its ID
     codebase = Codebase.query.get(codebaseId)
-    
+
     # Check if the codebase exists
     if not codebase:
         return jsonify({"message": "Codebase not found"}), 404
@@ -280,9 +291,10 @@ def get_codebase_by_id(codebaseId):
     }
 
     return jsonify(codebase_data), 200
+
+
 @app.route('/train_with_logging', methods=['POST'])
 # TensorFlow Training
-
 @app.route('/api/train_with_logging', methods=['POST'])
 def train_with_logging():
     try:
@@ -307,7 +319,8 @@ def train_with_logging():
 
         # Train model and save logs
         print("Training model...")
-        model.fit(X, Y, epochs=150, batch_size=128, validation_split=0.1, callbacks=[csv_logger])
+        model.fit(X, Y, epochs=150, batch_size=128,
+                  validation_split=0.1, callbacks=[csv_logger])
 
         print("Training complete. Logs saved successfully.")
         return jsonify({'message': 'Training complete and logs generated.'}), 200
@@ -316,12 +329,15 @@ def train_with_logging():
         return jsonify({'error': str(e)}), 500
 
 # To download the generated log file
+
+
 @app.route('/download_log/<filename>', methods=['GET'])
 def download_log(filename):
     try:
         return send_from_directory(LOG_FOLDER, filename, as_attachment=True)
     except FileNotFoundError:
         return jsonify({'error': 'File not found'}), 404
+
 
 @app.route('/login', methods=['POST'])
 def login():
@@ -330,16 +346,17 @@ def login():
     identifier = data.get('identifier')
     password = data.get('password')
 
-    user = User.query.filter((User.username == identifier) | (User.email == identifier)).first()
-   
+    user = User.query.filter((User.username == identifier) | (
+        User.email == identifier)).first()
+
     if user and bcrypt.check_password_hash(user.password, password):
         return jsonify({
             "message": "Login successful!",
             "userId": user.userId
-        }), 200 
+        }), 200
     else:
         return jsonify({"error": "Not Existing Account"}), 401
-    
+
 
 @app.route('/register', methods=['POST'])
 def register():
@@ -349,7 +366,8 @@ def register():
     email = data.get('email')
     password = data.get('password')
 
-    existing_user = User.query.filter((User.username == username) | (User.email == email)).first()
+    existing_user = User.query.filter(
+        (User.username == username) | (User.email == email)).first()
     if existing_user:
         return jsonify({"error": "Username or email already exists"}), 409
 
@@ -367,15 +385,26 @@ def register():
 def run_code():
     data = request.get_json()
     code = data.get('code')
-    with open("./temp_script.py", "w") as temp_file:
+    user_id = data.get('user_id')
+
+    directory = "./userScripts"
+    os.makedirs(directory, exist_ok=True)
+
+    file_name = os.path.join(directory, f"{user_id}_temp_script.py")
+
+    with open(file_name, "w") as temp_file:
         temp_file.write(code)
-    
-    result = subprocess.run([sys.executable, "temp_script.py"], capture_output=True, text=True)
-    
+
+    result = subprocess.run([sys.executable, file_name],
+                            capture_output=True, text=True)
+
+    os.remove(file_name)
+
     if result.returncode == 0:
-        return jsonify({"output": result.stdout}),200
+        return jsonify({"output": result.stdout}), 200
     else:
-        return jsonify({"error": result.stderr},400)
+        return jsonify({"error": result.stderr}, 400)
+
 
 if __name__ == '__main__':
     app.run(debug=True)
