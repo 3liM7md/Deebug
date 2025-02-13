@@ -17,8 +17,7 @@ const CodebaseDetails = () => {
         e.preventDefault()
 
         try {
-            const response = await axios.post('/api/change_codebase_details', {...formData})
-
+            const response = await axios.post('/api/change_codebase_details', {...formData, codebase_id: codebaseId})
         } catch (error) {
             console.error("Error modifying codebase details:", error);
         }

@@ -216,9 +216,30 @@ def add_codebase():
 
 @app.route('/api/change_codebase_details', methods=['POST'])
 def change_codebase_details():
-    print(request)
+    data = request.json
+    title = data.get('title')
+    description = data.get('description')
+    codebase_id = data.get('codebase_id')
 
-    return "hello"
+    codebase = Codebase.query.get(codebase_id)
+
+    if not codebase:
+        return jsonify({"message": "Codebase not found"}), 404
+
+
+    try:
+        codebase = Codebase.query.get(codebase_id)
+
+        codebase.codebase_name = title
+        codebase.codebase_desc = description
+
+        db.session.commit()
+        
+        return jsonify({"message": "Codebase edited successfully"}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": "Error editing codebase", "error": str(e)}), 500
+
 
 @app.route('/api/delete_codebase/<int:id>', methods=['DELETE'])
 def delete_codebase(id):
