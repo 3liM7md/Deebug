@@ -35,10 +35,10 @@ def createToken(userId):
 
 
 def compareTokens(userId, token):
-    # compare the token in database and the current token 
+    # compare the token in database and the current token
     cur.execute(f"SELECT session_token FROM user WHERE userId={userId} AND session_timeout>NOW()")
     savedToken = cur.fetchone()[0]
-    if(savedToken == token):
+    if savedToken == token:
         return True
     else:
         raise False
