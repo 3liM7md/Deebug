@@ -1,17 +1,30 @@
-import NavBar from "./NavBar";
 import { Editor } from "@monaco-editor/react";
 
-function Evaulation({setContent, content}) {
+const evaluationTemplate = `# Template for Model Evaluation
+def evaluate_model(model, test_data, test_labels):
+    \"\"\"
+    Evaluate the trained model.
+    Parameters:
+        model: The trained ML model.
+        test_data: Test dataset.
+        test_labels: Corresponding labels for test data.
+    Returns:
+        dict: Dictionary containing loss and accuracy.
+    \"\"\"
+    loss, accuracy = model.evaluate(test_data, test_labels)
+    return {'loss': loss, 'accuracy': accuracy}
+`;
+
+function Evaluation({ setContent, content }) {
     return (
         <>
-           
-            <h1 className="text-center font-bold text-4xl pb-10">Evaulation</h1>
+            <h1 className="text-center font-bold text-4xl pb-10">Evaluation</h1>
             <Editor
                 height="400px"
                 defaultLanguage="python"
                 theme="vs-dark"
-                value={`#       EVALUATION      #\n\n`}
-                onChange={(value) => setContent(value)}
+                value={content || evaluationTemplate}
+                onChange={setContent}
                 options={{
                     fontSize: 14,
                     readOnly: false,
@@ -22,4 +35,4 @@ function Evaulation({setContent, content}) {
     );
 }
 
-export default Evaulation;
+export default Evaluation;

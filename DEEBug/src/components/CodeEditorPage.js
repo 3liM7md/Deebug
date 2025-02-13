@@ -27,7 +27,7 @@ const CodeEditorPage = () => {
   const [content, setContent] = useState("");
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
-  const currentIndex = sections.indexOf(section);
+  const [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
   const [fullCode, setFullCode] = useState("");
 
   const run_code = async (code, sectionKey) => {
@@ -86,11 +86,12 @@ const CodeEditorPage = () => {
   return (
     <div>
       <Header />
+      <NavBar currentStep={currentIndex} />
       <div className="container mx-auto p-6">
         {currentIndex === 0 && <DataPreparation setContent={setContent} content={content} className='pt-10' />}
         {currentIndex === 1 && <ModelDefinition setContent={setContent} content={content} className='pt-10' />}
         {currentIndex === 2 && <TrainingConfig setContent={setContent} content={content} className='pt-10' />}
-        {currentIndex === 3 && <Evaulation setContent={setContent} content={content} className='pt-10' />}
+        {currentIndex === 3 && <Evaluation setContent={setContent} content={content} className='pt-10' />}
         {currentIndex === 4 && (
           <>
             <Visualization setContent={setContent} content={content} className='pt-10' />
