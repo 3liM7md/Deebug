@@ -350,7 +350,10 @@ def run_code():
     code = data.get('code')
     user_id = data.get('user_id')
 
-    file_name = f"./userScripts/{user_id}_temp_script.py"
+    directory = "./userScripts"
+    os.makedirs(directory, exist_ok=True)
+
+    file_name = os.path.join(directory, f"{user_id}_temp_script.py")
 
     with open(file_name, "w") as temp_file:
         temp_file.write(code)
