@@ -1,8 +1,9 @@
-"use client";
+// "use client";
 import { cn } from "../utils/util";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+// import { use } from "react";
 
 const Codebase = () => {
     // State for holding list of codebases, loading status, and user details
@@ -11,22 +12,32 @@ const Codebase = () => {
     const [userDetails, setUserDetails] = useState(null);
     const navigate = useNavigate();
     const session_token = sessionStorage.getItem("session_token")
+    console.log(session_token)
     // Temporary static user ID, modify if needed as of now 4 users exist, [1,2,3,4]
     const userId = sessionStorage.getItem("userId");
+    console.log(userId)
     // Fetches user details from the backend
     const fetchUserDetails = async () => {
-        try {
-            const response = await axios.get(`/api/get_user_details/${userId}`);
-            setUserDetails(response.data); // Set the user details in state
-        } catch (error) {
-            console.error("Error fetching user details:", error);
+        
+        if (userId || session_token ) {
+            console.error("User ID or session token is missing");
+            try {
+                const response = await axios.get(`/api/get_user_details/${userId}/${session_token}`);
+                console.log(response.data)
+                setUserDetails(response.data); // Set the user details in state
+            } catch (error) {
+                console.error("Error fetching user details:", error);
+            }
+            return;
         }
+        
     };
 
     // Fetches codebases for the specific user from the backend
     const fetchCodebases = async () => {
         try {
             const response = await axios.get(`/api/get_codebases_for_user/${userId}/${session_token}`);
+            console.log(response.data)
 
             // Formats the codebases with additional data (name, editing status)
             const formattedCodebases = response.data.map((codebase, index) => ({
@@ -46,9 +57,9 @@ const Codebase = () => {
 
     // Calls fetch functions on component mount
     useEffect(() => {
-        fetchUserDetails();
+        // fetchUserDetails();
         fetchCodebases();
-    }, [userId]);
+    }, [userId, session_token]);
 
     // Shows loading message while data is being fetched
     if (loading) {
@@ -82,7 +93,7 @@ const Codebase = () => {
     
         try {
             // Send a delete request to the backend
-            await axios.delete(`/api/delete_codebase/${id}`);
+            await axios.delete(`/api/delete_codebase/${id}/${session_token}`);
             
             // Remove the codebase from the local state
             const updatedCodebases = codebases.filter((codebase) => codebase.id !== id);
@@ -209,3 +220,4 @@ const Codebase = () => {
 };
 
 export default Codebase;
+

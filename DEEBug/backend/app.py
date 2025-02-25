@@ -125,8 +125,12 @@ def upload_gemini():
 
 
 # Route to fetch user details by userId
-@app.route('/api/get_user_details/<int:userId>', methods=['GET'])
-def get_user_details(userId):
+@app.route('/api/get_user_details/<int:userId>/<string:session_token>', methods=['GET'])
+def get_user_details(userId, session_token):
+    isAuthenicated = Auth.compareTokens(userId, session_token)
+
+    if not isAuthenicated:
+        return jsonify({'message': 'User not authenticated'}), 405
     # Query the User table by userId
     user = User.query.get(userId)
     print("test test test")
@@ -145,10 +149,9 @@ def get_user_details(userId):
     return jsonify(user_data), 200
 
 
-# Route to fetch all codebases linked to a specific user
+# Route to fetch all codebases linked to a  specific user
 @app.route('/api/get_codebases_for_user/<int:userId>/<string:session_token>', methods=['GET'])
-def get_codebases_for_user(userId, session_token):
-
+def get_codebases_for_user(userId,session_token):
     isAuthenicated = Auth.compareTokens(userId, session_token)
 
     if not isAuthenicated:
@@ -219,8 +222,13 @@ def add_codebase():
         return jsonify({'error': str(e)}), 500
 
 
-@app.route('/api/delete_codebase/<int:id>', methods=['DELETE'])
+@app.route('/api/delete_codebase/<int:id>/<string:session_token>', methods=['DELETE'])
 def delete_codebase(id):
+    # isAuthenticated = Auth.compareTokens(id, session_token)
+
+    # if not isAuthenticated:
+    #     return jsonify({'message': 'User not authenticated'}), 405
+
     codebase = Codebase.query.get(id)
     if not codebase:
         return jsonify({"message": "Codebase not found"}), 404
@@ -235,10 +243,16 @@ def delete_codebase(id):
 
 
 # Route to fetch a single codebase and its related details by codebaseId
-@app.route('/api/get_codebase/<int:codebaseId>', methods=['GET'])
-def get_codebase_by_id(codebaseId):
+@app.route('/api/get_codebase/<int:codebaseId>/<string:session_token>', methods=['GET'])
+def get_codebase_by_id(codebaseId,session_token):
+
     # Query for the specific codebase by its ID
     codebase = Codebase.query.get(codebaseId)
+    userId = codebase.userId
+    isAuthenticated = Auth.compareTokens(userId, session_token)  
+    # console.log("user is autheticated:",isAuthenticated)
+    if not isAuthenticated:
+        return jsonify({'message': 'User not authenticated'}), 405
 
     # Check if the codebase exists
     if not codebase:

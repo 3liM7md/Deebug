@@ -7,17 +7,20 @@ const CodebaseDetails = () => {
     const { codebaseId } = useParams();
     const [codebaseDetails, setCodebaseDetails] = useState(null);
 
+    const session_token = sessionStorage.getItem("session_token");
+
     useEffect(() => {
         const fetchCodebaseDetails = async () => {
             try {
-                const response = await axios.get(`/api/get_codebase/${codebaseId}`);
+                const response = await axios.get(`/api/get_codebase/${codebaseId}/${session_token}`);
                 setCodebaseDetails(response.data);
+                console.log(response.data);
             } catch (error) {
                 console.error("Error fetching codebase details:", error);
             }
         };
         fetchCodebaseDetails();
-    }, [codebaseId]);
+    }, [codebaseId, session_token]);
 
     if (!codebaseDetails) {
         return <p>Loading details...</p>;
