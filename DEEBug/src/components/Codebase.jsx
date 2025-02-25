@@ -3,6 +3,8 @@ import { cn } from "../utils/util";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import PopupGfg from "./PopUp";
+import Popup from 'reactjs-popup';
 import Swal from "sweetalert2";
 
 
@@ -31,12 +33,15 @@ const Codebase = () => {
         try {
             const response = await axios.get(`/api/get_codebases_for_user/${userId}`);
 
+            console.log(response.data)
+
             // Formats the codebases with additional data (name, editing status)
             const formattedCodebases = response.data.map((codebase, index) => ({
                 id: codebase.codebaseId,
-                name: `Codebase #${index + 1}`,
+                name: codebase.codebase_name,
                 isEditing: false,
-                userId: codebase.userId
+                userId: codebase.userId,
+                description: codebase.codebase_desc
             }));         
             // Stores formatted codebases in state       
             setCodebases(formattedCodebases);
@@ -147,6 +152,9 @@ const Codebase = () => {
     return (
         <>
             <div>
+                <Popup trigger={<button className="bg-slate-300 p-2 rounded-xl hover:bg-slate-500 mt-3 ml-3 font-bold">Add New Codebase</button>} modal nested>
+                    {PopupGfg}
+                </Popup>
                 <button 
                     className="bg-slate-300 p-2 rounded-xl hover:bg-slate-500 mt-3 ml-3 font-bold" 
                     onClick={AddCodebase}
@@ -178,7 +186,7 @@ const Codebase = () => {
                         )} */}
 
 
-                        {<div className="max-w-full w-full group/card" key={codebase.id} onClick={() => openDetailsPage(codebase.id)}>
+                        {<div className="max-w-full w-64 group/card" key={codebase.id} onClick={() => openDetailsPage(codebase.id)}>
                             
                                 <div 
                                 className={cn(
@@ -196,11 +204,11 @@ const Codebase = () => {
                                 </div>
                                 <div className="text content">
                                     <h1 className="font-bold text-xl md:text-2xl text-gray-50 relative z-10">
-                                    {codebase.name}
+                                    {codebase.name? codebase.name : `Codebase #${codebase.id}`}
                                     </h1>
                                     <p className="font-normal text-sm text-gray-50 relative z-10 my-4">
-                                    Card with Author avatar, complete name and time to read - most
-                                    suitable for blogs.
+                                    
+                                    {codebase.description? codebase.description : 'Card with Author avatar, complete name and time to read - most suitable for blogs.'}
                                     </p>
                                 </div>
                                 </div>
