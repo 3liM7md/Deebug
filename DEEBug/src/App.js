@@ -7,6 +7,7 @@ import Homepage from "./Homepage.js";
 import NewCodebase from "./components/NewCodebase";
 import CodeEditorPage from "./components/CodeEditorPage";
 import ViewCodebase from "./components/ViewCodebase";
+import PasswordResetRequest from './PasswordResetRequest.js';
 
 function App() {
     return( 
@@ -14,6 +15,7 @@ function App() {
         <Routes>
           <Route path="/signup" element={<AuthoPage />} />
           <Route path="/login" element={<LoginPage/>} />
+          <Route path="/reset-password-request" element={<PasswordResetRequest />} />
           <Route path="/*" element={<Homepage/>} />
           <Route path="/codebase/new" element={<NewCodebase />} />
           <Route path="/codebase/new/:section" element={<CodeEditorPage />} />

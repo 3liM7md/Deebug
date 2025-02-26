@@ -82,6 +82,12 @@ const LoginPage = () => {
             Sign Up
           </button>
         </p>
+        <p>
+          Forgot password?{" "}
+          <button onClick={() => navigate("/reset-password-request")} className="login-button">
+            Reset Password
+          </button>
+        </p>
       </div>
     </div>
   );
