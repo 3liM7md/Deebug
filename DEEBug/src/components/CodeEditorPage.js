@@ -22,66 +22,122 @@ const sections = [
 
 const CodeEditorPage = () => {
   const { codebaseId, section } = useParams();
-  console.log('URL params:', { codebaseId, section });
   const navigate = useNavigate();
   const [content, setContent] = useState("");
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
   const [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
-  const [fullCode, setFullCode] = useState("");
 
-  const run_code = async (code, sectionKey) => {
+  useEffect(() => {
+    const storedCode = localStorage.getItem(`fullCode_${codebaseId}`);
+    if (storedCode) {
+      // If code exists in localStorage, load the section content
+      const sectionCode = extractSectionCode(storedCode, section);
+      setContent(sectionCode || "");
+    } else {
+      // If no code in localStorage, fetch from backend
+      const fetchCodeFromBackend = async () => {
+        try {
+          const user_id = sessionStorage.getItem("userId");
+          if (!user_id) {
+            console.error("No user ID found in sessionStorage");
+            return;
+          }
 
-    try {
-      const user_id = sessionStorage.getItem("userId");
+          const response = await axios.get('/api/get_code', {
+            params: { user_id, codebase_id: codebaseId }
+          });
 
-      setIsCodeRunning((prev) => ({ ...prev, [sectionKey]: true }));
-      setCodeOutput((prev) => ({ ...prev, [sectionKey]: "Loading..." }));
+          const backendCode = response.data.code;
+          if (backendCode) {
+            // If backend returns code, save it to localStorage and set content
+            localStorage.setItem(`fullCode_${codebaseId}`, backendCode);
+            const sectionCode = extractSectionCode(backendCode, section);
+            setContent(sectionCode || "");
+          }
+          // If backendCode is empty, it's a new codebase, so do nothing
+        } catch (error) {
+          console.error("Error fetching code from backend:", error);
+        }
+      };
 
-      const response = await axios.post('/api/run_code', { code, user_id } );
+      fetchCodeFromBackend();
+    }
+  }, [codebaseId, section]);
 
-      setCodeOutput((prev) => ({
-        ...prev,
-        [sectionKey]: response.data.output || "No output received from server",
-      }));
-    } catch (error) {
-      console.error("Error running code:", error);
-      setCodeOutput((prev) => ({ ...prev, [sectionKey]: "Error running the code" }));
-    } finally {
-      setIsCodeRunning((prev) => ({ ...prev, [sectionKey]: false }));
+
+  const extractSectionCode = (fullCode, targetSection) => {
+    const sectionRegex = new RegExp(`# Section: ${targetSection}\n([\\s\\S]*?)(?=\n# Section:|$)`);
+    const match = fullCode.match(sectionRegex);
+    return match ? match[1].trim() : "";
+  };
+
+  const updateFullCode = (fullCode, sectionName, newContent) => {
+    const sectionRegex = new RegExp(`# Section: ${sectionName}\n([\\s\\S]*?)(?=\n# Section:|$)`);
+
+    if (fullCode.match(sectionRegex)) {
+      // Update existing section
+      return fullCode.replace(sectionRegex, `# Section: ${sectionName}\n${newContent.trim()}`);
+    } else {
+      // Append new section only if it doesn't exist
+      return `${fullCode.trim()}\n# Section: ${sectionName}\n${newContent.trim()}`.trim();
     }
   };
 
-  const saveContent = async () => {
-    setFullCode((prevCode) => prevCode + `\n# Section: ${section}\n${content}`);
+  const run_code = async () => {
+    try {
+      const user_id = sessionStorage.getItem("userId");
+      const fullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
+
+      setIsCodeRunning(true);
+      setCodeOutput("Loading...");
+
+      const response = await axios.post('/api/run_code', {
+        code: fullCode,
+        user_id,
+        codebase_id: codebaseId
+      });
+
+      setCodeOutput(response.data.output || "No output received from server");
+    } catch (error) {
+      console.error("Error running code:", error);
+      setCodeOutput("Error running the code");
+    } finally {
+      setIsCodeRunning(false);
+    }
   };
 
   const handlePrev = () => {
     if (currentIndex > 0) {
-      navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex - 1]}`);
+      const currentFullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
+      const updatedCode = updateFullCode(currentFullCode, section, content);
+      localStorage.setItem(`fullCode_${codebaseId}`, updatedCode);
+
+      const prevSection = sections[currentIndex - 1];
+      const prevSectionCode = extractSectionCode(updatedCode, prevSection);
+      setContent(prevSectionCode);
+
+      navigate(`/codebase/edit/${codebaseId}/${prevSection}`);
       setCurrentIndex((prevIndex) => prevIndex - 1);
     }
   };
 
   const handleNext = async () => {
+    const currentFullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
+    const updatedCode = updateFullCode(currentFullCode, section, content);
+    localStorage.setItem(`fullCode_${codebaseId}`, updatedCode);
+
     if (currentIndex < sections.length - 1) {
-      await saveContent();
-      navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
+      const nextSection = sections[currentIndex + 1];
+      const nextSectionCode = extractSectionCode(updatedCode, nextSection);
+      setContent(nextSectionCode);
+
+      navigate(`/codebase/edit/${codebaseId}/${nextSection}`);
       setCurrentIndex((prevIndex) => prevIndex + 1);
     } else {
-      // Wait for the last sention to be added. 
-      setFullCode((prevCode) => {
-        const updatedCode = prevCode + `\n# Section: ${section}\n${content}`;
-        return updatedCode;
-      });
-
-      setTimeout(() => {
-        run_code(fullCode + `\n# Section: ${section}\n${content}`, "original");
-      }, 0);
+      await run_code();
     }
   };
-
-
 
   return (
     <div>
@@ -98,7 +154,7 @@ const CodeEditorPage = () => {
             {codeOutput && (
               <div className="mt-4 p-4 bg-gray-100 rounded-lg">
                 <h3 className="font-semibold mb-2">Code Output:</h3>
-                <pre className="whitespace-pre-wrap">{codeOutput["original"]}</pre>
+                <pre className="whitespace-pre-wrap">{codeOutput}</pre>
               </div>
             )}
           </>
@@ -136,5 +192,3 @@ const CodeEditorPage = () => {
 };
 
 export default CodeEditorPage;
-
-

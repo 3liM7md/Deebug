@@ -167,8 +167,8 @@ def get_codebases_for_user(userId):
                 'tensorflowAccuracy': cb.tensorflow.accuracy if cb.tensorflow else None,
                 'pythonId': cb.pythonId,
                 'pythonContent': cb.python.content if cb.python else None,
-                'codebase_name' : cb.codebase_name,
-                'codebase_desc' : cb.codebase_desc
+                'codebase_name': cb.codebase_name,
+                'codebase_desc': cb.codebase_desc
             } for cb in codebase_data
         ]
 
@@ -210,8 +210,8 @@ def add_codebase():
         geminiId=gemini_id,  # Can be None
         tensorflowId=tensorflow_id,  # Can be None
         pythonId=python_id,  # Can be None
-        codebase_name = codebase_name,
-        codebase_desc = codebase_desc
+        codebase_name=codebase_name,
+        codebase_desc=codebase_desc
     )
 
     # Add the new codebase to the database
@@ -236,7 +236,6 @@ def change_codebase_details():
     if not codebase:
         return jsonify({"message": "Codebase not found"}), 404
 
-
     try:
         codebase = Codebase.query.get(codebase_id)
 
@@ -244,7 +243,7 @@ def change_codebase_details():
         codebase.codebase_desc = description
 
         db.session.commit()
-        
+
         return jsonify({"message": "Codebase edited successfully"}), 200
     except Exception as e:
         db.session.rollback()
@@ -286,8 +285,8 @@ def get_codebase_by_id(codebaseId):
         'tensorflowAccuracy': codebase.tensorflow.accuracy if codebase.tensorflow else None,
         'pythonId': codebase.pythonId,
         'pythonContent': codebase.python.content if codebase.python else None,
-        'codebase_name' : codebase.codebase_name,
-        'codebase_desc' : codebase.codebase_desc
+        'codebase_name': codebase.codebase_name,
+        'codebase_desc': codebase.codebase_desc
     }
 
     return jsonify(codebase_data), 200
@@ -386,11 +385,12 @@ def run_code():
     data = request.get_json()
     code = data.get('code')
     user_id = data.get('user_id')
+    codebase_id = data.get('codebase_id')
 
-    directory = "./userScripts"
+    directory = f"./userScripts/{user_id}"
     os.makedirs(directory, exist_ok=True)
 
-    file_name = os.path.join(directory, f"{user_id}_temp_script.py")
+    file_name = os.path.join(directory, f"{codebase_id}_temp_script.py")
 
     with open(file_name, "w") as temp_file:
         temp_file.write(code)
@@ -398,13 +398,34 @@ def run_code():
     result = subprocess.run([sys.executable, file_name],
                             capture_output=True, text=True)
 
-    os.remove(file_name)
+    # os.remove(file_name)
 
     if result.returncode == 0:
         return jsonify({"output": result.stdout}), 200
     else:
         return jsonify({"error": result.stderr}, 400)
+    
 
+@app.route('/api/get_code', methods=['GET'])
+def get_code():
+    user_id = request.args.get('user_id')
+    codebase_id = request.args.get('codebase_id')
+
+    if not user_id or not codebase_id:
+        return jsonify({"error": "Missing user_id or codebase_id"}), 400
+
+    file_path = f"./userScripts/{user_id}/{codebase_id}_temp_script.py"
+
+    if os.path.exists(file_path):
+        try:
+            with open(file_path, "r") as file:
+                code_content = file.read()
+            return jsonify({"code": code_content}), 200
+        except Exception as e:
+            return jsonify({"error": f"Error reading file: {str(e)}"}), 500
+    else:
+        # File doesn't exist, return empty code indicating new codebase
+        return jsonify({"code": ""}), 200
 
 if __name__ == '__main__':
     app.run(debug=True)
