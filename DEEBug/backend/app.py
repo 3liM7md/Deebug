@@ -1,5 +1,5 @@
 from storage import storage_routes
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from models import db, gemini, Python, TensorFlow, User, Codebase
@@ -13,6 +13,7 @@ from tensorflow.keras.callbacks import CSVLogger
 from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
+import base64
 
 # Load environment variables
 load_dotenv()
@@ -291,6 +292,15 @@ def get_codebase_by_id(codebaseId):
     }
 
     return jsonify(codebase_data), 200
+
+@app.route('/api/get_plot/<int:user_id>', methods=["GET"])
+def get_plot_by_user_id(user_id):
+
+    with open(f"output/{user_id}/plot1.png", "rb") as img_file:
+        image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
+
+        return jsonify({"image": f"data:image/png;base64,{image_base64}"})
+
 
 
 @app.route('/train_with_logging', methods=['POST'])

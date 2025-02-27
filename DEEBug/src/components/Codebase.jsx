@@ -13,6 +13,7 @@ const Codebase = () => {
     const [codebases, setCodebases] = useState([]);
     const [loading, setLoading] = useState(true);
     const [userDetails, setUserDetails] = useState(null);
+    const [img, setImg] = useState("")
     const navigate = useNavigate();
 
     // Temporary static user ID, modify if needed as of now 4 users exist, [1,2,3,4]
@@ -149,6 +150,21 @@ const Codebase = () => {
         navigate(`/codebase/${codebaseId}`);
     };
 
+
+
+    const fetchImage = async () => {
+        try {
+            const response = await axios.get(`/api/get_plot/${1}`);
+            console.log(response.data.image)
+            setImg(response.data.image)
+        } catch (error) {
+            console.error("Error fetching user details:", error);
+        }
+    };
+
+    fetchImage()
+
+
     return (
         <>
             <div>
@@ -162,6 +178,8 @@ const Codebase = () => {
                     Add New Codebase
                 </button>
             </div>
+
+            <img src={img} alt="" />
 
             <div className="flex flex-wrap mt-4 ml-24 space-x-6">
             {codebases.map((codebase) => (
