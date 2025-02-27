@@ -150,7 +150,7 @@ const Codebase = () => {
         navigate(`/codebase/${codebaseId}`);
     };
 
-
+/// remove. this is just to show image transfer between backend to frontend
 
     const fetchImage = async () => {
         try {
@@ -163,7 +163,7 @@ const Codebase = () => {
     };
 
     fetchImage()
-
+////
 
     return (
         <>
