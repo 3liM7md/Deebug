@@ -4,12 +4,15 @@ import React, { useEffect, useState } from 'react';
 import './App.css';
 import Footer from './components/Footer'; 
 import Header from './components/Header';
+import WelcomePage from './components/WelcomePage.jsx';
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import FileUpload from "./components/upload/fileUpload";
 import { chartData } from "./ChartConfig.js";
 import LogOut from './LogOut';
 import Codebase from "./components/Codebase.jsx";
 import CodebaseDetails from './components/CodebaseDetails';
+import NavBar from "./components/NavBar.jsx";
+import Resources from "./components/Resources.jsx";
 
 function Homepage() {
     const [data] = useState(chartData);
@@ -25,7 +28,7 @@ function Homepage() {
             if (loggedInUser === "true") {
                 setAuthenticated(true);  // Set authenticated to true
             } else {
-                navigate("/login");  // Redirect to login if not authenticated
+                setAuthenticated(false);
             }
             setLoading(false);  // Stop loading after authentication check
         };
@@ -39,8 +42,12 @@ function Homepage() {
     }
 
     // If not authenticated, don't render anything (redundant since we redirect in useEffect)
-    if (!authenticated) {
-        return null;  // Won't render anything until authentication is confirmed
+    if (!authenticated) {    
+        return (
+            <>
+                <WelcomePage/> 
+            </>
+        );
     }
 
     // Once authenticated, render the homepage
@@ -55,6 +62,7 @@ function Homepage() {
                 <Route path="/visual" element={<div> <LineChart chartData={data} /></div>} />
                 <Route path="/projects" element={<div><Codebase/></div>}/>
                 <Route path="/codebase/:codebaseId" element={<CodebaseDetails />} />
+                <Route path="/resources" element={<Resources />} />
             </Routes>
             <Footer />
         </>

@@ -9,7 +9,17 @@
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-#logOut:hover {
+.navbar-btn {
+    color: white;
+    padding: 10px 20px;
+    border-left: 2px solid #4b0082;
+    border-right: 2px solid #4b0082;
+    font-size: 16px;
+    font-weight: bold;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+#logOut:hover, .navbar-btn:hover {
     background-color: #4b0082;
     color: #f0e6ff;
 }

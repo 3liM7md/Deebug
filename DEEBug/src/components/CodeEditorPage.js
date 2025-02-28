@@ -1,0 +1,194 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import Header from "./Header";
+import Footer from "./Footer";
+import DataPreparation from "./DataPreparation";
+import ModelDefinition from "./ModelDefinition";
+import TrainingConfig from "./TrainingConfig";
+import Evaluation from "./Evaluation";
+import Visualization from "./Visualization";
+import axios from 'axios';
+import NavBar from "./NavBar";
+import Swal from "sweetalert2";
+import { Editor } from "@monaco-editor/react";
+
+const sections = [
+  "data-preparation",
+  "model-definition",
+  "training-configuration",
+  "evaluation",
+  "visualization",
+];
+
+const CodeEditorPage = () => {
+  const { codebaseId, section } = useParams();
+  const navigate = useNavigate();
+  const [content, setContent] = useState("");
+  const [isCodeRunning, setIsCodeRunning] = useState(false);
+  const [codeOutput, setCodeOutput] = useState("");
+  const [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
+
+  useEffect(() => {
+    const storedCode = localStorage.getItem(`fullCode_${codebaseId}`);
+    if (storedCode) {
+      // If code exists in localStorage, load the section content
+      const sectionCode = extractSectionCode(storedCode, section);
+      setContent(sectionCode || "");
+    } else {
+      // If no code in localStorage, fetch from backend
+      const fetchCodeFromBackend = async () => {
+        try {
+          const user_id = sessionStorage.getItem("userId");
+          if (!user_id) {
+            console.error("No user ID found in sessionStorage");
+            return;
+          }
+
+          const response = await axios.get('/api/get_code', {
+            params: { user_id, codebase_id: codebaseId }
+          });
+
+          const backendCode = response.data.code;
+          if (backendCode) {
+            // If backend returns code, save it to localStorage and set content
+            localStorage.setItem(`fullCode_${codebaseId}`, backendCode);
+            const sectionCode = extractSectionCode(backendCode, section);
+            setContent(sectionCode || "");
+          }
+          // If backendCode is empty, it's a new codebase, so do nothing
+        } catch (error) {
+          console.error("Error fetching code from backend:", error);
+        }
+      };
+
+      fetchCodeFromBackend();
+    }
+  }, [codebaseId, section]);
+
+
+  const extractSectionCode = (fullCode, targetSection) => {
+    const sectionRegex = new RegExp(`# Section: ${targetSection}\n([\\s\\S]*?)(?=\n# Section:|$)`);
+    const match = fullCode.match(sectionRegex);
+    return match ? match[1].trim() : "";
+  };
+
+  const updateFullCode = (fullCode, sectionName, newContent) => {
+    const sectionRegex = new RegExp(`# Section: ${sectionName}\n([\\s\\S]*?)(?=\n# Section:|$)`);
+
+    if (fullCode.match(sectionRegex)) {
+      // Update existing section
+      return fullCode.replace(sectionRegex, `# Section: ${sectionName}\n${newContent.trim()}`);
+    } else {
+      // Append new section only if it doesn't exist
+      return `${fullCode.trim()}\n# Section: ${sectionName}\n${newContent.trim()}`.trim();
+    }
+  };
+
+  const run_code = async () => {
+    try {
+      const user_id = sessionStorage.getItem("userId");
+      const fullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
+
+      setIsCodeRunning(true);
+      setCodeOutput("Loading...");
+
+      const response = await axios.post('/api/run_code', {
+        code: fullCode,
+        user_id,
+        codebase_id: codebaseId
+      });
+
+      setCodeOutput(response.data.output || "No output received from server");
+    } catch (error) {
+      console.error("Error running code:", error);
+      setCodeOutput("Error running the code");
+    } finally {
+      setIsCodeRunning(false);
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      const currentFullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
+      const updatedCode = updateFullCode(currentFullCode, section, content);
+      localStorage.setItem(`fullCode_${codebaseId}`, updatedCode);
+
+      const prevSection = sections[currentIndex - 1];
+      const prevSectionCode = extractSectionCode(updatedCode, prevSection);
+      setContent(prevSectionCode);
+
+      navigate(`/codebase/edit/${codebaseId}/${prevSection}`);
+      setCurrentIndex((prevIndex) => prevIndex - 1);
+    }
+  };
+
+  const handleNext = async () => {
+    const currentFullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
+    const updatedCode = updateFullCode(currentFullCode, section, content);
+    localStorage.setItem(`fullCode_${codebaseId}`, updatedCode);
+
+    if (currentIndex < sections.length - 1) {
+      const nextSection = sections[currentIndex + 1];
+      const nextSectionCode = extractSectionCode(updatedCode, nextSection);
+      setContent(nextSectionCode);
+
+      navigate(`/codebase/edit/${codebaseId}/${nextSection}`);
+      setCurrentIndex((prevIndex) => prevIndex + 1);
+    } else {
+      await run_code();
+    }
+  };
+
+  return (
+    <div>
+      <Header />
+      <NavBar currentStep={currentIndex} />
+      <div className="container mx-auto p-6">
+        {currentIndex === 0 && <DataPreparation setContent={setContent} content={content} className='pt-10' />}
+        {currentIndex === 1 && <ModelDefinition setContent={setContent} content={content} className='pt-10' />}
+        {currentIndex === 2 && <TrainingConfig setContent={setContent} content={content} className='pt-10' />}
+        {currentIndex === 3 && <Evaluation setContent={setContent} content={content} className='pt-10' />}
+        {currentIndex === 4 && (
+          <>
+            <Visualization setContent={setContent} content={content} className='pt-10' />
+            {codeOutput && (
+              <div className="mt-4 p-4 bg-gray-100 rounded-lg">
+                <h3 className="font-semibold mb-2">Code Output:</h3>
+                <pre className="whitespace-pre-wrap">{codeOutput}</pre>
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="flex justify-between w-11/12 mx-auto mt-6">
+          <button
+            className={`px-4 py-2 rounded-lg font-semibold transition-all 
+              ${section === "data-preparation"
+                ? "bg-gray-400 text-gray-200 cursor-not-allowed"
+                : "bg-purple-500 text-white hover:bg-red-600"
+              }`}
+            onClick={handlePrev}
+            disabled={section === "data-preparation"}
+          >
+            Previous
+          </button>
+
+          <button
+            className={`px-4 py-2 rounded-lg font-semibold transition-all
+              ${isCodeRunning
+                ? "bg-gray-400 text-gray-200 cursor-not-allowed"
+                : "bg-purple-500 text-white hover:bg-green-600"
+              }`}
+            onClick={handleNext}
+            disabled={isCodeRunning}
+          >
+            {section === "visualization" ? "Finish" : "Next"}
+          </button>
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+};
+
+export default CodeEditorPage;
