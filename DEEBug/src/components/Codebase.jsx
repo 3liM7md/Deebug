@@ -14,7 +14,7 @@ const Codebase = () => {
     const [loading, setLoading] = useState(true);
     const [userDetails, setUserDetails] = useState(null);
     const navigate = useNavigate();
-
+    const [popupOpen, setPopupOpen] = useState(false);
     // Temporary static user ID, modify if needed as of now 4 users exist, [1,2,3,4]
     const userId = sessionStorage.getItem("userId");
 
@@ -152,16 +152,18 @@ const Codebase = () => {
     return (
         <>
             <div>
-                <Popup trigger={<button className="bg-slate-300 p-2 rounded-xl hover:bg-slate-500 mt-3 ml-3 font-bold">Add New Codebase</button>} modal nested>
-                    {PopupGfg}
-                </Popup>
-                <button 
-                    className="bg-slate-300 p-2 rounded-xl hover:bg-slate-500 mt-3 ml-3 font-bold" 
-                    onClick={AddCodebase}
-                >
-                    Add New Codebase
-                </button>
-            </div>
+    {/* Single button to open popup */}
+    <button 
+        className="bg-slate-300 p-2 rounded-xl hover:bg-slate-500 mt-3 ml-3 font-bold" 
+        onClick={() => setPopupOpen(true)}
+    >
+        Add New Codebase
+    </button>
+
+    {/* Popup component */}
+    <PopupGfg open={popupOpen} closePopup={() => setPopupOpen(false)} />
+</div>
+
 
             <div className="flex flex-wrap mt-4 ml-24 space-x-6">
             {codebases.map((codebase) => (
