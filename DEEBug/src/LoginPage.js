@@ -31,12 +31,17 @@ const LoginPage = () => {
 
       if (response.ok) {
         console.log(data.message);
+    
+        // ✅ Store session token & userId
         sessionStorage.setItem("authenticated", "true");
-        sessionStorage.setItem("userId", data.userId); 
+        sessionStorage.setItem("userId", data.userId);  
+        sessionStorage.setItem("session_token", data.session_token);  // 🔥 Add This
+    
         navigate("/projects");  
-      } else {
+    } else {
         setError(data.error || "Invalid credentials, please try again.");
-      }
+    }
+    
     } catch (error) {
       console.error("Login Error:", error.message);
       setError("An error occurred during login. Please try again.");

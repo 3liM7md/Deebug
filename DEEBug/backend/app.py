@@ -13,6 +13,7 @@ from tensorflow.keras.callbacks import CSVLogger
 from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
+import Auth
 
 # Load environment variables
 load_dotenv()
@@ -126,10 +127,16 @@ def upload_gemini():
 # Route to fetch user details by userId
 
 
-@app.route('/api/get_user_details/<int:userId>', methods=['GET'])
-def get_user_details(userId):
+@app.route('/api/get_user_details/<int:userId>/<string:session_token>', methods=['GET'])
+def get_user_details(userId, session_token):
+    if not Auth.compareTokens(userId, session_token):
+        return jsonify({'message': 'User not authenticated'}), 403
+
+
+
     # Query the User table by userId
     user = User.query.get(userId)
+    print("test test test")
 
     # Check if the user exists
     if not user:
@@ -149,8 +156,8 @@ def get_user_details(userId):
 # Route to fetch all codebases linked to a specific user
 
 
-@app.route('/api/get_codebases_for_user/<int:userId>', methods=['GET'])
-def get_codebases_for_user(userId):
+@app.route('/api/get_codebases_for_user/<int:userId>/<string:session_token>', methods=['GET'])
+def get_codebases_for_user(userId, session_token):
     try:
         # Query codebases by userId
         codebase_data = Codebase.query.filter_by(userId=userId).all()
@@ -186,42 +193,65 @@ def get_codebases_for_user(userId):
 def add_codebase():
     data = request.json
     user_id = data.get('userId')
-    gemini_id = data.get('geminiId')
-    tensorflow_id = data.get('tensorflowId')
-    python_id = data.get('pythonId')
+    session_token = data.get('session_token')
     codebase_name = data.get("title")
     codebase_desc = data.get("description")
 
-    print(codebase_name)
+    if not user_id or not session_token:
+        return jsonify({'error': 'Missing userId or session_token'}), 400
 
-    # Validate input
-    if user_id is None:
-        return jsonify({'error': 'userId is required'}), 400
+    if not Auth.compareTokens(user_id, session_token):
+        print(f" Auth failed for user {user_id} with token {session_token}")
+        return jsonify({'message': 'User not authenticated'}), 403
 
-    # Get the maximum codebaseId currently in use
-    max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
-    # Start from 1 if no existing codebase
-    new_codebase_id = max_codebase + 1 if max_codebase is not None else 1
-
-    # Create a new codebase entry, allowing for NULL values
-    new_codebase = Codebase(
-        codebaseId=new_codebase_id,
-        userId=user_id,
-        geminiId=gemini_id,  # Can be None
-        tensorflowId=tensorflow_id,  # Can be None
-        pythonId=python_id,  # Can be None
-        codebase_name=codebase_name,
-        codebase_desc=codebase_desc
-    )
-
-    # Add the new codebase to the database
     try:
+        #  Debugging: Check existing max_codebase
+        max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
+        new_codebase_id = (max_codebase + 1) if max_codebase else 1
+
+        print(f"Creating new codebase with ID: {new_codebase_id}")
+
+        #  Create new codebase entry in DB
+        new_codebase = Codebase(
+            codebaseId=new_codebase_id,
+            userId=user_id,
+            codebase_name=codebase_name,
+            codebase_desc=codebase_desc
+        )
+
         db.session.add(new_codebase)
         db.session.commit()
-        return jsonify({'message': 'Codebase added successfully!'}), 201
+
+        #  Ensure the ID is saved in the database
+        saved_codebase = Codebase.query.get(new_codebase_id)
+        if not saved_codebase:
+            print(" ERROR: Codebase not found after commit!")
+            raise Exception("Codebase was not properly saved to the database.")
+
+        #  Automatically create an empty Python file for this codebase
+        user_scripts_dir = f"./userScripts/{user_id}"
+        os.makedirs(user_scripts_dir, exist_ok=True)
+        file_path = os.path.join(user_scripts_dir, f"{new_codebase_id}_temp_script.py")
+
+        if not os.path.exists(file_path):
+            with open(file_path, "w") as f:
+                f.write("# Data Preparation\nimport pandas as pd\n\ndef load_data(filepath):\n    return pd.read_csv(filepath)\n")
+
+        print(f" Successfully added codebase {new_codebase_id} with an empty code file")
+
+        #  RETURN the `codebaseId`
+        return jsonify({
+            'message': 'Codebase added successfully!',
+            'codebaseId': new_codebase_id
+        }), 201
+
     except Exception as e:
         db.session.rollback()
+        print(f" Error adding codebase: {str(e)}")
         return jsonify({'error': str(e)}), 500
+
+
+
 
 
 @app.route('/api/change_codebase_details', methods=['POST'])
@@ -249,20 +279,41 @@ def change_codebase_details():
         db.session.rollback()
         return jsonify({"message": "Error editing codebase", "error": str(e)}), 500
 
-
-@app.route('/api/delete_codebase/<int:id>', methods=['DELETE'])
-def delete_codebase(id):
-    codebase = Codebase.query.get(id)
+@app.route('/api/delete_codebase/<int:codebaseId>/<string:session_token>', methods=['DELETE'])
+def delete_codebase(codebaseId, session_token):
+    #  Fetch codebase from DB
+    codebase = Codebase.query.get(codebaseId)
+    
     if not codebase:
+        print(f" Codebase {codebaseId} not found in database.")
         return jsonify({"message": "Codebase not found"}), 404
 
+    #  Ensure authentication
+    if not Auth.compareTokens(codebase.userId, session_token):
+        print(f" Unauthorized delete attempt for codebase {codebaseId}")
+        return jsonify({'message': 'User not authenticated'}), 403
+
     try:
+        #  Delete codebase entry from DB
         db.session.delete(codebase)
         db.session.commit()
+
+        #  Also remove the associated script file if it exists
+        user_scripts_dir = f"./userScripts/{codebase.userId}"
+        file_path = os.path.join(user_scripts_dir, f"{codebaseId}_temp_script.py")
+
+        if os.path.exists(file_path):
+            os.remove(file_path)
+            print(f" Deleted script file: {file_path}")
+
+        print(f" Codebase {codebaseId} deleted successfully.")
         return jsonify({"message": "Codebase deleted successfully"}), 200
+
     except Exception as e:
         db.session.rollback()
+        print(f" Error deleting codebase {codebaseId}: {str(e)}")
         return jsonify({"message": "Error deleting codebase", "error": str(e)}), 500
+
 
 
 # Route to fetch a single codebase and its related details by codebaseId
@@ -349,12 +400,15 @@ def login():
         User.email == identifier)).first()
 
     if user and bcrypt.check_password_hash(user.password, password):
+        session_token = Auth.createToken(user.userId)
         return jsonify({
             "message": "Login successful!",
-            "userId": user.userId
+            "userId": user.userId,
+            "session_token": session_token
         }), 200
     else:
-        return jsonify({"error": "Not Existing Account"}), 401
+        return jsonify({"error": "Invalid credentials"}), 401
+
 
 
 @app.route('/register', methods=['POST'])
@@ -395,8 +449,8 @@ def run_code():
     with open(file_name, "w") as temp_file:
         temp_file.write(code)
 
-    result = subprocess.run([sys.executable, file_name],
-                            capture_output=True, text=True)
+    result = subprocess.run([sys.executable, file_name], capture_output=True, text=True, timeout=5)
+
 
     # os.remove(file_name)
 
@@ -424,8 +478,10 @@ def get_code():
         except Exception as e:
             return jsonify({"error": f"Error reading file: {str(e)}"}), 500
     else:
-        # File doesn't exist, return empty code indicating new codebase
-        return jsonify({"code": ""}), 200
+        print(f"️ No existing content found for codebase {codebase_id}, returning default template.")
+        return jsonify({"code": "# New Codebase\n\n# Start coding here..."}), 200
+
+
 
 if __name__ == '__main__':
     app.run(debug=True)
