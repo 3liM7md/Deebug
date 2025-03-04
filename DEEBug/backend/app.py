@@ -293,14 +293,22 @@ def get_codebase_by_id(codebaseId):
 
     return jsonify(codebase_data), 200
 
-@app.route('/api/get_plot/<int:user_id>', methods=["GET"])
-def get_plot_by_user_id(user_id):
+@app.route('/api/get_plot', methods=["GET"])
+def get_plot():
 
-    with open(f"output/{user_id}/plot1.png", "rb") as img_file:
-        image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
+    user_id = request.args.get('user_id')
+    codebase_id = request.args.get('codebase_id')
 
-        return jsonify({"image": f"data:image/png;base64,{image_base64}"})
+    if not user_id or not codebase_id:
+        return jsonify({"error": "Missing user_id or codebase_id"}), 400
 
+    try :
+        with open(f"output/{user_id}/plot{codebase_id}.png", "rb") as img_file:
+            image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
+
+            return jsonify({"image": f"data:image/png;base64,{image_base64}"})
+    except Exception as e:
+        return jsonify({"error": f"Error finding file: {str(e)}"}), 500
 
 
 @app.route('/train_with_logging', methods=['POST'])

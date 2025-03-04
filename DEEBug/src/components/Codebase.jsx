@@ -154,7 +154,7 @@ const Codebase = () => {
 
     const fetchImage = async () => {
         try {
-            const response = await axios.get(`/api/get_plot/${1}`);
+            const response = await axios.get(`/api/get_plot?user_id=2&codebase_id=1`);
             console.log(response.data.image)
             setImg(response.data.image)
         } catch (error) {
