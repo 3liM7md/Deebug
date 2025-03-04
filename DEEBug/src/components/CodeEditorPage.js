@@ -7,6 +7,7 @@ import ModelDefinition from "./ModelDefinition";
 import TrainingConfig from "./TrainingConfig";
 import Evaluation from "./Evaluation";
 import Visualization from "./Visualization";
+import Output from './Output'
 import axios from 'axios';
 import NavBar from "./NavBar";
 import Swal from "sweetalert2";
@@ -18,6 +19,7 @@ const sections = [
   "training-configuration",
   "evaluation",
   "visualization",
+  "output"
 ];
 
 const CodeEditorPage = () => {
@@ -64,11 +66,12 @@ const CodeEditorPage = () => {
   };
 
   const handleNext = async () => {
-    if (currentIndex < sections.length - 1) {
-      await saveContent();
-      navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
-      setCurrentIndex((prevIndex) => prevIndex + 1);
-    } else {
+
+    await saveContent();
+    navigate(`/codebase/edit/${codebaseId}/${sections[currentIndex + 1]}`);
+    setCurrentIndex((prevIndex) => prevIndex + 1);
+    
+    if (currentIndex >= sections.length - 2) {
       // Wait for the last sention to be added. 
       setFullCode((prevCode) => {
         const updatedCode = prevCode + `\n# Section: ${section}\n${content}`;
@@ -78,7 +81,7 @@ const CodeEditorPage = () => {
       setTimeout(() => {
         run_code(fullCode + `\n# Section: ${section}\n${content}`, "original");
       }, 0);
-    }
+    } 
   };
 
 
@@ -103,6 +106,17 @@ const CodeEditorPage = () => {
             )}
           </>
         )}
+        {currentIndex === 5 && 
+          <>
+            <Output userId={2} codebaseId={1}/>
+            {codeOutput && (
+              <div className="mt-4 p-4 bg-gray-100 rounded-lg">
+                <h3 className="font-semibold mb-2">Code Output:</h3>
+                <pre className="whitespace-pre-wrap">{codeOutput["original"]}</pre>
+              </div>
+            )}
+          </>
+        }
 
         <div className="flex justify-between w-11/12 mx-auto mt-6">
           <button

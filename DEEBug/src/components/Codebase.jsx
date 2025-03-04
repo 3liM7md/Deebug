@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import PopupGfg from "./PopUp";
 import Popup from 'reactjs-popup';
 import Swal from "sweetalert2";
+import Output from "./Output.jsx"
 
 
 const Codebase = () => {
@@ -13,7 +14,6 @@ const Codebase = () => {
     const [codebases, setCodebases] = useState([]);
     const [loading, setLoading] = useState(true);
     const [userDetails, setUserDetails] = useState(null);
-    const [img, setImg] = useState("")
     const navigate = useNavigate();
 
     // Temporary static user ID, modify if needed as of now 4 users exist, [1,2,3,4]
@@ -150,20 +150,7 @@ const Codebase = () => {
         navigate(`/codebase/${codebaseId}`);
     };
 
-/// remove. this is just to show image transfer between backend to frontend
 
-    const fetchImage = async () => {
-        try {
-            const response = await axios.get(`/api/get_plot?user_id=2&codebase_id=1`);
-            console.log(response.data.image)
-            setImg(response.data.image)
-        } catch (error) {
-            console.error("Error fetching user details:", error);
-        }
-    };
-
-    fetchImage()
-////
 
     return (
         <>
@@ -179,7 +166,7 @@ const Codebase = () => {
                 </button>
             </div>
 
-            <img src={img} alt="" />
+            <Output userId={2} codebaseId={1}/>
 
             <div className="flex flex-wrap mt-4 ml-24 space-x-6">
             {codebases.map((codebase) => (
