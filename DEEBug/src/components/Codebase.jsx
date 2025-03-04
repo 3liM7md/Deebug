@@ -6,7 +6,6 @@ import { useNavigate } from 'react-router-dom';
 import PopupGfg from "./PopUp";
 import Popup from 'reactjs-popup';
 import Swal from "sweetalert2";
-import Output from "./Output.jsx"
 
 
 const Codebase = () => {
@@ -166,7 +165,6 @@ const Codebase = () => {
                 </button>
             </div>
 
-            <Output userId={2} codebaseId={1}/>
 
             <div className="flex flex-wrap mt-4 ml-24 space-x-6">
             {codebases.map((codebase) => (
