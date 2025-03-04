@@ -1,6 +1,7 @@
 import { Editor } from "@monaco-editor/react";
-import { useState } from "react";
-import Swal from "sweetalert2";
+import { useState, useEffect } from "react";
+import axios from "axios";
+import { useParams } from "react-router-dom"; //  Get codebaseId from URL
 
 const dataPreparationTemplate = `# Data Preparation
 import pandas as pd
@@ -11,7 +12,33 @@ def load_data(filepath):  # DO NOT CHANGE FUNCTION NAME
     return df
 `;
 
-function DataPreparation({ setContent, content }) {
+function DataPreparation({ setContent }) {
+    const { codebaseId } = useParams(); //  Get the codebaseId from the URL
+    const [content, setEditorContent] = useState("");
+
+    useEffect(() => {
+        const fetchCodebase = async () => {
+            if (!codebaseId) {
+                console.error("No codebaseId provided!");
+                return;
+            }
+
+            try {
+                const response = await axios.get(`/api/get_codebase/${codebaseId}`);
+                if (response.status === 200 && response.data.pythonContent) {
+                    setEditorContent(response.data.pythonContent);  //  Load existing content
+                } else {
+                    console.warn("No existing content, loading default template.");
+                    setEditorContent(dataPreparationTemplate); //  Use default template
+                }
+            } catch (error) {
+                console.error("Error fetching codebase:", error);
+                setEditorContent(dataPreparationTemplate);  //  Default template in case of failure
+            }
+        };
+
+        fetchCodebase();
+    }, [codebaseId]);
 
     return (
         <>
@@ -20,8 +47,8 @@ function DataPreparation({ setContent, content }) {
                 height="400px"
                 defaultLanguage="python"
                 theme="vs-dark"
-                value={content || dataPreparationTemplate}
-                onChange={setContent}
+                value={content}
+                onChange={setEditorContent}
                 options={{ fontSize: 14, readOnly: false, automaticLayout: true }}
             />
         </>

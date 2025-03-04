@@ -38,28 +38,32 @@ const CodeEditorPage = () => {
       // If no code in localStorage, fetch from backend
       const fetchCodeFromBackend = async () => {
         try {
-          const user_id = sessionStorage.getItem("userId");
-          if (!user_id) {
-            console.error("No user ID found in sessionStorage");
-            return;
-          }
-
-          const response = await axios.get('/api/get_code', {
-            params: { user_id, codebase_id: codebaseId }
-          });
-
-          const backendCode = response.data.code;
-          if (backendCode) {
-            // If backend returns code, save it to localStorage and set content
-            localStorage.setItem(`fullCode_${codebaseId}`, backendCode);
-            const sectionCode = extractSectionCode(backendCode, section);
-            setContent(sectionCode || "");
-          }
-          // If backendCode is empty, it's a new codebase, so do nothing
+            const user_id = sessionStorage.getItem("userId");
+            if (!user_id) {
+                console.error(" No user ID found in sessionStorage");
+                return;
+            }
+    
+            console.log(` Fetching code for user ${user_id}, codebase ${codebaseId}`);
+    
+            const response = await axios.get('/api/get_code', {
+                params: { user_id, codebase_id: codebaseId }
+            });
+    
+            console.log(" Received response from backend:", response.data);
+    
+            const backendCode = response.data.code;
+            if (backendCode) {
+                localStorage.setItem(`fullCode_${codebaseId}`, backendCode);
+                setContent(backendCode);
+            } else {
+                console.warn("⚠️ Backend returned empty code, keeping default template.");
+            }
         } catch (error) {
-          console.error("Error fetching code from backend:", error);
+            console.error(" Error fetching code from backend:", error);
         }
-      };
+    };
+    
 
       fetchCodeFromBackend();
     }
@@ -125,19 +129,37 @@ const CodeEditorPage = () => {
   const handleNext = async () => {
     const currentFullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
     const updatedCode = updateFullCode(currentFullCode, section, content);
+    
     localStorage.setItem(`fullCode_${codebaseId}`, updatedCode);
 
-    if (currentIndex < sections.length - 1) {
-      const nextSection = sections[currentIndex + 1];
-      const nextSectionCode = extractSectionCode(updatedCode, nextSection);
-      setContent(nextSectionCode);
+    try {
+        console.log(" Sending updated code to backend...");
+        const user_id = sessionStorage.getItem("userId");
 
-      navigate(`/codebase/edit/${codebaseId}/${nextSection}`);
-      setCurrentIndex((prevIndex) => prevIndex + 1);
-    } else {
-      await run_code();
+        const response = await axios.post('/api/save_code', {
+            user_id,
+            codebase_id: codebaseId,
+            code: updatedCode
+        });
+
+        console.log(" Code saved successfully:", response.data.message);
+    } catch (error) {
+        console.error(" Error saving code:", error);
+        Swal.fire("Error!", "Failed to save code. Please try again.", "error");
+        return; // Stop navigation if save fails
     }
-  };
+
+    if (currentIndex < sections.length - 1) {
+        const nextSection = sections[currentIndex + 1];
+        const nextSectionCode = extractSectionCode(updatedCode, nextSection);
+        setContent(nextSectionCode);
+        navigate(`/codebase/edit/${codebaseId}/${nextSection}`);
+        setCurrentIndex((prevIndex) => prevIndex + 1);
+    } else {
+        await run_code();
+    }
+};
+
 
   return (
     <div>
