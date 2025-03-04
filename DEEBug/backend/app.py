@@ -14,6 +14,15 @@ from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
 
+##google auth imports
+import json
+from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import Request
+from googleapiclient.discovery import build
+from email.mime.text import MIMEText
+from base64 import urlsafe_b64encode
+from Auth import createToken
+
 # Load environment variables
 load_dotenv()
 
@@ -426,6 +435,107 @@ def get_code():
     else:
         # File doesn't exist, return empty code indicating new codebase
         return jsonify({"code": ""}), 200
+    
+##Het's code
+
+# Load configuration from emailconfig.json
+with open('emailconfig.json', 'r') as config_file:
+    config = json.load(config_file)
+
+REFRESH_TOKEN = config["REFRESH_TOKEN"]
+CLIENT_ID = config["CLIENT_ID"]
+CLIENT_SECRET = config["CLIENT_SECRET"]
+USER_EMAIL = config["USER"]
+
+
+def send_email(to_email, subject, body):
+    """Send an email using Gmail API with OAuth2."""
+    try:
+        creds = Credentials.from_authorized_user_info({
+            "refresh_token": REFRESH_TOKEN,
+            "client_id": CLIENT_ID,
+            "client_secret": CLIENT_SECRET
+        })
+ 
+        if not creds.valid:
+            creds.refresh(Request())
+ 
+        service = build('gmail', 'v1', credentials=creds)
+ 
+        message = MIMEText(body)
+        message["to"] = to_email
+        message["from"] = USER_EMAIL
+        message["subject"] = subject
+ 
+        encoded_message = urlsafe_b64encode(message.as_bytes()).decode()
+ 
+        send_message = {"raw": encoded_message}
+        service.users().messages().send(userId="me", body=send_message).execute()
+ 
+        return True
+ 
+    except Exception as e:
+        print("Error sending email:", str(e))
+        return False
+    
+@app.route('/request-password-reset', methods=['POST'])
+def request_password_reset():
+    data = request.get_json()
+    email = data.get('email')
+ 
+    user = User.query.filter_by(email=email).first()
+    if not user:
+        return jsonify({"error": "User with this email does not exist."}), 404
+ 
+    
+    session_token = createToken(user.userId)
+ 
+    user.session_token = session_token
+    db.session.commit()
+ 
+    reset_link = f"http://localhost:3000/reset-password?session_token={session_token}"
+ 
+ 
+    email_body = f"""
+    Hello,
+ 
+    You requested to reset your password. Click the link below to reset it:
+    {reset_link}
+ 
+    If you didn't request this, please ignore this email.
+ 
+    Regards,
+    Your Team
+    """
+ 
+ 
+    email_sent = send_email(email, "Password Reset Request", email_body)
+ 
+    if email_sent:
+        return jsonify({"message": "Password reset email sent successfully!"}), 200
+    else:
+        return jsonify({"error": "Failed to send email"}), 500
+    
+@app.route('/reset-password', methods=['POST'])
+def reset_password():
+    data = request.get_json()
+    session_token = data.get('session_token')
+    new_password = data.get('password')
+ 
+    user = User.query.filter_by(session_token=session_token).first()
+    if not user:
+        return jsonify({"error": "Invalid or expired session token"}), 400
+    
+ 
+    hashed_password = bcrypt.generate_password_hash(new_password).decode('utf-8')
+ 
+    user.password = hashed_password
+    user.session_token = None  
+    db.session.commit()
+ 
+    return jsonify({"message": "Password successfully updated!"}), 200
+
+##
 
 if __name__ == '__main__':
     app.run(debug=True)

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import Swal from 'sweetalert2';
 
 const NewPassword = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [error, setError] = useState("");
     const [formData, setFormData] = useState({
         newPassword: "",
@@ -14,6 +16,10 @@ const NewPassword = () => {
         setFormData({ ...formData, [name]: value });
     };
 
+    // Extract the session_token from the URL query parameters
+    const queryParams = new URLSearchParams(location.search);
+    const session_token = queryParams.get('session_token'); // Get the session_token
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -24,7 +30,38 @@ const NewPassword = () => {
         }
 
         console.log("Password Reset Data Submitted:", formData);
-        // Add logic to send new password to backend
+        
+        // Logic to send new password to backend
+        try {
+            // Call the backend API to reset the password
+            const response = await fetch('http://localhost:5000/reset-password', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    session_token: session_token, // Include the session token from the URL
+                    password: formData.newPassword, // Send the new password
+                }),
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                // If the password was updated successfully
+                console.log("Password successfully updated!");
+                Swal.fire("Password successfully updated!", "", "success");
+                navigate("/login"); // Redirect to the login page
+            } else {
+                // If there was an error (e.g., invalid session token)
+                console.error("Error:", result.error);
+                setError(result.error);
+            }
+        } catch (error) {
+            // Handle network or other errors
+            console.error("Failed to reset password:", error);
+            setError("Failed to reset password. Please try again.");
+        }
     };
 
     return (
