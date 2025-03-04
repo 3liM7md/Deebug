@@ -13,8 +13,6 @@ from tensorflow.keras.callbacks import CSVLogger
 from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
-
-##google auth imports
 import Auth
 import json
 from google.oauth2.credentials import Credentials
@@ -491,7 +489,6 @@ def get_code():
         print(f"️ No existing content found for codebase {codebase_id}, returning default template.")
         return jsonify({"code": "# New Codebase\n\n# Start coding here..."}), 200
     
-##Het's code
 
 # Load configuration from emailconfig.json
 with open('emailconfig.json', 'r') as config_file:
@@ -590,7 +587,6 @@ def reset_password():
  
     return jsonify({"message": "Password successfully updated!"}), 200
 
-##
 
 if __name__ == '__main__':
     app.run(debug=True)
