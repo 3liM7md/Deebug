@@ -1,5 +1,5 @@
 import { Editor } from "@monaco-editor/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const trainingConfigTemplate = `# Template for Training Configuration
 def train_model(model, data, labels):
@@ -21,6 +21,12 @@ def train_model(model, data, labels):
 function TrainingConfig({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
+
+    useEffect(() => {
+                if (editor) {
+                    setContent(editor.getValue());
+                }
+            }, [editor, setContent]);
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);

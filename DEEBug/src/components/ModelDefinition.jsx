@@ -1,5 +1,5 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 const modelDefinitionTemplate = `# Template for Model Definition
 from tensorflow.keras.models import Sequential
@@ -22,6 +22,12 @@ function ModelDefinition({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
     const isProcessing = useRef(false); // Prevent infinite loops
+
+    useEffect(() => {
+        if (editor) {
+            setContent(editor.getValue());
+        }
+    }, [editor, setContent]);
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);

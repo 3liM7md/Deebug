@@ -12,6 +12,7 @@ import NavBar from "./NavBar";
 import Swal from "sweetalert2";
 import { Editor } from "@monaco-editor/react";
 
+
 const sections = [
   "data-preparation",
   "model-definition",
@@ -27,6 +28,7 @@ const CodeEditorPage = () => {
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
   const [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
+  const [img, setImg] = useState("")
 
   useEffect(() => {
     const storedCode = localStorage.getItem(`fullCode_${codebaseId}`);
@@ -90,18 +92,41 @@ const CodeEditorPage = () => {
       const fullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
 
       setIsCodeRunning(true);
-      setCodeOutput("Loading...");
+      setCodeOutput("Running code and generating graph... Please wait.");
 
-      const response = await axios.post('/api/run_code', {
-        code: fullCode,
-        user_id,
-        codebase_id: codebaseId
+      const response = await axios.post(
+        '/api/run_code',
+        {
+          code: fullCode,
+          user_id,
+          codebase_id: codebaseId
+        },
+        {
+          timeout: 30000
+        }
+      );
+
+      const output = response.data.output || "No output received from server";
+
+      setCodeOutput(output);
+      const plotResponse = await axios.get('/api/get_plot', {
+        params: {
+          user_id,
+          codebase_id: codebaseId
+        }
       });
 
-      setCodeOutput(response.data.output || "No output received from server");
+
+      setImg(plotResponse.data.image);
+
     } catch (error) {
       console.error("Error running code:", error);
-      setCodeOutput("Error running the code");
+
+      if (error.code === 'ECONNABORTED') {
+        setCodeOutput("Request timed out. The code execution took too long.");
+      } else {
+        setCodeOutput(`Error running the code: ${error.message}`);
+      }
     } finally {
       setIsCodeRunning(false);
     }
@@ -155,6 +180,7 @@ const CodeEditorPage = () => {
               <div className="mt-4 p-4 bg-gray-100 rounded-lg">
                 <h3 className="font-semibold mb-2">Code Output:</h3>
                 <pre className="whitespace-pre-wrap">{codeOutput}</pre>
+                <img src={img} alt="" />
               </div>
             )}
           </>

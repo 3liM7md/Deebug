@@ -1,5 +1,5 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 const visualizationTemplate = `# Template for Model Visualization
 import matplotlib.pyplot as plt
@@ -20,6 +20,13 @@ def visualize_results(history):
 function Visualization({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
+
+    useEffect(() => {
+                    if (editor) {
+                        setContent(editor.getValue());
+                    }
+                }, [editor, setContent]);
+    
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);

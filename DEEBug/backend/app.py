@@ -13,6 +13,7 @@ from tensorflow.keras.callbacks import CSVLogger
 from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
+import base64
 
 # Load environment variables
 load_dotenv()
@@ -390,21 +391,59 @@ def run_code():
     directory = f"./userScripts/{user_id}"
     os.makedirs(directory, exist_ok=True)
 
-    file_name = os.path.join(directory, f"{codebase_id}_temp_script.py")
+    file_name = os.path.join(directory, f"{codebase_id}_script.py")
+    temp_script = os.path.join(directory, f"{codebase_id}_temp_script.py")
+
+    visualization_code = '''
+import matplotlib.pyplot as plt
+import numpy as np
+import os
+
+def visualize_results(codebase_id):
+    """
+    Visualize dummy training results.
+    """
+    # Generate dummy data
+    epochs = range(1, 11)  # 10 epochs
+    accuracy = [0.1 * i + np.random.random() * 0.1 for i in range(10)
+                ]  # Increasing trend with noise
+    # Decreasing trend with noise
+    loss = [1.0 / (i + 1) + np.random.random() * 0.1 for i in range(10)]
+
+    plt.figure(figsize=(10, 6))
+    plt.plot(epochs, accuracy, label='accuracy', marker='o')
+    plt.plot(epochs, loss, label='loss', marker='o')
+    plt.xlabel('Epoch')
+    plt.ylabel('Value')
+    plt.title('Training Metrics')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig(os.path.join(os.path.dirname(
+        __file__), f"{codebase_id}_graph.png"))
+    plt.close()  # Close the figure to free memory
+'''
+
+    # Combine user code with visualization code and append the function call
+    full_code = code + "\n\n" + visualization_code + \
+        "\n\nvisualize_results(" + codebase_id + ")"
 
     with open(file_name, "w") as temp_file:
         temp_file.write(code)
 
-    result = subprocess.run([sys.executable, file_name],
+    with open(temp_script, "w") as temp_file:
+        temp_file.write(full_code)
+
+    python_executable = get_python_executable()
+
+    result = subprocess.run([python_executable, temp_script],
                             capture_output=True, text=True)
 
-    # os.remove(file_name)
+    os.remove(temp_script)
 
     if result.returncode == 0:
         return jsonify({"output": result.stdout}), 200
     else:
         return jsonify({"error": result.stderr}, 400)
-    
 
 @app.route('/api/get_code', methods=['GET'])
 def get_code():
@@ -414,7 +453,7 @@ def get_code():
     if not user_id or not codebase_id:
         return jsonify({"error": "Missing user_id or codebase_id"}), 400
 
-    file_path = f"./userScripts/{user_id}/{codebase_id}_temp_script.py"
+    file_path = f"./userScripts/{user_id}/{codebase_id}_script.py"
 
     if os.path.exists(file_path):
         try:
@@ -426,6 +465,37 @@ def get_code():
     else:
         # File doesn't exist, return empty code indicating new codebase
         return jsonify({"code": ""}), 200
+
+
+@app.route('/api/get_plot', methods=["GET"])
+def get_plot_by_user_id():
+    user_id = request.args.get('user_id')
+    codebase_id = request.args.get('codebase_id')
+
+    file_path = f"./userScripts/{user_id}/{codebase_id}_graph.png"
+
+    with open(file_path, "rb") as img_file:
+        image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
+
+        return jsonify({"image": f"data:image/png;base64,{image_base64}"})
+
+
+def get_python_executable():
+    """
+    Determine the appropriate Python executable to use.
+    Returns the venv Python executable if available, otherwise sys.executable.
+    """
+    # Check if running in a virtual environment
+    venv_path = os.getenv('venv')
+    if venv_path:
+        # Use the Python executable from the venv
+        if os.name == 'nt':  # Windows
+            return os.path.join(venv_path, 'Scripts', 'python.exe')
+        else:  # Unix/Linux/Mac
+            return os.path.join(venv_path, 'bin', 'python')
+    # Fallback to the system Python (used in Docker)
+    return sys.executable
+
 
 if __name__ == '__main__':
     app.run(debug=True)

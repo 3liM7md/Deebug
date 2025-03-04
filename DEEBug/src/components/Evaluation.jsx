@@ -1,5 +1,5 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 const evaluationTemplate = `# Template for Model Evaluation
 def evaluate_model(model, test_data, test_labels):
@@ -21,6 +21,12 @@ function Evaluation({ setContent, content }) {
     const [monaco, setMonaco] = useState(null);
     const isProcessing = useRef(false); // Prevent infinite loops
     const originalContentRef = useRef(content || evaluationTemplate);
+
+    useEffect(() => {
+            if (editor) {
+                setContent(editor.getValue());
+            }
+        }, [editor, setContent]);
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);
