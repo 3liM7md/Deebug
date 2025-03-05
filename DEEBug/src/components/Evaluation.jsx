@@ -16,18 +16,18 @@ def evaluate_model(model, test_data, test_labels):
     return {'loss': loss, 'accuracy': accuracy}
 `;
 
+// Cannot edit multiple lines at once, cant delete lines, unsure which part should be editable
 function Evaluation({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
     const isProcessing = useRef(false); // Prevent infinite loops
-    const originalContentRef = useRef(content || evaluationTemplate);
+    const lastValidContent = useRef(content || evaluationTemplate);
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);
         setMonaco(monacoInstance);
 
         const originalContent = editorInstance.getValue();
-        originalContentRef.current = originalContent;
 
         // Editable range for the docstring (lines 3-9)
         const editableRange = {
@@ -59,7 +59,7 @@ function Evaluation({ setContent, content }) {
 
             const currentValue = editorInstance.getValue();
             const lines = currentValue.split("\n");
-            const originalLines = originalContentRef.current.split("\n");
+            const originalLines = lastValidContent.current.split("\n");
 
             // Check if all changes are within the editable range
             let isValidChange = true;
@@ -92,17 +92,18 @@ function Evaluation({ setContent, content }) {
                         }
                         return line;
                     }).join('\n');
+                    lastValidContent.current = newValue;
                     setContent(newValue);
                 } else {
                     // Revert if template structure is broken
                     isProcessing.current = true;
-                    editorInstance.setValue(originalContentRef.current);
+                    editorInstance.setValue(lastValidContent.current);
                     isProcessing.current = false;
                 }
             } else {
                 // Revert changes made outsided of template
                 isProcessing.current = true;
-                editorInstance.setValue(originalContentRef.current);
+                editorInstance.setValue(lastValidContent.current);
                 isProcessing.current = false;
             }
         });

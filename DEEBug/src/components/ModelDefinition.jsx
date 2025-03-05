@@ -21,7 +21,7 @@ def build_model():
 function ModelDefinition({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
-    const isProcessing = useRef(false); // Prevent infinite loops
+    const lastValidContent = useRef(content || modelDefinitionTemplate);
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);
@@ -58,10 +58,6 @@ function ModelDefinition({ setContent, content }) {
         })));
 
         editorInstance.onDidChangeModelContent((event) => {
-            if (isProcessing.current) {
-                return;
-            }
-
             const currentValue = editorInstance.getValue();
             const lines = currentValue.split("\n");
             const originalLines = originalContent.split("\n");
@@ -87,16 +83,13 @@ function ModelDefinition({ setContent, content }) {
                         if (index === 11 || index === 12) return lines[index];
                         return line;
                     }).join('\n');
+                    lastValidContent.current = newValue;
                     setContent(newValue);
                 } else {
-                    isProcessing.current = true;
-                    editorInstance.setValue(originalContent);
-                    isProcessing.current = false;
+                    editorInstance.setValue(lastValidContent.current);
                 }
             } else {
-                isProcessing.current = true;
-                editorInstance.setValue(originalContent);
-                isProcessing.current = false;
+                editorInstance.setValue(lastValidContent.current);
             }
         });
     };

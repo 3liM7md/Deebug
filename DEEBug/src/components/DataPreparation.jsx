@@ -1,5 +1,5 @@
 import { Editor } from "@monaco-editor/react";
-import { useState } from "react";
+import { useState, useRef } from "react"; // Added useRef
 import Swal from "sweetalert2";
 
 const dataPreparationTemplate = `# Data Preparation
@@ -11,45 +11,70 @@ def load_data(filepath):  # DO NOT CHANGE FUNCTION NAME
     return df
 `;
 
-// NEED TO SELECT THE TEXT THAT USER WILL ALTER; DOES NOT WORK IF USER JUST DELETES THE TEXT, AREA NEEDS TO HAVE SOME CONTENT ALWAYS
 function DataPreparation({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
+    const lastValidContent = useRef(content || dataPreparationTemplate); // Store last valid content
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);
         setMonaco(monacoInstance);
 
-        const originalContent = editorInstance.getValue();
+        const originalContent = content || dataPreparationTemplate;
 
-        // Two editable ranges:
+        // Editable ranges for filepath
         const editableRanges = [
             {
-                // Line 4: 
                 startLineNumber: 4,
                 startColumn: 14,
                 endLineNumber: 4,
-                endColumn: 50, //should be 24 for (filepath), but then user cant type more than 10ish characters
+                endColumn: 50,
             },
             {
-                // Line 6:
                 startLineNumber: 6,
                 startColumn: 21,
                 endLineNumber: 6,
-                endColumn: 50, //should be 31 for (filepath), but then user cant type more than 10ish characters
+                endColumn: 60,
             }
         ];
 
-        // Restrict unwanted edits:
+        // Static autocompletion suggestions for filepath
+        monacoInstance.languages.registerCompletionItemProvider('python', {
+            triggerCharacters: ['"', "'"], // Trigger on quote entry
+            provideCompletionItems: (model, position) => {
+                const suggestions = [
+                    { label: '"data.csv"', insertText: '"data.csv"', kind: monacoInstance.languages.CompletionItemKind.Text },
+                    { label: '"input.csv"', insertText: '"input.csv"', kind: monacoInstance.languages.CompletionItemKind.Text },
+                    { label: '"train.csv"', insertText: '"train.csv"', kind: monacoInstance.languages.CompletionItemKind.Text },
+                    { label: '"test.csv"', insertText: '"test.csv"', kind: monacoInstance.languages.CompletionItemKind.Text },
+                    { label: 'filepath', insertText: 'filepath', kind: monacoInstance.languages.CompletionItemKind.Variable }
+                ];
+
+                return {
+                    suggestions: suggestions.map(suggestion => ({
+                        ...suggestion,
+                        range: {
+                            startLineNumber: position.lineNumber,
+                            endLineNumber: position.lineNumber,
+                            startColumn: position.column - 1,
+                            endColumn: position.column
+                        }
+                    }))
+                };
+            }
+        });
+
+        // Restrict edits and ensure content
         editorInstance.onDidChangeModelContent((event) => {
             const currentValue = editorInstance.getValue();
             const lines = currentValue.split('\n');
             const originalLines = originalContent.split('\n');
 
-            // Check if all changes occurred within either editable range
             let isValidChange = true;
             for (const change of event.changes) {
-                const isInEditableRange = editableRanges.some(range => monacoInstance.Range.areIntersecting(change.range, range));
+                const isInEditableRange = editableRanges.some(range =>
+                    monacoInstance.Range.areIntersecting(change.range, range)
+                );
                 if (!isInEditableRange) {
                     isValidChange = false;
                     break;
@@ -57,23 +82,21 @@ function DataPreparation({ setContent, content }) {
             }
 
             if (isValidChange) {
-                // Allow changes if they're within the template
                 const filepathDefMatch = lines[3]?.match(/def load_data\((.*?)\):/);
                 const filepathCsvMatch = lines[5]?.match(/df = pd\.read_csv\((.*?)\)/);
                 if (filepathDefMatch && filepathCsvMatch) {
                     const newValue = originalLines.map((line, index) => {
-                        if (index === 3) return lines[3]; // Update line 4
-                        if (index === 5) return lines[5]; // Update line 6
+                        if (index === 3) return lines[3]; // update line 4
+                        if (index === 5) return lines[5]; // update line 6
                         return line;
                     }).join('\n');
+                    lastValidContent.current = newValue; // Store the valid content
                     setContent(newValue);
                 } else {
-                    // Reset if template is not followed (character pointer moves to very first line, bug/feature?)
-                    editorInstance.setValue(originalContent);
+                    editorInstance.setValue(lastValidContent.current); // Revert to last valid content
                 }
             } else {
-                // Revert changes not following template
-                editorInstance.setValue(originalContent);
+                editorInstance.setValue(lastValidContent.current); // Revert to last valid content instead of original
             }
         });
     };
@@ -87,8 +110,8 @@ function DataPreparation({ setContent, content }) {
                 theme="vs-dark"
                 value={content || dataPreparationTemplate}
                 onMount={onMount}
-                options={{ 
-                    fontSize: 14, 
+                options={{
+                    fontSize: 14,
                     automaticLayout: true,
                     acceptSuggestionOnEnter: "off"
                 }}
