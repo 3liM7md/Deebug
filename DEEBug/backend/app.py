@@ -530,7 +530,7 @@ def visualize_results(codebase_id):
 
     python_executable = get_python_executable()
 
-    result = subprocess.run([python_executable, temp_script], capture_output=True, text=True, timeout=5)
+    result = subprocess.run([python_executable, temp_script], capture_output=True, text=True)
 
 
     os.remove(temp_script)
