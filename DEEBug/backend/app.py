@@ -279,6 +279,29 @@ def change_codebase_details():
     except Exception as e:
         db.session.rollback()
         return jsonify({"message": "Error editing codebase", "error": str(e)}), 500
+    
+@app.route('/api/save_code', methods=['POST'])
+def save_code():
+    data = request.get_json()
+    user_id = data.get('user_id')
+    codebase_id = data.get('codebase_id')
+    code = data.get('code')
+
+    if not user_id or not codebase_id or not code:
+        return jsonify({"error": "Missing required fields"}), 400
+
+    # Define file path
+    user_scripts_dir = f"./userScripts/{user_id}"
+    os.makedirs(user_scripts_dir, exist_ok=True)
+    file_path = os.path.join(user_scripts_dir, f"{codebase_id}_script.py")
+
+    try:
+        with open(file_path, "w") as file:
+            file.write(code)
+        return jsonify({"message": "Code saved successfully!"}), 200
+    except Exception as e:
+        return jsonify({"error": f"Error saving file: {str(e)}"}), 500
+
 
 @app.route('/api/delete_codebase/<int:codebaseId>/<string:session_token>', methods=['DELETE'])
 def delete_codebase(codebaseId, session_token):
