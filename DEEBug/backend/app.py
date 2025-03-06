@@ -1,5 +1,5 @@
 from storage import storage_routes
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from models import db, gemini, Python, TensorFlow, User, Codebase
@@ -13,6 +13,7 @@ from tensorflow.keras.callbacks import CSVLogger
 from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
+import base64
 import Auth
 
 # Load environment variables
@@ -444,21 +445,62 @@ def run_code():
     directory = f"./userScripts/{user_id}"
     os.makedirs(directory, exist_ok=True)
 
-    file_name = os.path.join(directory, f"{codebase_id}_temp_script.py")
+    file_name = os.path.join(directory, f"{codebase_id}_script.py")
+    temp_script = os.path.join(directory, f"{codebase_id}_temp_script.py")
+
+    visualization_code = '''
+import matplotlib.pyplot as plt
+import numpy as np
+import os
+
+def visualize_results(codebase_id):
+    """
+    Visualize dummy training results.
+    """
+    # Generate dummy data
+    epochs = range(1, 11)  # 10 epochs
+    accuracy = [0.1 * i + np.random.random() * 0.1 for i in range(10)
+                ]  # Increasing trend with noise
+    # Decreasing trend with noise
+    loss = [1.0 / (i + 1) + np.random.random() * 0.1 for i in range(10)]
+
+    plt.figure(figsize=(10, 6))
+    plt.plot(epochs, accuracy, label='accuracy', marker='o')
+    plt.plot(epochs, loss, label='loss', marker='o')
+    plt.xlabel('Epoch')
+    plt.ylabel('Value')
+    plt.title('Training Metrics')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig(os.path.join(os.path.dirname(
+        __file__), f"{codebase_id}_graph.png"))
+    plt.close()  # Close the figure to free memory
+
+    print("Hello, I am a simple print statement, just demonstrating that we can output code.")
+'''
+
+    # Combine user code with visualization code and append the function call
+    full_code = code + "\n\n" + visualization_code + \
+        "\n\nvisualize_results(" + codebase_id + ")"
 
     with open(file_name, "w") as temp_file:
         temp_file.write(code)
 
-    result = subprocess.run([sys.executable, file_name], capture_output=True, text=True, timeout=5)
+    with open(temp_script, "w") as temp_file:
+        temp_file.write(full_code)
+
+    python_executable = get_python_executable()
+
+    result = subprocess.run([python_executable, temp_script], capture_output=True, text=True, timeout=5)
 
 
-    # os.remove(file_name)
+    os.remove(temp_script)
 
     if result.returncode == 0:
         return jsonify({"output": result.stdout}), 200
     else:
         return jsonify({"error": result.stderr}, 400)
-    
+
 
 @app.route('/api/get_code', methods=['GET'])
 def get_code():
@@ -468,7 +510,7 @@ def get_code():
     if not user_id or not codebase_id:
         return jsonify({"error": "Missing user_id or codebase_id"}), 400
 
-    file_path = f"./userScripts/{user_id}/{codebase_id}_temp_script.py"
+    file_path = f"./userScripts/{user_id}/{codebase_id}_script.py"
 
     if os.path.exists(file_path):
         try:
@@ -480,8 +522,6 @@ def get_code():
     else:
         print(f"️ No existing content found for codebase {codebase_id}, returning default template.")
         return jsonify({"code": "# New Codebase\n\n# Start coding here..."}), 200
-
-
 
 if __name__ == '__main__':
     app.run(debug=True)

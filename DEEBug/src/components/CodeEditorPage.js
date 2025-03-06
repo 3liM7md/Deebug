@@ -7,10 +7,12 @@ import ModelDefinition from "./ModelDefinition";
 import TrainingConfig from "./TrainingConfig";
 import Evaluation from "./Evaluation";
 import Visualization from "./Visualization";
+import Output from './Output'
 import axios from 'axios';
 import NavBar from "./NavBar";
 import Swal from "sweetalert2";
 import { Editor } from "@monaco-editor/react";
+
 
 const sections = [
   "data-preparation",
@@ -18,6 +20,7 @@ const sections = [
   "training-configuration",
   "evaluation",
   "visualization",
+  "output"
 ];
 
 const CodeEditorPage = () => {
@@ -27,6 +30,8 @@ const CodeEditorPage = () => {
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
   const [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
+  const [img, setImg] = useState("")
+  const user_id = sessionStorage.getItem("userId");
 
   useEffect(() => {
     const storedCode = localStorage.getItem(`fullCode_${codebaseId}`);
@@ -38,27 +43,24 @@ const CodeEditorPage = () => {
       // If no code in localStorage, fetch from backend
       const fetchCodeFromBackend = async () => {
         try {
-            const user_id = sessionStorage.getItem("userId");
-            if (!user_id) {
-                console.error(" No user ID found in sessionStorage");
-                return;
-            }
-    
-            console.log(` Fetching code for user ${user_id}, codebase ${codebaseId}`);
-    
-            const response = await axios.get('/api/get_code', {
-                params: { user_id, codebase_id: codebaseId }
-            });
-    
-            console.log(" Received response from backend:", response.data);
-    
-            const backendCode = response.data.code;
-            if (backendCode) {
-                localStorage.setItem(`fullCode_${codebaseId}`, backendCode);
-                setContent(backendCode);
-            } else {
-                console.warn("⚠️ Backend returned empty code, keeping default template.");
-            }
+
+          if (!user_id) {
+            console.error("No user ID found in sessionStorage");
+            return;
+          }
+
+          const response = await axios.get('/api/get_code', {
+            params: { user_id, codebase_id: codebaseId }
+          });
+
+          const backendCode = response.data.code;
+          if (backendCode) {
+            // If backend returns code, save it to localStorage and set content
+            localStorage.setItem(`fullCode_${codebaseId}`, backendCode);
+            const sectionCode = extractSectionCode(backendCode, section);
+            setContent(sectionCode || "");
+          }
+          // If backendCode is empty, it's a new codebase, so do nothing
         } catch (error) {
             console.error(" Error fetching code from backend:", error);
         }
@@ -94,18 +96,41 @@ const CodeEditorPage = () => {
       const fullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
 
       setIsCodeRunning(true);
-      setCodeOutput("Loading...");
+      setCodeOutput("Running code and generating graph... Please wait.");
 
-      const response = await axios.post('/api/run_code', {
-        code: fullCode,
-        user_id,
-        codebase_id: codebaseId
+      const response = await axios.post(
+        '/api/run_code',
+        {
+          code: fullCode,
+          user_id,
+          codebase_id: codebaseId
+        },
+        {
+          timeout: 30000
+        }
+      );
+
+      const output = response.data.output || "No output received from server";
+
+      setCodeOutput(output);
+      const plotResponse = await axios.get('/api/get_plot', {
+        params: {
+          user_id,
+          codebase_id: codebaseId
+        }
       });
 
-      setCodeOutput(response.data.output || "No output received from server");
+
+      setImg(plotResponse.data.image);
+
     } catch (error) {
       console.error("Error running code:", error);
-      setCodeOutput("Error running the code");
+
+      if (error.code === 'ECONNABORTED') {
+        setCodeOutput("Request timed out. The code execution took too long.");
+      } else {
+        setCodeOutput(`Error running the code: ${error.message}`);
+      }
     } finally {
       setIsCodeRunning(false);
     }
@@ -173,14 +198,20 @@ const CodeEditorPage = () => {
         {currentIndex === 4 && (
           <>
             <Visualization setContent={setContent} content={content} className='pt-10' />
+          </>
+        )}
+        {currentIndex === 5 &&
+          <>
+            <Output />
             {codeOutput && (
               <div className="mt-4 p-4 bg-gray-100 rounded-lg">
                 <h3 className="font-semibold mb-2">Code Output:</h3>
                 <pre className="whitespace-pre-wrap">{codeOutput}</pre>
+                <img src={img} alt="" />
               </div>
             )}
           </>
-        )}
+        }
 
         <div className="flex justify-between w-11/12 mx-auto mt-6">
           <button
@@ -204,7 +235,7 @@ const CodeEditorPage = () => {
             onClick={handleNext}
             disabled={isCodeRunning}
           >
-            {section === "visualization" ? "Finish" : "Next"}
+            {section === "output" ? "Run Code" : "Next"}
           </button>
         </div>
       </div>
