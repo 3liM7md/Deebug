@@ -202,10 +202,15 @@ def get_codebases_for_user(userId, session_token):
 def add_codebase():
     data = request.json
     user_id = data.get('userId')
+    gemini_id = data.get('geminiId')
+    tensorflow_id = data.get('tensorflowId')
+    python_id = data.get('pythonId')
     session_token = data.get('session_token')
     codebase_name = data.get("title")
     codebase_desc = data.get("description")
-
+    
+    print(codebase_name)
+    
     if not user_id or not session_token:
         return jsonify({'error': 'Missing userId or session_token'}), 400
 
@@ -224,6 +229,9 @@ def add_codebase():
         new_codebase = Codebase(
             codebaseId=new_codebase_id,
             userId=user_id,
+            geminiId=gemini_id,  # Can be None
+            tensorflowId=tensorflow_id,  # Can be None
+            pythonId=python_id,  # Can be None
             codebase_name=codebase_name,
             codebase_desc=codebase_desc
         )
@@ -554,6 +562,36 @@ def get_code():
         print(f"️ No existing content found for codebase {codebase_id}, returning default template.")
         return jsonify({"code": "# New Codebase\n\n# Start coding here..."}), 200
     
+@app.route('/api/get_plot', methods=["GET"])
+def get_plot_by_user_id():
+    user_id = request.args.get('user_id')
+    codebase_id = request.args.get('codebase_id')
+
+    file_path = f"./userScripts/{user_id}/{codebase_id}_graph.png"
+
+    with open(file_path, "rb") as img_file:
+        image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
+
+        return jsonify({"image": f"data:image/png;base64,{image_base64}"})
+
+
+def get_python_executable():
+    """
+    Determine the appropriate Python executable to use.
+    Returns the venv Python executable if available, otherwise sys.executable.
+    """
+    # Check if running in a virtual environment
+    venv_path = os.getenv('venv')
+    if venv_path:
+        # Use the Python executable from the venv
+        if os.name == 'nt':  # Windows
+            return os.path.join(venv_path, 'Scripts', 'python.exe')
+        else:  # Unix/Linux/Mac
+            return os.path.join(venv_path, 'bin', 'python')
+    # Fallback to the system Python (used in Docker)
+    return sys.executable
+
+
 
 # Load configuration from emailconfig.json
 with open('emailconfig.json', 'r') as config_file:
@@ -655,3 +693,6 @@ def reset_password():
 
 if __name__ == '__main__':
     app.run(debug=True)
+
+
+
