@@ -1,5 +1,5 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useEffect, useEffect } from "react";
+import { useState,  useEffect } from "react";
 import axios from "axios";
 import { useParams } from "react-router-dom"; //  Get codebaseId from URL
 
@@ -22,12 +22,8 @@ function DataPreparation({ setContent, content }) {
                 defaultLanguage="python"
                 theme="vs-dark"
                 value={content || dataPreparationTemplate}
-                onMount={onMount}
-                options={{ 
-                    fontSize: 14, 
-                    automaticLayout: true,
-                    acceptSuggestionOnEnter: "off"
-                }}
+                onChange={setContent}
+                options={{ fontSize: 14, readOnly: false, automaticLayout: true }}
             />
         </>
     );
