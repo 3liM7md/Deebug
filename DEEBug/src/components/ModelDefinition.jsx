@@ -106,12 +106,16 @@ function ModelDefinition({ setContent, content }) {
     return (
         <>
             <h1 className="text-center font-bold text-4xl pb-10">Model Definition</h1>
-            <p className="">Model Selector</p>
-            <select className="bg-purple-300 rounded-xl">
-                <option>Select A Model</option>
-                <option>a.csv</option>
-                <option>b.csv</option>
-            </select>
+            <div className="bg-purple-100 p-4 rounded-lg shadow-md w-64">
+                <p className="text-purple-800 font-semibold mb-2">Model Selector</p>
+
+                <select className="bg-purple-500 text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-purple-700">
+                    <option value="" disabled selected>-- Select a Model --</option>
+                    <option value="a.csv">a.csv</option>
+                    <option value="b.csv">b.csv</option>
+                </select>
+            </div>
+
             <Editor
                 height="400px"
                 defaultLanguage="python"

@@ -58,6 +58,11 @@ const Resources = () => {
                             Integer id quam sit amet magna accumsan tristique.
                         </p>
                     </div>
+                    <div id="api-docs">
+                        <h2 className="text-xl font-semibold text-purple-600 mb-4">API Documentation</h2>
+                        <p className="text-gray-600">Tensor Flow Documentation:    <u><a href="https://www.tensorflow.org/api_docs">Link To Documentation Page</a></u></p>   
+                    </div>
+
                 </section>
             </main>
 
