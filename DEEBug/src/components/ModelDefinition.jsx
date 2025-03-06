@@ -76,8 +76,8 @@ function ModelDefinition({ setContent, content }) {
 
             if (isValidChange) {
                 // Validate template
-                const denseLayer1Match = lines[11]?.match(/Dense\(.+?\)/);
-                const denseLayer2Match = lines[12]?.match(/Dense\(.+?\)/);
+                const denseLayer1Match = lines[11]?.match(/Dense\(.*?\)/);
+                const denseLayer2Match = lines[12]?.match(/Dense\(.*?\)/);
                 if (denseLayer1Match && denseLayer2Match) {
                     const newValue = originalLines.map((line, index) => {
                         if (index === 11 || index === 12) return lines[index];

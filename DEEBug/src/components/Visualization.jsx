@@ -64,8 +64,8 @@ function Visualization({ setContent, content }) {
 
             if (isValidChange) {
                 // Validate that the template stays intact
-                const accuracyLineMatch = lines[9]?.match(/plt\.plot\(history\.history\['([^']+)'\], label='([^']+)'\)/);
-                const lossLineMatch = lines[10]?.match(/plt\.plot\(history\.history\['([^']+)'\], label='([^']+)'\)/);
+                const accuracyLineMatch = lines[9]?.match(/plt\.plot\(history\.history\['([^']*)'\], label='([^']*)'\)/);
+                const lossLineMatch = lines[10]?.match(/plt\.plot\(history\.history\['([^']*)'\], label='([^']*)'\)/);
                 if (accuracyLineMatch && lossLineMatch) {
                     lastValidContent.current = currentValue;
                     setContent(currentValue);

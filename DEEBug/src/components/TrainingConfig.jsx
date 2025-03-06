@@ -67,8 +67,8 @@ function TrainingConfig({ setContent, content }) {
 
             if (isValidChange) {
                 // Allow changes if they're within the template ranges
-                const compileMatch = lines[11]?.match(/model\.compile\(\s*optimizer\s*=\s*['"]([^'"]+)['"],\s*loss\s*=\s*['"]([^'"]+)['"],\s*metrics\s*=\s*\[([^\]]+)\]\s*\)/);
-                const fitMatch = lines[12]?.match(/history\s*=\s*model\.fit\(\s*data,\s*labels,\s*epochs\s*=\s*(\d+),\s*batch_size\s*=\s*(\d+)\s*\)/);
+                const compileMatch = lines[11]?.match(/model\.compile\(\s*optimizer\s*=\s*['"]([^'"]*)['"],\s*loss\s*=\s*['"]([^'"]*)['"],\s*metrics\s*=\s*\[([^\]]*)\]\s*\)/);
+                const fitMatch = lines[12]?.match(/history\s*=\s*model\.fit\(\s*data,\s*labels,\s*epochs\s*=\s*(\d*),\s*batch_size\s*=\s*(\d*)\s*\)/);
                 if (compileMatch && fitMatch) {
                     const newValue = originalLines.map((line, index) => {
                         if (index === 11) return lines[11];

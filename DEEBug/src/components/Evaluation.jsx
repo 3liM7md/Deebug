@@ -16,33 +16,30 @@ def evaluate_model(model, test_data, test_labels):
     return {'loss': loss, 'accuracy': accuracy}
 `;
 
-// Cannot edit multiple lines at once, cant delete lines, unsure which part should be editable
 function Evaluation({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
-    const isProcessing = useRef(false); // Prevent infinite loops
+    const isProcessing = useRef(false);
     const lastValidContent = useRef(content || evaluationTemplate);
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);
         setMonaco(monacoInstance);
 
-        const originalContent = editorInstance.getValue();
-
-        // Editable range for the docstring (lines 3-9)
+        // Editable range for the docstring content (excluding the opening/closing """ lines)
         const editableRange = {
-            startLineNumber: 3,
-            endLineNumber: 10
+            startLineNumber: 4, // After opening """
+            endLineNumber: 10   // Before closing """
         };
 
-        // Optional: Highlight the editable area
+        // Highlight the editable area
         editorInstance.deltaDecorations([], [
             {
                 range: {
-                    startLineNumber: 3,
+                    startLineNumber: 4,
                     startColumn: 1,
-                    endLineNumber: 10,
-                    endColumn: 8
+                    endLineNumber: 9,
+                    endColumn: Infinity
                 },
                 options: {
                     isWholeLine: true,
@@ -53,55 +50,45 @@ function Evaluation({ setContent, content }) {
         ]);
 
         editorInstance.onDidChangeModelContent((event) => {
-            if (isProcessing.current) {
-                return;
-            }
+            if (isProcessing.current) return;
 
             const currentValue = editorInstance.getValue();
             const lines = currentValue.split("\n");
-            const originalLines = lastValidContent.current.split("\n");
 
-            // Check if all changes are within the editable range
-            let isValidChange = true;
-            for (const change of event.changes) {
+            // Check if changes are within the editable range
+            const isValidChange = event.changes.every(change => {
                 const { startLineNumber, endLineNumber } = change.range;
-                if (
-                    startLineNumber < editableRange.startLineNumber ||
-                    endLineNumber > editableRange.endLineNumber
-                ) {
-                    isValidChange = false;
+                return (
+                    startLineNumber >= editableRange.startLineNumber &&
+                    endLineNumber <= editableRange.endLineNumber
+                );
+            });
+
+            if (!isValidChange) {
+                // Revert if changes are outside the editable range
+                isProcessing.current = true;
+                editorInstance.setValue(lastValidContent.current);
+                isProcessing.current = false;
+                return;
+            }
+
+            // Validate docstring structure
+            const docstringStart = lines[2]?.match(/^\s*"""/);
+            let docstringEndIndex = -1;
+            for (let i = 3; i < lines.length; i++) {
+                if (lines[i].match(/^\s*"""/)) {
+                    docstringEndIndex = i;
                     break;
                 }
             }
 
-            if (isValidChange) {
-                // Validate template structure
-                const docstringStart = lines[2]?.match(/^\s*"""/);
-                let docstringEndIndex = -1;
-                for (let i = 3; i < lines.length; i++) {
-                    if (lines[i].match(/^\s*"""/)) {
-                        docstringEndIndex = i;
-                        break;
-                    }
-                }
-
-                if (docstringStart && docstringEndIndex >= 8) {
-                    const newValue = originalLines.map((line, index) => {
-                        if (index >= 2 && index <= docstringEndIndex) {
-                            return lines[index];
-                        }
-                        return line;
-                    }).join('\n');
-                    lastValidContent.current = newValue;
-                    setContent(newValue);
-                } else {
-                    // Revert if template structure is broken
-                    isProcessing.current = true;
-                    editorInstance.setValue(lastValidContent.current);
-                    isProcessing.current = false;
-                }
+            // Check if the docstring is still valid (has opening and closing """ and at least one line in between)
+            if (docstringStart && docstringEndIndex > 2 && docstringEndIndex < lines.length - 2) {
+                // Update last valid content and propagate changes
+                lastValidContent.current = currentValue;
+                setContent(currentValue);
             } else {
-                // Revert changes made outsided of template
+                // Revert if the docstring structure is broken
                 isProcessing.current = true;
                 editorInstance.setValue(lastValidContent.current);
                 isProcessing.current = false;

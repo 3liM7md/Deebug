@@ -1,5 +1,5 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useRef } from "react"; // Added useRef
+import { useState, useRef, useEffect } from "react";
 import Swal from "sweetalert2";
 
 const dataPreparationTemplate = `# Data Preparation
@@ -12,17 +12,16 @@ def load_data(filepath):  # DO NOT CHANGE FUNCTION NAME
 `;
 
 function DataPreparation({ setContent, content }) {
-    const [editor, setEditor] = useState(null);
-    const [monaco, setMonaco] = useState(null);
-    const lastValidContent = useRef(content || dataPreparationTemplate); // Store last valid content
+    const editorRef = useRef(null);
+    const monacoRef = useRef(null);
+    const lastValidContent = useRef(content || dataPreparationTemplate);
+    const isReverting = useRef(false);
 
     const onMount = (editorInstance, monacoInstance) => {
-        setEditor(editorInstance);
-        setMonaco(monacoInstance);
+        editorRef.current = editorInstance;
+        monacoRef.current = monacoInstance;
 
-        const originalContent = content || dataPreparationTemplate;
-
-        // Editable ranges for filepath
+        // Editable ranges configuration
         const editableRanges = [
             {
                 startLineNumber: 4,
@@ -38,65 +37,88 @@ function DataPreparation({ setContent, content }) {
             }
         ];
 
-        // Static autocompletion suggestions for filepath
+        // Autocompletion provider
         monacoInstance.languages.registerCompletionItemProvider('python', {
-            triggerCharacters: ['"', "'"], // Trigger on quote entry
+            triggerCharacters: ['"', "'", '/', 'f'],
             provideCompletionItems: (model, position) => {
-                const suggestions = [
-                    { label: '"data.csv"', insertText: '"data.csv"', kind: monacoInstance.languages.CompletionItemKind.Text },
-                    { label: '"input.csv"', insertText: '"input.csv"', kind: monacoInstance.languages.CompletionItemKind.Text },
-                    { label: '"train.csv"', insertText: '"train.csv"', kind: monacoInstance.languages.CompletionItemKind.Text },
-                    { label: '"test.csv"', insertText: '"test.csv"', kind: monacoInstance.languages.CompletionItemKind.Text },
-                    { label: 'filepath', insertText: 'filepath', kind: monacoInstance.languages.CompletionItemKind.Variable }
-                ];
+                const word = model.getWordUntilPosition(position);
+                const range = {
+                    startLineNumber: position.lineNumber,
+                    endLineNumber: position.lineNumber,
+                    startColumn: word.startColumn,
+                    endColumn: word.endColumn
+                };
 
                 return {
-                    suggestions: suggestions.map(suggestion => ({
-                        ...suggestion,
-                        range: {
-                            startLineNumber: position.lineNumber,
-                            endLineNumber: position.lineNumber,
-                            startColumn: position.column - 1,
-                            endColumn: position.column
+                    suggestions: [
+                        { 
+                            label: 'data.csv',
+                            kind: monacoInstance.languages.CompletionItemKind.File,
+                            insertText: '"data.csv"',
+                            range: range
+                        },
+                        { 
+                            label: 'input.csv',
+                            kind: monacoInstance.languages.CompletionItemKind.File,
+                            insertText: '"input.csv"',
+                            range: range
+                        },
+                        { 
+                            label: 'filepath',
+                            kind: monacoInstance.languages.CompletionItemKind.Variable,
+                            insertText: 'filepath',
+                            range: range
                         }
-                    }))
+                    ]
                 };
             }
         });
 
-        // Restrict edits and ensure content
+        // Handle content changes with recursion protection
         editorInstance.onDidChangeModelContent((event) => {
-            const currentValue = editorInstance.getValue();
-            const lines = currentValue.split('\n');
-            const originalLines = originalContent.split('\n');
+            if (isReverting.current) return;
 
-            let isValidChange = true;
-            for (const change of event.changes) {
-                const isInEditableRange = editableRanges.some(range =>
+            const currentValue = editorInstance.getValue();
+            const originalLines = lastValidContent.current.split('\n');
+            const changes = event.changes;
+            
+            // Check if any change is outside editable ranges
+            const invalidChange = changes.some(change => {
+                return !editableRanges.some(range => 
                     monacoInstance.Range.areIntersecting(change.range, range)
                 );
-                if (!isInEditableRange) {
-                    isValidChange = false;
-                    break;
-                }
+            });
+
+            if (invalidChange) {
+                isReverting.current = true;
+                editorInstance.pushUndoStop();
+                
+                // Revert all invalid changes
+                const edits = changes.map(change => ({
+                    range: change.range,
+                    text: originalLines[change.range.startLineNumber - 1]?.slice(
+                        change.range.startColumn - 1,
+                        change.range.endColumn - 1
+                    ) || ''
+                }));
+
+                editorInstance.executeEdits('revert', edits);
+                editorInstance.pushUndoStop();
+                isReverting.current = false;
+                return;
             }
 
-            if (isValidChange) {
-                const filepathDefMatch = lines[3]?.match(/def load_data\((.*?)\):/);
-                const filepathCsvMatch = lines[5]?.match(/df = pd\.read_csv\((.*?)\)/);
-                if (filepathDefMatch && filepathCsvMatch) {
-                    const newValue = originalLines.map((line, index) => {
-                        if (index === 3) return lines[3]; // update line 4
-                        if (index === 5) return lines[5]; // update line 6
-                        return line;
-                    }).join('\n');
-                    lastValidContent.current = newValue; // Store the valid content
-                    setContent(newValue);
-                } else {
-                    editorInstance.setValue(lastValidContent.current); // Revert to last valid content
-                }
+            // Validate template structure
+            const lines = currentValue.split('\n');
+            const line_4_template = /def load_data\(\s*(.*?)\s*\)/.test(lines[3] || '');
+            const line_6_template = /df\s*=\s*pd\.read_csv\(\s*(.*?)\s*\)/.test(lines[5] || '');
+            if (line_4_template && line_6_template) {
+                lastValidContent.current = currentValue;
+                setContent(currentValue);
             } else {
-                editorInstance.setValue(lastValidContent.current); // Revert to last valid content instead of original
+                isReverting.current = true;
+                editorInstance.setValue(lastValidContent.current);
+                isReverting.current = false;
             }
         });
     };
@@ -113,7 +135,11 @@ function DataPreparation({ setContent, content }) {
                 options={{
                     fontSize: 14,
                     automaticLayout: true,
-                    acceptSuggestionOnEnter: "off"
+                    suggest: {
+                        insertMode: 'replace',
+                    },
+                    quickSuggestions: true,
+                    acceptSuggestionOnEnter: "on"
                 }}
             />
         </>
