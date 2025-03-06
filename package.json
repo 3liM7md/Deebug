@@ -1,5 +1,8 @@
 {
   "dependencies": {
-    "react-router-dom": "^6.26.2"
+    "@monaco-editor/react": "^4.6.0",
+    "react-router-dom": "^6.26.2",
+    "reactjs-popup": "^2.0.6",
+    "sweetalert2": "^11.15.10"
   }
 }

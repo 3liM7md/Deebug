@@ -113,6 +113,12 @@ function ModelDefinition({ setContent, content }) {
     return (
         <>
             <h1 className="text-center font-bold text-4xl pb-10">Model Definition</h1>
+            <p className="">Model Selector</p>
+            <select className="bg-purple-300 rounded-xl">
+                <option>Select A Model</option>
+                <option>a.csv</option>
+                <option>b.csv</option>
+            </select>
             <Editor
                 height="400px"
                 defaultLanguage="python"
