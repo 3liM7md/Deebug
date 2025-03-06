@@ -1,5 +1,5 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 
 import axios from "axios";
 import { useParams } from "react-router-dom";
@@ -24,6 +24,7 @@ def train_model(model, data, labels):
 function TrainingConfig({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
+    const lastValidContent = useRef(content || trainingConfigTemplate);
 
     useEffect(() => {
                 if (editor) {
@@ -65,7 +66,7 @@ function TrainingConfig({ setContent, content }) {
             let isValidChange = true;
             for (const change of event.changes) {
                 const isInEditableRange = editableRanges.some(range =>
-                    monacoInstance.Range.areIntersectingOrTouching(change.range, range)
+                    monacoInstance.Range.areIntersecting(change.range, range)
                 );
                 if (!isInEditableRange) {
                     isValidChange = false;
@@ -83,14 +84,13 @@ function TrainingConfig({ setContent, content }) {
                         if (index === 12) return lines[12];
                         return line;
                     }).join('\n');
+                    lastValidContent.current = newValue;
                     setContent(newValue);
                 } else {
-                    // Reset if either line's syntax is broken
-                    editorInstance.setValue(originalContent);
+                    editorInstance.setValue(lastValidContent.current); // Revert to last valid content
                 }
             } else {
-                // Revert changes outside the editable ranges
-                editorInstance.setValue(originalContent);
+                editorInstance.setValue(lastValidContent.current); // Revert to last valid content instead of original
             }
         });
     };

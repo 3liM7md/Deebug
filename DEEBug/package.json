@@ -21,6 +21,7 @@
     "lucide-react": "^0.453.0",
     "my-app": "file:",
     "postcss": "^8.4.47",
+    "pyodide": "^0.27.3",
     "react": "^18.3.1",
     "react-chartjs-2": "^5.2.0",
     "react-dom": "^18.3.1",

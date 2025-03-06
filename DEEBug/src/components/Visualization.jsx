@@ -23,6 +23,7 @@ def visualize_results(history):
 function Visualization({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
+    const lastValidContent = useRef(visualizationTemplate || content);
 
     useEffect(() => {
                     if (editor) {
@@ -76,12 +77,13 @@ function Visualization({ setContent, content }) {
                 const accuracyLineMatch = lines[9]?.match(/plt\.plot\(history\.history\['([^']+)'\], label='([^']+)'\)/);
                 const lossLineMatch = lines[10]?.match(/plt\.plot\(history\.history\['([^']+)'\], label='([^']+)'\)/);
                 if (accuracyLineMatch && lossLineMatch) {
+                    lastValidContent.current = currentValue;
                     setContent(currentValue);
                 } else {
-                    editorInstance.setValue(originalContent);
+                    editorInstance.setValue(lastValidContent.current);
                 }
             } else {
-                editorInstance.setValue(originalContent);
+                editorInstance.setValue(lastValidContent.current);
             }
         });
     };
