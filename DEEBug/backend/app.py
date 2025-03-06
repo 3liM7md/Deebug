@@ -1,5 +1,5 @@
 from storage import storage_routes
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from models import db, gemini, Python, TensorFlow, User, Codebase
@@ -421,6 +421,8 @@ def visualize_results(codebase_id):
     plt.savefig(os.path.join(os.path.dirname(
         __file__), f"{codebase_id}_graph.png"))
     plt.close()  # Close the figure to free memory
+
+    print("Hello, I am a simple print statement, just demonstrating that we can output code.")
 '''
 
     # Combine user code with visualization code and append the function call
@@ -444,6 +446,7 @@ def visualize_results(codebase_id):
         return jsonify({"output": result.stdout}), 200
     else:
         return jsonify({"error": result.stderr}, 400)
+
 
 @app.route('/api/get_code', methods=['GET'])
 def get_code():

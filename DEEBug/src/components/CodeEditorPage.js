@@ -7,6 +7,7 @@ import ModelDefinition from "./ModelDefinition";
 import TrainingConfig from "./TrainingConfig";
 import Evaluation from "./Evaluation";
 import Visualization from "./Visualization";
+import Output from './Output'
 import axios from 'axios';
 import NavBar from "./NavBar";
 import Swal from "sweetalert2";
@@ -19,6 +20,7 @@ const sections = [
   "training-configuration",
   "evaluation",
   "visualization",
+  "output"
 ];
 
 const CodeEditorPage = () => {
@@ -29,6 +31,7 @@ const CodeEditorPage = () => {
   const [codeOutput, setCodeOutput] = useState("");
   const [currentIndex, setCurrentIndex] = useState(sections.indexOf(section));
   const [img, setImg] = useState("")
+  const user_id = sessionStorage.getItem("userId");
 
   useEffect(() => {
     const storedCode = localStorage.getItem(`fullCode_${codebaseId}`);
@@ -40,7 +43,7 @@ const CodeEditorPage = () => {
       // If no code in localStorage, fetch from backend
       const fetchCodeFromBackend = async () => {
         try {
-          const user_id = sessionStorage.getItem("userId");
+
           if (!user_id) {
             console.error("No user ID found in sessionStorage");
             return;
@@ -176,6 +179,11 @@ const CodeEditorPage = () => {
         {currentIndex === 4 && (
           <>
             <Visualization setContent={setContent} content={content} className='pt-10' />
+          </>
+        )}
+        {currentIndex === 5 &&
+          <>
+            <Output />
             {codeOutput && (
               <div className="mt-4 p-4 bg-gray-100 rounded-lg">
                 <h3 className="font-semibold mb-2">Code Output:</h3>
@@ -184,7 +192,7 @@ const CodeEditorPage = () => {
               </div>
             )}
           </>
-        )}
+        }
 
         <div className="flex justify-between w-11/12 mx-auto mt-6">
           <button
@@ -208,7 +216,7 @@ const CodeEditorPage = () => {
             onClick={handleNext}
             disabled={isCodeRunning}
           >
-            {section === "visualization" ? "Finish" : "Next"}
+            {section === "output" ? "Run Code" : "Next"}
           </button>
         </div>
       </div>
