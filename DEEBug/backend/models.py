@@ -49,7 +49,7 @@ class User(db.Model):
     username = db.Column(db.String(45), nullable=False)
     email = db.Column(db.String(45), unique=True, nullable=False)
     password = db.Column(db.String(45), nullable=False)
-
+    session_token = db.Column(db.String(45), nullable=True)
 
     def __repr__(self):
         return f'<User {self.username}>'
