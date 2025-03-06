@@ -34,7 +34,8 @@ const NewPassword = () => {
         // Logic to send new password to backend
         try {
             // Call the backend API to reset the password
-            const response = await fetch('http://localhost:5000/reset-password', {
+            const response = await fetch('http://127.0.0.1:5000/reset-password', {  
+
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

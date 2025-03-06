@@ -20,7 +20,7 @@ const PasswordResetRequest = () => {
 
         try {
             // Call the backend API to request a password reset
-            const response = await fetch('http://localhost:5000/request-password-reset', {
+            const response = await fetch('http://127.0.0.1:5000/request-password-reset', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
