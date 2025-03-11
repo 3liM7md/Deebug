@@ -36,7 +36,7 @@ const CodeEditorPage = () => {
   const [mode, setMode] = useState(state?.mode || "supervised");
 
   useEffect(() => {
-    const storageKey = localStorage.getItem(`fullCode_${codebaseId}_${mode}`);
+    const storageKey = `fullCode_${codebaseId}_${mode}`;
     const storedCode = localStorage.getItem(storageKey);
     if (storedCode) {
       // If code exists in localStorage, load the section content
@@ -86,18 +86,10 @@ const CodeEditorPage = () => {
 
   const updateFullCode = (fullCode, sectionName, newContent) => {
     const sectionRegex = new RegExp(`# Section: ${sectionName}\n([\\s\\S]*?)(?=\n# Section:|$)`);
-
+    const safeContent = newContent || "";
     return fullCode.match(sectionRegex)
-      ? fullCode.replace(sectionRegex, `# Section: ${sectionName}\n${newContent.trim()}`)
-      : `${fullCode.trim()}\n# Section: ${sectionName}\n${newContent.trim()}`.trim();
-
-    // if (fullCode.match(sectionRegex)) {
-    //   // Update existing section
-    //   return fullCode.replace(sectionRegex, `# Section: ${sectionName}\n${newContent.trim()}`);
-    // } else {
-    //   // Append new section only if it doesn't exist
-    //   return `${fullCode.trim()}\n# Section: ${sectionName}\n${newContent.trim()}`.trim();
-    // }
+      ? fullCode.replace(sectionRegex, `# Section: ${sectionName}\n${safeContent.trim()}`)
+      : `${fullCode.trim()}\n# Section: ${sectionName}\n${safeContent.trim()}`.trim();
   };
 
   const run_code = async () => {
