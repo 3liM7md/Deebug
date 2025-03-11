@@ -1,5 +1,8 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+
+import axios from "axios";
+import { useParams } from "react-router-dom";
 
 const trainingConfigTemplate = `# Template for Training Configuration
 def train_model(model, data, labels):
@@ -22,6 +25,12 @@ function TrainingConfig({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
     const lastValidContent = useRef(content || trainingConfigTemplate);
+
+    useEffect(() => {
+                if (editor) {
+                    setContent(editor.getValue());
+                }
+            }, [editor, setContent]);
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);

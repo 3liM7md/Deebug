@@ -1,16 +1,19 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+
+import axios from "axios";
+import { useParams } from "react-router-dom";
 
 const modelDefinitionTemplate = `# Template for Model Definition
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Dense
 
 def build_model():
-    """
+    \"\"\"
     Define the machine learning model.
     Returns:
         model: A compiled Keras model.
-    """
+    \"\"\"
     model = Sequential([
         Dense(64, activation='relu', input_shape=(10,)),
         Dense(1, activation='sigmoid')
@@ -22,6 +25,12 @@ function ModelDefinition({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
     const lastValidContent = useRef(content || modelDefinitionTemplate);
+
+    useEffect(() => {
+        if (editor) {
+            setContent(editor.getValue());
+        }
+    }, [editor, setContent]);
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);
@@ -97,6 +106,16 @@ function ModelDefinition({ setContent, content }) {
     return (
         <>
             <h1 className="text-center font-bold text-4xl pb-10">Model Definition</h1>
+            <div className="bg-purple-100 p-4 rounded-lg shadow-md w-64">
+                <p className="text-purple-800 font-semibold mb-2">Model Selector</p>
+
+                <select className="bg-purple-500 text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-purple-700">
+                    <option value="" disabled selected>-- Select a Model --</option>
+                    <option value="a.csv">a.csv</option>
+                    <option value="b.csv">b.csv</option>
+                </select>
+            </div>
+
             <Editor
                 height="400px"
                 defaultLanguage="python"

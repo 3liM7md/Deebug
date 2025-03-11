@@ -1,5 +1,8 @@
 import { Editor } from "@monaco-editor/react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+
+import axios from "axios";
+import { useParams } from "react-router-dom";
 
 const visualizationTemplate = `# Template for Model Visualization
 import matplotlib.pyplot as plt
@@ -21,6 +24,13 @@ function Visualization({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
     const lastValidContent = useRef(visualizationTemplate || content);
+
+    useEffect(() => {
+                    if (editor) {
+                        setContent(editor.getValue());
+                    }
+                }, [editor, setContent]);
+    
 
     const onMount = (editorInstance, monacoInstance) => {
         setEditor(editorInstance);
