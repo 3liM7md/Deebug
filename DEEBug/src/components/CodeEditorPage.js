@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import DataPreparation from "./DataPreparation";
@@ -12,7 +12,7 @@ import axios from 'axios';
 import NavBar from "./NavBar";
 import Swal from "sweetalert2";
 import { Editor } from "@monaco-editor/react";
-
+import { StageComponent, supervisedTemplates, unsupervisedTemplates } from "./CodeTemplates";
 
 const sections = [
   "data-preparation",
@@ -25,6 +25,7 @@ const sections = [
 
 const CodeEditorPage = () => {
   const { codebaseId, section } = useParams();
+  const {state} = useLocation();
   const navigate = useNavigate();
   const [content, setContent] = useState("");
   const [isCodeRunning, setIsCodeRunning] = useState(false);
