@@ -1,45 +1,65 @@
 import uuid
 import os
-# import MySQLdb
 import mysql.connector
+import hashlib
 from dotenv import load_dotenv
 
 load_dotenv()
 
+# Load database credentials
 DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
 DB_PORT = int(os.getenv('DATABASE_PORT', 3306))
 DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
 DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
 
+# Connect to database
+db = mysql.connector.connect(
+    host=DB_HOSTNAME,
+    user=DB_NAME,
+    passwd=DB_PASSWORD,
+    db=DB_NAME,
+    autocommit=True
+)
 
-db = mysql.connector.connect(host=DB_HOSTNAME,    # your host, usually localhost
-                     user=DB_NAME,         # your username
-                     passwd=DB_PASSWORD,  # your password
-                     db=DB_NAME, autocommit=True)        # name of the data base
-
-# you must create a Cursor object. It will let
-#  you execute all the queries you need
+# Create cursor
 cur = db.cursor()
 
-# Use all the SQL you like
-
-
-
+def hash_token(token):
+    """ Hashes the token using SHA-256 for security """
+    return hashlib.sha256(token.encode()).hexdigest()
 
 def createToken(userId):
-    token = uuid.uuid4().hex
-    print(token)
-    cur.execute(f"UPDATE user SET session_token='{token}', session_timeout=NOW() + INTERVAL 1 DAY WHERE userId={userId}")
-    # db.commit()
-    return token
+    """ Generate a session token, hash it, and store it in the database """
+    token = uuid.uuid4().hex  # Generate unique session token
+    hashed_token = hash_token(token)  # Hash the token
 
+    try:
+        cur.execute(
+            "UPDATE user SET session_token=%s, session_timeout=NOW() + INTERVAL 1 DAY WHERE userId=%s",
+            (hashed_token, userId)
+        )
+        return token  # Return the unhashed token for the client
+    except Exception as e:
+        print("Error creating token:", e)
+        return None
 
 def compareTokens(userId, token):
-    # compare the token in database and the current token
-    cur.execute(f"SELECT session_token FROM user WHERE userId={userId} AND session_timeout>NOW()")
-    savedToken = cur.fetchone()[0]
-    if savedToken == token:
-        return True
-    else:
-        raise False
-    
+    """ Compare provided token with stored hashed token in the database """
+    hashed_token = hash_token(token)  # Hash the received token
+
+    try:
+        cur.execute(
+            "SELECT session_token FROM user WHERE userId=%s AND session_timeout > NOW()",
+            (userId,)
+        )
+        result = cur.fetchone()
+        
+        if result is None:
+            return False  # No valid session found
+
+        stored_token = result[0]
+        return stored_token == hashed_token  # Compare stored hash with provided hash
+
+    except Exception as e:
+        print("Error comparing tokens:", e)
+        return False

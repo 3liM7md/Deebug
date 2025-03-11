@@ -20,37 +20,61 @@ const Codebase = () => {
 
     // Fetches user details from the backend
     const fetchUserDetails = async () => {
+        const sessionToken = sessionStorage.getItem("session_token");
+        const userId = sessionStorage.getItem("userId");
+    
+        if (!userId || !sessionToken) {
+            console.error("User ID or session token is missing.");
+            return;
+        }
+    
         try {
-            const response = await axios.get(`/api/get_user_details/${userId}`);
-            setUserDetails(response.data); // Set the user details in state
+            const response = await axios.get(`/api/get_user_details/${userId}/${sessionToken}`); //  FIXED: Added sessionToken
+            setUserDetails(response.data);
         } catch (error) {
             console.error("Error fetching user details:", error);
         }
     };
+    
+    
+    
 
     // Fetches codebases for the specific user from the backend
     const fetchCodebases = async () => {
-        try {
-            const response = await axios.get(`/api/get_codebases_for_user/${userId}`);
-
-            console.log(response.data)
-
-            // Formats the codebases with additional data (name, editing status)
-            const formattedCodebases = response.data.map((codebase, index) => ({
-                id: codebase.codebaseId,
-                name: codebase.codebase_name,
-                isEditing: false,
-                userId: codebase.userId,
-                description: codebase.codebase_desc
-            }));         
-            // Stores formatted codebases in state       
-            setCodebases(formattedCodebases);
+        const sessionToken = sessionStorage.getItem("session_token");
+        const userId = sessionStorage.getItem("userId");
+    
+        if (!userId || !sessionToken) {
+            console.error("User ID or session token is missing.");
             setLoading(false);
+            return;
+        }
+    
+        try {
+            const response = await axios.get(`/api/get_codebases_for_user/${userId}/${sessionToken}`);
+            console.log("Fetched codebases:", response.data); // Debugging
+    
+            if (Array.isArray(response.data)) {
+                setCodebases(response.data.map(codebase => ({
+                    id: codebase.codebaseId,
+                    name: codebase.codebase_name,
+                    isEditing: false,
+                    userId: codebase.userId,
+                    description: codebase.codebase_desc
+                })));
+            } else {
+                console.warn("No codebases found.");
+                setCodebases([]);
+            }
         } catch (error) {
             console.error("Error fetching codebases:", error);
+        } finally {
             setLoading(false);
         }
     };
+    
+    
+    
 
     // Calls fetch functions on component mount
     useEffect(() => {
@@ -65,51 +89,79 @@ const Codebase = () => {
       
 
     // Adds a new codebase to the backend and updates the list in state
-    const AddCodebase = async () => {
-        navigate("/codebase/new/data-preparation"); 
-        const newCodebase = {
-            userId: userId
-        };
+    // const AddCodebase = async () => {
+    //     if (!title.trim() || !description.trim()) {
+    //         Swal.fire("Error!", "Both fields are required!", "error");
+    //         return;
+    //     }
     
-        try {
-            // Add codebase to backend
-            const response = await axios.post('/api/add_codebase', newCodebase);
+    //     const newCodebase = {
+    //         userId: userId,
+    //         session_token: sessionToken,
+    //         title: title,  //  Correct field name
+    //         description: description  // Correct field name
+    //     };
     
-            // Append to the list if successful
-            if (response.status === 201) {
-                setCodebases([...codebases, newCodebase]);
-                await fetchCodebases();// Refreshes codebases list
-            }
-        } catch (error) {
-            console.error("Error adding codebase:", error);
-        }
-    };
+    //     try {
+    //         console.log("Sending request data:", newCodebase); // Debugging
+    //         const response = await axios.post('/api/add_codebase', newCodebase, {
+    //             headers: { "Authorization": `Bearer ${sessionToken}` }
+    //         });
+    
+    //         console.log("Response from add_codebase:", response.data); // Debugging
+    
+    //         if (response.status === 201) {
+    //             const createdCodebaseId = response.data.codebaseId;  //  Get the actual ID from backend
+    //             Swal.fire("Success!", "Codebase added successfully!", "success").then(() => {
+    //                 closePopup(); // Close the popup
+    //                 refreshCodebases(); //  Refresh codebase list in parent component
+    //                 navigate(`/codebase/${createdCodebaseId}/data-preparation`); //  Navigate to correct codebase
+    //             });
+    //         } else {
+    //             Swal.fire("Error!", "Unexpected response from server.", "error");
+    //         }
+    //     } catch (error) {
+    //         console.error("Error adding codebase:", error);
+    //         Swal.fire("Error!", "Failed to add codebase. Please try again.", "error");
+    //     }
+    // };
+    
+    
+    
+    
+    
 
     // Deletes a codebase by ID after confirming with the user
     const DeleteCodebase = async (id) => {
+        const sessionToken = sessionStorage.getItem("session_token");
+    
         Swal.fire({
             title: "Are you sure you want to delete this codebase?",
             showCancelButton: true,
             confirmButtonText: "Delete",
-          }).then(async (result) => {
+        }).then(async (result) => {
             if (result.isConfirmed) {
                 try {
-                    // Send a delete request to the backend
-                    await axios.delete(`/api/delete_codebase/${id}`);
+                    console.log(` Sending DELETE request for codebase ID: ${id}`);
                     
-                    let updatedCodebases = JSON.parse(localStorage.getItem("codebases")) || [];
-                    
-                    // Remove the codebase from the local state
-                    updatedCodebases = codebases.filter((codebase) => codebase.id !== id);
-                    setCodebases(updatedCodebases);
+                    const response = await axios.delete(`/api/delete_codebase/${id}/${sessionToken}`, {
+                        headers: { "Authorization": `Bearer ${sessionToken}` }
+                    });
+    
+                    console.log(" Response from delete API:", response.data);
+    
+                    setCodebases((prevCodebases) => prevCodebases.filter((codebase) => codebase.id !== id));
+    
                     Swal.fire("Codebase Deleted!", "", "success");
-                    navigate(`/projects`)
                 } catch (error) {
-                    console.error("Error deleting codebase:", error);
+                    console.error(" Error deleting codebase:", error);
+                    Swal.fire("Error!", "Failed to delete codebase. Please try again.", "error");
                 }
             }
-          });
+        });
     };
+    
+    
 
     const EditCodebase = (codebaseId) => {
         //redirecting to the monaco editor with preloaded codebase content 
@@ -160,8 +212,15 @@ const Codebase = () => {
         Add New Codebase
     </button>
 
+  
     {/* Popup component */}
-    <PopupGfg open={popupOpen} closePopup={() => setPopupOpen(false)} />
+    <PopupGfg 
+    open={popupOpen} 
+    closePopup={() => setPopupOpen(false)} 
+    refreshCodebases={fetchCodebases}  //  Pass refreshCodebases as a prop
+/>
+
+
 </div>
 
 

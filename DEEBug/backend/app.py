@@ -1,5 +1,5 @@
 from storage import storage_routes
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from models import db, gemini, Python, TensorFlow, User, Codebase
@@ -13,6 +13,16 @@ from tensorflow.keras.callbacks import CSVLogger
 from modelGenerate import generateModel
 from flask_bcrypt import Bcrypt
 from dotenv import load_dotenv
+import base64
+import Auth
+import json
+from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import Request
+from googleapiclient.discovery import build
+from email.mime.text import MIMEText
+from base64 import urlsafe_b64encode
+from Auth import createToken
+from Auth import compareTokens
 
 # Load environment variables
 load_dotenv()
@@ -126,10 +136,16 @@ def upload_gemini():
 # Route to fetch user details by userId
 
 
-@app.route('/api/get_user_details/<int:userId>', methods=['GET'])
-def get_user_details(userId):
+@app.route('/api/get_user_details/<int:userId>/<string:session_token>', methods=['GET'])
+def get_user_details(userId, session_token):
+    if not Auth.compareTokens(userId, session_token):
+        return jsonify({'message': 'User not authenticated'}), 403
+
+
+
     # Query the User table by userId
     user = User.query.get(userId)
+    print("test test test")
 
     # Check if the user exists
     if not user:
@@ -149,8 +165,8 @@ def get_user_details(userId):
 # Route to fetch all codebases linked to a specific user
 
 
-@app.route('/api/get_codebases_for_user/<int:userId>', methods=['GET'])
-def get_codebases_for_user(userId):
+@app.route('/api/get_codebases_for_user/<int:userId>/<string:session_token>', methods=['GET'])
+def get_codebases_for_user(userId, session_token):
     try:
         # Query codebases by userId
         codebase_data = Codebase.query.filter_by(userId=userId).all()
@@ -189,39 +205,70 @@ def add_codebase():
     gemini_id = data.get('geminiId')
     tensorflow_id = data.get('tensorflowId')
     python_id = data.get('pythonId')
+    session_token = data.get('session_token')
     codebase_name = data.get("title")
     codebase_desc = data.get("description")
-
+    
     print(codebase_name)
+    
+    if not user_id or not session_token:
+        return jsonify({'error': 'Missing userId or session_token'}), 400
 
-    # Validate input
-    if user_id is None:
-        return jsonify({'error': 'userId is required'}), 400
+    if not Auth.compareTokens(user_id, session_token):
+        print(f" Auth failed for user {user_id} with token {session_token}")
+        return jsonify({'message': 'User not authenticated'}), 403
 
-    # Get the maximum codebaseId currently in use
-    max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
-    # Start from 1 if no existing codebase
-    new_codebase_id = max_codebase + 1 if max_codebase is not None else 1
-
-    # Create a new codebase entry, allowing for NULL values
-    new_codebase = Codebase(
-        codebaseId=new_codebase_id,
-        userId=user_id,
-        geminiId=gemini_id,  # Can be None
-        tensorflowId=tensorflow_id,  # Can be None
-        pythonId=python_id,  # Can be None
-        codebase_name=codebase_name,
-        codebase_desc=codebase_desc
-    )
-
-    # Add the new codebase to the database
     try:
+        #  Debugging: Check existing max_codebase
+        max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
+        new_codebase_id = (max_codebase + 1) if max_codebase else 1
+
+        print(f"Creating new codebase with ID: {new_codebase_id}")
+
+        #  Create new codebase entry in DB
+        new_codebase = Codebase(
+            codebaseId=new_codebase_id,
+            userId=user_id,
+            geminiId=gemini_id,  # Can be None
+            tensorflowId=tensorflow_id,  # Can be None
+            pythonId=python_id,  # Can be None
+            codebase_name=codebase_name,
+            codebase_desc=codebase_desc
+        )
+
         db.session.add(new_codebase)
         db.session.commit()
-        return jsonify({'message': 'Codebase added successfully!'}), 201
+
+        #  Ensure the ID is saved in the database
+        saved_codebase = Codebase.query.get(new_codebase_id)
+        if not saved_codebase:
+            print(" ERROR: Codebase not found after commit!")
+            raise Exception("Codebase was not properly saved to the database.")
+
+        #  Automatically create an empty Python file for this codebase
+        user_scripts_dir = f"./userScripts/{user_id}"
+        os.makedirs(user_scripts_dir, exist_ok=True)
+        file_path = os.path.join(user_scripts_dir, f"{new_codebase_id}_temp_script.py")
+
+        if not os.path.exists(file_path):
+            with open(file_path, "w") as f:
+                f.write("# Data Preparation\nimport pandas as pd\n\ndef load_data(filepath):\n    return pd.read_csv(filepath)\n")
+
+        print(f" Successfully added codebase {new_codebase_id} with an empty code file")
+
+        #  RETURN the `codebaseId`
+        return jsonify({
+            'message': 'Codebase added successfully!',
+            'codebaseId': new_codebase_id
+        }), 201
+
     except Exception as e:
         db.session.rollback()
+        print(f" Error adding codebase: {str(e)}")
         return jsonify({'error': str(e)}), 500
+
+
+
 
 
 @app.route('/api/change_codebase_details', methods=['POST'])
@@ -248,21 +295,65 @@ def change_codebase_details():
     except Exception as e:
         db.session.rollback()
         return jsonify({"message": "Error editing codebase", "error": str(e)}), 500
+    
+@app.route('/api/save_code', methods=['POST'])
+def save_code():
+    data = request.get_json()
+    user_id = data.get('user_id')
+    codebase_id = data.get('codebase_id')
+    code = data.get('code')
 
+    if not user_id or not codebase_id or not code:
+        return jsonify({"error": "Missing required fields"}), 400
 
-@app.route('/api/delete_codebase/<int:id>', methods=['DELETE'])
-def delete_codebase(id):
-    codebase = Codebase.query.get(id)
-    if not codebase:
-        return jsonify({"message": "Codebase not found"}), 404
+    # Define file path
+    user_scripts_dir = f"./userScripts/{user_id}"
+    os.makedirs(user_scripts_dir, exist_ok=True)
+    file_path = os.path.join(user_scripts_dir, f"{codebase_id}_script.py")
 
     try:
+        with open(file_path, "w") as file:
+            file.write(code)
+        return jsonify({"message": "Code saved successfully!"}), 200
+    except Exception as e:
+        return jsonify({"error": f"Error saving file: {str(e)}"}), 500
+
+
+@app.route('/api/delete_codebase/<int:codebaseId>/<string:session_token>', methods=['DELETE'])
+def delete_codebase(codebaseId, session_token):
+    #  Fetch codebase from DB
+    codebase = Codebase.query.get(codebaseId)
+    
+    if not codebase:
+        print(f" Codebase {codebaseId} not found in database.")
+        return jsonify({"message": "Codebase not found"}), 404
+
+    #  Ensure authentication
+    if not Auth.compareTokens(codebase.userId, session_token):
+        print(f" Unauthorized delete attempt for codebase {codebaseId}")
+        return jsonify({'message': 'User not authenticated'}), 403
+
+    try:
+        #  Delete codebase entry from DB
         db.session.delete(codebase)
         db.session.commit()
+
+        #  Also remove the associated script file if it exists
+        user_scripts_dir = f"./userScripts/{codebase.userId}"
+        file_path = os.path.join(user_scripts_dir, f"{codebaseId}_temp_script.py")
+
+        if os.path.exists(file_path):
+            os.remove(file_path)
+            print(f" Deleted script file: {file_path}")
+
+        print(f" Codebase {codebaseId} deleted successfully.")
         return jsonify({"message": "Codebase deleted successfully"}), 200
+
     except Exception as e:
         db.session.rollback()
+        print(f" Error deleting codebase {codebaseId}: {str(e)}")
         return jsonify({"message": "Error deleting codebase", "error": str(e)}), 500
+
 
 
 # Route to fetch a single codebase and its related details by codebaseId
@@ -349,12 +440,15 @@ def login():
         User.email == identifier)).first()
 
     if user and bcrypt.check_password_hash(user.password, password):
+        session_token = Auth.createToken(user.userId)
         return jsonify({
             "message": "Login successful!",
-            "userId": user.userId
+            "userId": user.userId,
+            "session_token": session_token
         }), 200
     else:
-        return jsonify({"error": "Not Existing Account"}), 401
+        return jsonify({"error": "Invalid credentials"}), 401
+
 
 
 @app.route('/register', methods=['POST'])
@@ -390,21 +484,62 @@ def run_code():
     directory = f"./userScripts/{user_id}"
     os.makedirs(directory, exist_ok=True)
 
-    file_name = os.path.join(directory, f"{codebase_id}_temp_script.py")
+    file_name = os.path.join(directory, f"{codebase_id}_script.py")
+    temp_script = os.path.join(directory, f"{codebase_id}_temp_script.py")
+
+    visualization_code = '''
+import matplotlib.pyplot as plt
+import numpy as np
+import os
+
+def visualize_results(codebase_id):
+    """
+    Visualize dummy training results.
+    """
+    # Generate dummy data
+    epochs = range(1, 11)  # 10 epochs
+    accuracy = [0.1 * i + np.random.random() * 0.1 for i in range(10)
+                ]  # Increasing trend with noise
+    # Decreasing trend with noise
+    loss = [1.0 / (i + 1) + np.random.random() * 0.1 for i in range(10)]
+
+    plt.figure(figsize=(10, 6))
+    plt.plot(epochs, accuracy, label='accuracy', marker='o')
+    plt.plot(epochs, loss, label='loss', marker='o')
+    plt.xlabel('Epoch')
+    plt.ylabel('Value')
+    plt.title('Training Metrics')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig(os.path.join(os.path.dirname(
+        __file__), f"{codebase_id}_graph.png"))
+    plt.close()  # Close the figure to free memory
+
+    print("Hello, I am a simple print statement, just demonstrating that we can output code.")
+'''
+
+    # Combine user code with visualization code and append the function call
+    full_code = code + "\n\n" + visualization_code + \
+        "\n\nvisualize_results(" + codebase_id + ")"
 
     with open(file_name, "w") as temp_file:
         temp_file.write(code)
 
-    result = subprocess.run([sys.executable, file_name],
-                            capture_output=True, text=True)
+    with open(temp_script, "w") as temp_file:
+        temp_file.write(full_code)
 
-    # os.remove(file_name)
+    python_executable = get_python_executable()
+
+    result = subprocess.run([python_executable, temp_script], capture_output=True, text=True)
+
+
+    os.remove(temp_script)
 
     if result.returncode == 0:
         return jsonify({"output": result.stdout}), 200
     else:
         return jsonify({"error": result.stderr}, 400)
-    
+
 
 @app.route('/api/get_code', methods=['GET'])
 def get_code():
@@ -414,7 +549,7 @@ def get_code():
     if not user_id or not codebase_id:
         return jsonify({"error": "Missing user_id or codebase_id"}), 400
 
-    file_path = f"./userScripts/{user_id}/{codebase_id}_temp_script.py"
+    file_path = f"./userScripts/{user_id}/{codebase_id}_script.py"
 
     if os.path.exists(file_path):
         try:
@@ -424,8 +559,140 @@ def get_code():
         except Exception as e:
             return jsonify({"error": f"Error reading file: {str(e)}"}), 500
     else:
-        # File doesn't exist, return empty code indicating new codebase
-        return jsonify({"code": ""}), 200
+        print(f"️ No existing content found for codebase {codebase_id}, returning default template.")
+        return jsonify({"code": "# New Codebase\n\n# Start coding here..."}), 200
+    
+@app.route('/api/get_plot', methods=["GET"])
+def get_plot_by_user_id():
+    user_id = request.args.get('user_id')
+    codebase_id = request.args.get('codebase_id')
+
+    file_path = f"./userScripts/{user_id}/{codebase_id}_graph.png"
+
+    with open(file_path, "rb") as img_file:
+        image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
+
+        return jsonify({"image": f"data:image/png;base64,{image_base64}"})
+
+
+def get_python_executable():
+    """
+    Determine the appropriate Python executable to use.
+    Returns the venv Python executable if available, otherwise sys.executable.
+    """
+    # Check if running in a virtual environment
+    venv_path = os.getenv('venv')
+    if venv_path:
+        # Use the Python executable from the venv
+        if os.name == 'nt':  # Windows
+            return os.path.join(venv_path, 'Scripts', 'python.exe')
+        else:  # Unix/Linux/Mac
+            return os.path.join(venv_path, 'bin', 'python')
+    # Fallback to the system Python (used in Docker)
+    return sys.executable
+
+
+
+# Load configuration from emailconfig.json
+with open('emailconfig.json', 'r') as config_file:
+    config = json.load(config_file)
+
+REFRESH_TOKEN = config["REFRESH_TOKEN"]
+CLIENT_ID = config["CLIENT_ID"]
+CLIENT_SECRET = config["CLIENT_SECRET"]
+USER_EMAIL = config["USER"]
+
+
+def send_email(to_email, subject, body):
+    """Send an email using Gmail API with OAuth2."""
+    try:
+        creds = Credentials.from_authorized_user_info({
+            "refresh_token": REFRESH_TOKEN,
+            "client_id": CLIENT_ID,
+            "client_secret": CLIENT_SECRET
+        })
+ 
+        if not creds.valid:
+            creds.refresh(Request())
+ 
+        service = build('gmail', 'v1', credentials=creds)
+ 
+        message = MIMEText(body)
+        message["to"] = to_email
+        message["from"] = USER_EMAIL
+        message["subject"] = subject
+ 
+        encoded_message = urlsafe_b64encode(message.as_bytes()).decode()
+ 
+        send_message = {"raw": encoded_message}
+        service.users().messages().send(userId="me", body=send_message).execute()
+ 
+        return True
+ 
+    except Exception as e:
+        print("Error sending email:", str(e))
+        return False
+    
+@app.route('/request-password-reset', methods=['POST'])
+def request_password_reset():
+    data = request.get_json()
+    email = data.get('email')
+ 
+    user = User.query.filter_by(email=email).first()
+    if not user:
+        return jsonify({"error": "User with this email does not exist."}), 404
+ 
+    
+    session_token = createToken(user.userId)
+ 
+    user.session_token = session_token
+    db.session.commit()
+ 
+    reset_link = f"http://localhost:3000/reset-password?session_token={session_token}"
+ 
+ 
+    email_body = f"""
+    Hello,
+ 
+    You requested to reset your password. Click the link below to reset it:
+    {reset_link}
+ 
+    If you didn't request this, please ignore this email.
+ 
+    Regards,
+    Your Team
+    """
+ 
+ 
+    email_sent = send_email(email, "Password Reset Request", email_body)
+ 
+    if email_sent:
+        return jsonify({"message": "Password reset email sent successfully!"}), 200
+    else:
+        return jsonify({"error": "Failed to send email"}), 500
+    
+@app.route('/reset-password', methods=['POST'])
+def reset_password():
+    data = request.get_json()
+    session_token = data.get('session_token')
+    new_password = data.get('password')
+ 
+    user = User.query.filter_by(session_token=session_token).first()
+    if not user:
+        return jsonify({"error": "Invalid or expired session token"}), 400
+    
+ 
+    hashed_password = bcrypt.generate_password_hash(new_password).decode('utf-8')
+ 
+    user.password = hashed_password
+    user.session_token = None  
+    db.session.commit()
+ 
+    return jsonify({"message": "Password successfully updated!"}), 200
+
 
 if __name__ == '__main__':
     app.run(debug=True)
+
+
+
