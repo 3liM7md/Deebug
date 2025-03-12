@@ -15,6 +15,7 @@ def load_data(filepath):  # DO NOT CHANGE FUNCTION NAME
 function DataPreparation({ setContent, content }) {
     const [editor, setEditor] = useState(null);
     const [monaco, setMonaco] = useState(null);
+    const [filepaths, setFilepaths] = useState([]);
     const lastValidContent = useRef(content || dataPreparationTemplate); // Store last valid content
 
     const onMount = (editorInstance, monacoInstance) => {
@@ -102,6 +103,25 @@ function DataPreparation({ setContent, content }) {
         });
     };
 
+    const fetchFilepaths = async () => {
+
+
+        try {
+
+            const response = await axios.get("/api/get_filepaths");
+
+            console.log(response)
+
+            setFilepaths(response.data)
+        } catch(error) {
+
+        }
+    }
+
+    useEffect(() => {
+        fetchFilepaths()
+    }, [])
+
     return (
         <>
             <h1 className="text-center font-bold text-4xl pb-10">Data Preparation</h1>
@@ -110,8 +130,11 @@ function DataPreparation({ setContent, content }) {
 
                 <select className="bg-purple-500 text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-purple-700">
                     <option value="" disabled selected>-- Select a Filepath --</option>
-                    <option value="a.csv">a.csv</option>
-                    <option value="b.csv">b.csv</option>
+                    {filepaths.map((filepath, index) => {
+                        return (
+                            <option value={filepath}>{filepath}</option>
+                        )
+                    })}
                 </select>
             </div>
 
