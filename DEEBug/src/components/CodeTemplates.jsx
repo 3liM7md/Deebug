@@ -327,16 +327,16 @@ def visualize_results(history):
 const editableRanges = {
     supervised: {
         "data-preparation": [
-            { startLineNumber: 12, startColumn: 7, endLineNumber: 12, endColumn: 100 }, // X = df[...]
-            { startLineNumber: 15, startColumn: 7, endLineNumber: 15, endColumn: 100 }, // Y = df[...]
-            { startLineNumber: 17, startColumn: 1, endLineNumber: 19, endColumn: 100 }, // Preprocessing lines
-            { startLineNumber: 21, startColumn: 49, endLineNumber: 21, endColumn: 53 }, // test_size in first split
-            { startLineNumber: 21, startColumn: 68, endLineNumber: 21, endColumn: 71 }, // random_state in first split
-            { startLineNumber: 22, startColumn: 47, endLineNumber: 22, endColumn: 51 }, // test_size in second split
-            { startLineNumber: 22, startColumn: 66, endLineNumber: 22, endColumn: 69 }, // random_state in second split
+            { startLineNumber: 13, startColumn: 7, endLineNumber: 13, endColumn: 100 }, // X = df[...] (features selection editable)
+            { startLineNumber: 16, startColumn: 6, endLineNumber: 16, endColumn: 100 }, // Y = df[...] (label selection editable)
+            { startLineNumber: 18, startColumn: 1, endLineNumber: 21, endColumn: 100 }, // Preprocessing lines (expanded to include multiple lines)
+            { startLineNumber: 22, startColumn: 49, endLineNumber: 22, endColumn: 53 }, // test_size in first split
+            { startLineNumber: 22, startColumn: 68, endLineNumber: 22, endColumn: 71 }, // random_state in first split
+            { startLineNumber: 23, startColumn: 47, endLineNumber: 23, endColumn: 51 }, // test_size in second split
+            { startLineNumber: 23, startColumn: 66, endLineNumber: 23, endColumn: 69 }, // random_state in second split
         ],
         "model-definition": [
-            { startLineNumber: 11, startColumn: 17, endLineNumber: 13, endColumn: 100 }, // Layers inside Sequential
+            { startLineNumber: 11, startColumn: 17, endLineNumber: 13, endColumn: 100 }, // Layers inside Sequential (excluding last layer)
         ],
         "training-configuration": [
             { startLineNumber: 7, startColumn: 14, endLineNumber: 7, endColumn: 100 }, // model.compile parameters
@@ -354,6 +354,7 @@ const editableRanges = {
             { startLineNumber: 6, startColumn: 1, endLineNumber: 15, endColumn: 100 }, // Entire visualization block
         ],
     },
+    
     unsupervised: {
         "data-preparation": [
             { startLineNumber: 12, startColumn: 7, endLineNumber: 12, endColumn: 100 }, // X = df[...]

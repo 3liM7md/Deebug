@@ -187,83 +187,29 @@ const CodeEditorPage = () => {
     }
   };
 
-
   return (
-    // <div>
-    //   <Header />
-    //   <NavBar currentStep={currentIndex} />
-    //   <div className="container mx-auto p-6">
-    //     {currentIndex === 0 && <DataPreparation setContent={setContent} content={content} className='pt-10' />}
-    //     {currentIndex === 1 && <ModelDefinition setContent={setContent} content={content} className='pt-10' />}
-    //     {currentIndex === 2 && <TrainingConfig setContent={setContent} content={content} className='pt-10' />}
-    //     {currentIndex === 3 && <Evaluation setContent={setContent} content={content} className='pt-10' />}
-    //     {currentIndex === 4 && (
-    //       <>
-    //         <Visualization setContent={setContent} content={content} className='pt-10' />
-    //       </>
-    //     )}
-    //     {currentIndex === 5 &&
-    //       <>
-    //         <Output />
-    //         {codeOutput && (
-    //           <div className="mt-4 p-4 bg-gray-100 rounded-lg">
-    //             <h3 className="font-semibold mb-2">Code Output:</h3>
-    //             <pre className="whitespace-pre-wrap">{codeOutput}</pre>
-    //             <img src={img} alt="" />
-    //           </div>
-    //         )}
-    //       </>
-    //     }
-
-    //     <div className="flex justify-between w-11/12 mx-auto mt-6">
-    //       <button
-    //         className={`px-4 py-2 rounded-lg font-semibold transition-all 
-    //           ${section === "data-preparation"
-    //             ? "bg-gray-400 text-gray-200 cursor-not-allowed"
-    //             : "bg-purple-500 text-white hover:bg-red-600"
-    //           }`}
-    //         onClick={handlePrev}
-    //         disabled={section === "data-preparation"}
-    //       >
-    //         Previous
-    //       </button>
-
-    //       <button
-    //         className={`px-4 py-2 rounded-lg font-semibold transition-all
-    //           ${isCodeRunning
-    //             ? "bg-gray-400 text-gray-200 cursor-not-allowed"
-    //             : "bg-purple-500 text-white hover:bg-green-600"
-    //           }`}
-    //         onClick={handleNext}
-    //         disabled={isCodeRunning}
-    //       >
-    //         {section === "output" ? "Run Code" : "Next"}
-    //       </button>
-    //     </div>
-    //   </div>
-    //   <Footer />
-    // </div>
     <div>
       <Header />
       <NavBar currentStep={currentIndex} />
       <div className="container mx-auto p-6">
         <StageComponent section={section} mode={mode} content={content} setContent={setContent} />
-        {currentIndex === sections.length - 1 && codeOutput && (
+        {currentIndex === sections.length - 1 && <Output /> && (
           <div className="mt-4 p-4 bg-gray-100 rounded-lg">
             <h3 className="font-semibold mb-2">Code Output:</h3>
             <pre className="whitespace-pre-wrap">{codeOutput}</pre>
+            <img src={img} alt="" />
           </div>
         )}
         <div className="flex justify-between w-11/12 mx-auto mt-6">
           <button
-            className={`px-4 py-2 rounded-lg font-semibold ${currentIndex === 0 ? "bg-gray-400 text-gray-200 cursor-not-allowed" : "bg-purple-500 text-white hover:bg-red-600"}`}
+            className={`px-4 py-2 rounded-lg font-semibold transition-all ${currentIndex === 0 ? "bg-gray-400 text-gray-200 cursor-not-allowed" : "bg-purple-500 text-white hover:bg-red-600"}`}
             onClick={handlePrev}
             disabled={currentIndex === 0}
           >
             Previous
           </button>
           <button
-            className={`px-4 py-2 rounded-lg font-semibold ${isCodeRunning ? "bg-gray-400 text-gray-200 cursor-not-allowed" : "bg-purple-500 text-white hover:bg-green-600"}`}
+            className={`px-4 py-2 rounded-lg font-semibold transition-all ${isCodeRunning ? "bg-gray-400 text-gray-200 cursor-not-allowed" : "bg-purple-500 text-white hover:bg-green-600"}`}
             onClick={handleNext}
             disabled={isCodeRunning}
           >
@@ -271,7 +217,7 @@ const CodeEditorPage = () => {
           </button>
         </div>
       </div>
-      <Footer/>
+      <Footer />
     </div>
   );
 };
