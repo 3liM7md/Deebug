@@ -166,9 +166,22 @@ const CodeEditorPage = () => {
     try {
       setIsCodeRunning(true);
       setCodeOutput("Running code and generating graph... Please wait.");
-      
+
+      // Combine all sections into a single string
+      const fullCode = Object.keys(content)
+        .map(section => `# Section: ${section}\n${content[section]}`)
+        .join("\n\n");
+
+      // Save the combined code to the backend
+      await axios.post("/api/save_code", {
+        user_id,
+        codebase_id: codebaseId,
+        code: fullCode,
+      });
+
+      // Run the code
       const response = await axios.post("/api/run_code", {
-        code: JSON.stringify(content),
+        code: fullCode,
         user_id,
         codebase_id: codebaseId,
       });

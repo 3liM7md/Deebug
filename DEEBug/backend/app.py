@@ -306,14 +306,18 @@ def save_code():
     if not user_id or not codebase_id or not code:
         return jsonify({"error": "Missing required fields"}), 400
 
-    file_path = f"./userScripts/{user_id}/{codebase_id}_script.py"
+    # Define file path
+    user_scripts_dir = f"./userScripts/{user_id}"
+    os.makedirs(user_scripts_dir, exist_ok=True)
+    file_path = os.path.join(user_scripts_dir, f"{codebase_id}_script.py")
 
     try:
         with open(file_path, "w") as file:
-            json.dump(code, file)  # Save JSON properly
+            file.write(code)
         return jsonify({"message": "Code saved successfully!"}), 200
     except Exception as e:
         return jsonify({"error": f"Error saving file: {str(e)}"}), 500
+
 
 
 
@@ -553,21 +557,13 @@ def get_code():
         try:
             with open(file_path, "r") as file:
                 code_content = file.read()
-
-                # Ensure JSON format
-                if code_content.strip().startswith("{"):
-                    return jsonify({"code": json.loads(code_content)}), 200
-                else:
-                    print(f"Invalid JSON stored for {codebase_id}, resetting to default.")
-                    return jsonify({"code": json.dumps(sectionTemplates)}), 200
-
-        except json.JSONDecodeError:
-            return jsonify({"error": "Saved code is not valid JSON"}), 500
+            return jsonify({"code": code_content}), 200
         except Exception as e:
             return jsonify({"error": f"Error reading file: {str(e)}"}), 500
     else:
-        print(f"No existing content found for codebase {codebase_id}, returning default template.")
-        return jsonify({"code": json.dumps(sectionTemplates)}), 200
+        print(f"️ No existing content found for codebase {codebase_id}, returning default template.")
+        return jsonify({"code": "# New Codebase\n\n# Start coding here..."}), 200
+
 
  
 
