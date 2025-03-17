@@ -11,9 +11,9 @@ const sectionTemplates = {
   "data-preparation": `# Section: data-preparation
 import pandas as pd
 
-def load_data(filepath):
+def load_data():
     """Load data from CSV file."""
-    df = pd.read_csv(filepath)  # Users can modify only 'filepath'
+    df = pd.read_csv()  # Users can modify only 'filepath'
     return df`,
 
   "model-definition": `# Section: model-definition
@@ -61,6 +61,7 @@ const CodeEditorPage = () => {
   const [codeOutput, setCodeOutput] = useState("");
   const [img, setImg] = useState("");
   const [dropdownValues, setDropdownValues] = useState({});
+  const [filepaths, setFilepaths] = useState([]);
   const user_id = sessionStorage.getItem("userId");
 
   useEffect(() => {
@@ -94,8 +95,24 @@ const CodeEditorPage = () => {
         console.error("Error fetching code from backend:", error);
       }
     };
+
+    const fetchFilepaths = async () => {
+  
+  
+      try {
+
+          const response = await axios.get("/api/get_filepaths");
+
+          console.log(response)
+
+          setFilepaths(response.data)
+      } catch(error) {
+
+      }
+  }
     
-    fetchCode();
+  fetchFilepaths()
+  fetchCode();
   }, [codebaseId]);
   
   const saveCode = async (section, newValue) => {
@@ -188,12 +205,37 @@ const CodeEditorPage = () => {
     }
   };
 
+  const handleFilepathChange = (e) => {
+    
+    setContent(prev => {
+      
+      return { ...prev, "data-preparation" : `# Section: data-preparation
+import pandas as pd
+
+def load_data():
+    """Load data from CSV file."""
+    df = pd.read_csv(${e.target.value})  # Users can modify only 'filepath'
+    return df`}
+    })
+    
+  }
+
+  
+
   return (
     <div>
       <Header />
       <NavBar currentStep={0} />
       <div className="container mx-auto p-6">
         <h1 className="text-center font-bold text-4xl pb-10">Code Editor</h1>
+        <select  onChange={handleFilepathChange} className="bg-purple-500 text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-purple-700">
+          <option value="-- Select a Filepath --" disabled selected>-- Select a Filepath --</option>
+            {filepaths.map((filepath, index) => {
+              return (
+                <option key={index} value={filepath}>{filepath}</option>
+                )
+            })}
+        </select>
         {Object.keys(sectionTemplates).map((section) => (
           <div key={section} className="mb-6">
             <h2 className="font-bold text-2xl pb-4 capitalize">{section.replace("-", " ")}</h2>
