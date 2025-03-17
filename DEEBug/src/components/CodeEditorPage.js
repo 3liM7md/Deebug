@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
+import axios from 'axios';
 import NavBar from "./NavBar";
-import axios from "axios";
 import Swal from "sweetalert2";
 import { Editor } from "@monaco-editor/react";
-
+import { supervisedTemplates, unsupervisedTemplates, editableRanges } from "./CodeTemplates";
 
 const sections = [
   "data-preparation",
@@ -19,100 +19,218 @@ const sections = [
 
 const CodeEditorPage = () => {
   const { codebaseId, section } = useParams();
+  const { state } = useLocation();
   const navigate = useNavigate();
-  const [content, setContent] = useState(sectionTemplates);
+  const [content, setContent] = useState("");
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
-  const [img, setImg] = useState("");
+  const [img, setImg] = useState("")
   const [dropdownValues, setDropdownValues] = useState({});
   const user_id = sessionStorage.getItem("userId");
   const [mode, setMode] = useState(state?.mode || "supervised");
+  const currentTemplates = mode === "supervised" ? supervisedTemplates : unsupervisedTemplates;
+
+  const lastValidContents = useRef({});
+  const editorRefs = useRef({});
+  const monacoRefs = useRef({});
 
   useEffect(() => {
-    const storedCode = localStorage.getItem(`fullCode_${codebaseId}`);
-    if (storedCode) {
-      // If code exists in localStorage, load the section content
-      const sectionCode = extractSectionCode(storedCode, section);
-      setContent(sectionCode || "");
-    } else {
-      // If no code in localStorage, fetch from backend
-      const fetchCodeFromBackend = async () => {
-        try {
-
-          if (!user_id) {
-            console.error("No user ID found in sessionStorage");
-            return;
-          }
-
-          const response = await axios.get('/api/get_code', {
-            params: { user_id, codebase_id: codebaseId }
-          });
-
-          const backendCode = response.data.code;
-          if (backendCode) {
-            // If backend returns code, save it to localStorage and set content
-            localStorage.setItem(`fullCode_${codebaseId}`, backendCode);
-            const sectionCode = extractSectionCode(backendCode, section);
-            setContent(sectionCode || "");
-          }
-          // If backendCode is empty, it's a new codebase, so do nothing
-        } catch (error) {
-            console.error(" Error fetching code from backend:", error);
+    const fetchCode = async () => {
+      try {
+        if (!user_id) {
+          console.error("No user ID found in sessionStorage");
+          return;
         }
+
+        const response = await axios.get("/api/get_code", {
+          params: { user_id, codebase_id: codebaseId },
+        });
+
+        console.log("Fetched response:", response.data);
+
+        if (response.data.code) {
+          try {
+            const parsedCode = typeof response.data.code === "string"
+              ? JSON.parse(response.data.code)
+              : response.data.code;
+
+            setContent(parsedCode);
+          } catch (error) {
+            console.error("Error parsing saved code:", error);
+            console.log("Raw response:", response.data.code);
+            setContent(currentTemplates);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching code from backend:", error);
+      }
     };
-    
 
-      fetchCodeFromBackend();
+    fetchCode();
+  }, [codebaseId]);
+
+  useEffect(() => {
+    // Update refs when content changes
+    Object.keys(content).forEach((section) => {
+      lastValidContents.current[section] = content[section];
+    });
+  }, [content]);
+
+  const saveCode = async (section, newValue) => {
+    let isValid = true;
+
+    switch (section) {
+      case "data-preparation":
+        if (mode === "supervised") {
+          isValid = newValue.includes("X = df[") &&
+            newValue.includes("Y = df['Label']") &&
+            newValue.includes("train_test_split");
+        } else { // Unsupervised
+          isValid = newValue.includes("X = df[") &&
+            newValue.includes("Y = None") &&
+            newValue.includes("train_test_split");
+        }
+        break;
+
+      case "model-definition":
+        isValid = newValue.includes("Sequential([") &&
+          newValue.includes("Dense(");
+        if (mode === "unsupervised") {
+          isValid = isValid && newValue.match(/Dense\(.*input_dim=2.*\)/) &&
+            newValue.match(/Dense\(2.*activation=['\"]sigmoid['\"]\)/);
+        }
+        break;
+
+      case "training-configuration":
+        if (mode === "supervised") {
+          isValid = newValue.includes("model.compile") &&
+            newValue.includes("binary_crossentropy") &&
+            newValue.includes("model.fit");
+        } else { // Unsupervised
+          isValid = newValue.includes("model.compile") &&
+            newValue.includes("'mse'") &&
+            newValue.includes("model.fit");
+        }
+        break;
+
+      case "evaluation":
+        if (mode === "supervised") {
+          isValid = newValue.includes("loss") &&
+            newValue.includes("accuracy") &&
+            newValue.includes("confusion_matrix");
+        } else { // Unsupervised
+          isValid = newValue.includes("mean_squared_error") &&
+            newValue.includes("mean_absolute_error") &&
+            newValue.includes("explained_variance_ratio");
+        }
+        break;
+
+      case "visualization":
+        if (mode === "supervised") {
+          isValid = newValue.includes("plt.plot") &&
+            newValue.includes("accuracy") &&
+            newValue.includes("loss");
+        } else { // Unsupervised
+          isValid = newValue.includes("plt.subplot") &&
+            newValue.includes("MSE") &&
+            newValue.includes("Loss");
+        }
+        break;
+
+      default:
+        isValid = false;
     }
-  }, [codebaseId, section]);
 
-
-  const extractSectionCode = (fullCode, targetSection) => {
-    const sectionRegex = new RegExp(`# Section: ${targetSection}\n([\\s\\S]*?)(?=\n# Section:|$)`);
-    const match = fullCode.match(sectionRegex);
-    return match ? match[1].trim() : "";
-  };
-
-  const updateFullCode = (fullCode, sectionName, newContent) => {
-    const sectionRegex = new RegExp(`# Section: ${sectionName}\n([\\s\\S]*?)(?=\n# Section:|$)`);
-
-    if (fullCode.match(sectionRegex)) {
-      // Update existing section
-      return fullCode.replace(sectionRegex, `# Section: ${sectionName}\n${newContent.trim()}`);
-    } else {
-      // Append new section only if it doesn't exist
-      return `${fullCode.trim()}\n# Section: ${sectionName}\n${newContent.trim()}`.trim();
+    if (!isValid) {
+      Swal.fire("Error", "You cannot remove essential parts of this section!", "error");
+      return;
     }
-  };
 
-  const run_code = async () => {
+    const updatedContent = { ...content, [section]: newValue };
+    setContent(updatedContent);
     try {
-      const user_id = sessionStorage.getItem("userId");
-      const fullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
+      await axios.post("/api/save_code", {
+        user_id,
+        codebase_id: codebaseId,
+        code: JSON.stringify(updatedContent),
+      });
+      console.log("Code saved successfully");
+    } catch (error) {
+      console.error("Error saving code:", error);
+    }
+  };
 
+  const handleDropdownChange = async (section, value) => {
+    setDropdownValues((prev) => ({ ...prev, [section]: value }));
+    try {
+      await axios.post("/api/save_code", {
+        user_id,
+        codebase_id: codebaseId,
+        code: JSON.stringify({ ...content, [section]: `# Selected Option: ${value}\n` + content[section] })
+      });
+      console.log("Dropdown selection saved");
+    } catch (error) {
+      console.error("Error saving dropdown selection:", error);
+    }
+  };
+
+  const handleEditorMount = (editor, monaco, section) => {
+    editorRefs.current[section] = editor;
+    monacoRefs.current[section] = monaco;
+
+    // Initialize last valid content
+    lastValidContents.current[section] = content[section] || currentTemplates[section];
+
+    // Set up change listener
+    editor.onDidChangeModelContent((event) => {
+      if (!editableRanges[mode][section]) return;
+
+      const changes = event.changes;
+      const currentValue = editor.getValue();
+      const sectionRanges = editableRanges[mode][section].map(range =>
+        new monaco.Range(range.startLine, range.startCol, range.endLine, range.endCol)
+      );
+
+      // Check if any change is outside editable ranges
+      const invalidChange = changes.some(change => {
+        const changeRange = new monaco.Range(
+          change.range.startLineNumber,
+          change.range.startColumn + 1,
+          change.range.endLineNumber,
+          change.range.endColumn
+        );
+
+        return !sectionRanges.some(editableRange =>
+          monaco.Range.areIntersecting(changeRange, editableRange)
+        );
+      });
+
+      if (invalidChange) {
+        // Revert to last valid content
+        editor.setValue(lastValidContents.current[section]);
+      } else {
+        // Update last valid content if all changes are valid
+        lastValidContents.current[section] = currentValue;
+        saveCode(section, currentValue);
+      }
+    });
+  };
+
+  const runCode = async () => {
+    try {
       setIsCodeRunning(true);
       setCodeOutput("Running code and generating graph... Please wait.");
 
-      const response = await axios.post(
-        '/api/run_code',
-        {
-          code: fullCode,
-          user_id,
-          codebase_id: codebaseId
-        },
-        {
-          timeout: 30000
-        }
-      );
+      const response = await axios.post("/api/run_code", {
+        code: JSON.stringify(content),
+        user_id,
+        codebase_id: codebaseId,
+      });
 
-      const output = response.data.output || "No output received from server";
+      setCodeOutput(response.data.output || "No output received from server");
 
-      setCodeOutput(output);
-      const plotResponse = await axios.get('/api/get_plot', {
-        params: {
-          user_id,
-          codebase_id: codebaseId
-        }
+      const plotResponse = await axios.get("/api/get_plot", {
+        params: { user_id, codebase_id: codebaseId },
       });
 
       setImg(plotResponse.data.image);
@@ -124,107 +242,34 @@ const CodeEditorPage = () => {
     }
   };
 
-  const handlePrev = () => {
-    if (currentIndex > 0) {
-      const currentFullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
-      const updatedCode = updateFullCode(currentFullCode, section, content);
-      localStorage.setItem(`fullCode_${codebaseId}`, updatedCode);
-
-      const prevSection = sections[currentIndex - 1];
-      const prevSectionCode = extractSectionCode(updatedCode, prevSection);
-      setContent(prevSectionCode);
-
-      navigate(`/codebase/edit/${codebaseId}/${prevSection}`);
-      setCurrentIndex((prevIndex) => prevIndex - 1);
-    }
-  };
-
-  const handleNext = async () => {
-    const currentFullCode = localStorage.getItem(`fullCode_${codebaseId}`) || "";
-    const updatedCode = updateFullCode(currentFullCode, section, content);
-    
-    localStorage.setItem(`fullCode_${codebaseId}`, updatedCode);
-
-    try {
-        console.log(" Sending updated code to backend...");
-        const user_id = sessionStorage.getItem("userId");
-
-        const response = await axios.post('/api/save_code', {
-            user_id,
-            codebase_id: codebaseId,
-            code: updatedCode
-        });
-
-        console.log(" Code saved successfully:", response.data.message);
-    } catch (error) {
-        console.error(" Error saving code:", error);
-        Swal.fire("Error!", "Failed to save code. Please try again.", "error");
-        return; // Stop navigation if save fails
-    }
-
-    if (currentIndex < sections.length - 1) {
-        const nextSection = sections[currentIndex + 1];
-        const nextSectionCode = extractSectionCode(updatedCode, nextSection);
-        setContent(nextSectionCode);
-        navigate(`/codebase/edit/${codebaseId}/${nextSection}`);
-        setCurrentIndex((prevIndex) => prevIndex + 1);
-    } else {
-        await run_code();
-    }
-};
-
-
   return (
     <div>
       <Header />
       <NavBar currentStep={0} />
       <div className="container mx-auto p-6">
-        {currentIndex === 0 && <DataPreparation setContent={setContent} content={content} className='pt-10' />}
-        {currentIndex === 1 && <ModelDefinition setContent={setContent} content={content} className='pt-10' />}
-        {currentIndex === 2 && <TrainingConfig setContent={setContent} content={content} className='pt-10' />}
-        {currentIndex === 3 && <Evaluation setContent={setContent} content={content} className='pt-10' />}
-        {currentIndex === 4 && (
-          <>
-            <Visualization setContent={setContent} content={content} className='pt-10' />
-          </>
-        )}
-        {currentIndex === 5 &&
-          <>
-            <Output />
-            {codeOutput && (
-              <div className="mt-4 p-4 bg-gray-100 rounded-lg">
-                <h3 className="font-semibold mb-2">Code Output:</h3>
-                <pre className="whitespace-pre-wrap">{codeOutput}</pre>
-                <img src={img} alt="" />
-              </div>
-            )}
-          </>
-        }
-
-        <div className="flex justify-between w-11/12 mx-auto mt-6">
+        <h1 className="text-center font-bold text-4xl pb-10">Code Editor</h1>
+        {Object.keys(currentTemplates).map((section) => (
+          <div key={section} className="mb-6">
+            <h2 className="font-bold text-2xl pb-4 capitalize">
+              {section.replace("-", " ")}
+            </h2>
+            <Editor
+              height="300px"
+              defaultLanguage="python"
+              theme="vs-dark"
+              value={content[section] || currentTemplates[section]}
+              onMount={(editor, monaco) => handleEditorMount(editor, monaco, section)}
+              options={{ fontSize: 14, automaticLayout: true, readOnly: false }}
+            />
+          </div>
+        ))}
+        <div className="text-center mt-6">
           <button
-            className={`px-4 py-2 rounded-lg font-semibold transition-all 
-              ${section === "data-preparation"
-                ? "bg-gray-400 text-gray-200 cursor-not-allowed"
-                : "bg-purple-500 text-white hover:bg-red-600"
-              }`}
-            onClick={handlePrev}
-            disabled={section === "data-preparation"}
-          >
-            Previous
-          </button>
-
-          <button
-            className={`px-4 py-2 rounded-lg font-semibold transition-all
-              ${isCodeRunning
-                ? "bg-gray-400 text-gray-200 cursor-not-allowed"
-                : "bg-purple-500 text-white hover:bg-green-600"
-              }`}
-            onClick={handleNext}
+            onClick={runCode}
             disabled={isCodeRunning}
             className="bg-blue-500 text-white px-6 py-2 rounded hover:bg-blue-600 transition"
           >
-            {section === "output" ? "Run Code" : "Next"}
+            {isCodeRunning ? "Running..." : "Run Code"}
           </button>
         </div>
         {codeOutput && <pre className="mt-4 p-4 bg-gray-100">{codeOutput}</pre>}
