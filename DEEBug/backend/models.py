@@ -37,6 +37,7 @@ class Codebase(db.Model):
     pythonId = db.Column(db.Integer, db.ForeignKey('python.pythonId'), nullable=True)
     codebase_name = db.Column(db.String(255), nullable=True)
     codebase_desc = db.Column(db.String(255), nullable=True)
+    modelType = db.Column(db.String(45), nullable=False)
 
     gemini = db.relationship('gemini', backref='codebases', lazy='joined', uselist=False)
     tensorflow = db.relationship('TensorFlow', backref='codebases', lazy='joined', uselist=False)

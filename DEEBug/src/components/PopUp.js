@@ -10,8 +10,9 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
     const [description, setDescription] = useState("");
     const userId = sessionStorage.getItem("userId");
     const sessionToken = sessionStorage.getItem("session_token");
+    const [modelType, setModelType] = useState("");
     const navigate = useNavigate();
-
+    
     const AddCodebase = async () => {
         if (!title.trim() || !description.trim()) {
             Swal.fire("Error!", "Both fields are required!", "error");
@@ -23,6 +24,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
             session_token: sessionToken,
             title: title,
             description: description,
+            modelType: modelType,
         };
 
         try {
@@ -56,6 +58,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
 
             Swal.fire("Error!", errorMessage, "error");
         }
+        
     };
 
     return (
@@ -91,6 +94,42 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
                         border: "1px solid #ccc",
                     }}
                 />
+                {/* <select value={modelType} onChange={ (e) => setModelType(e.target.value) } style={{ width: "100%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
+                    <option value="Supervised">Supervised</option>
+                    <option value="Unsupervised">Unsupervised</option>
+                </select> */}
+                <div style={{ display: "flex", marginBottom: "30px" }}>
+                    <div
+                        onClick={() => setModelType("Supervised")}
+                        style={{
+                            padding: "10px 20px",
+                            borderRadius: "5px",
+                            cursor: "pointer",
+                            backgroundColor: modelType === "Supervised" ? "#007bff" : "#ddd",
+                            color: modelType === "Supervised" ? "#fff" : "#000",
+                            fontWeight: "bold",
+                            marginRight: "5px",
+                            transition: "background-color 0.3s",
+                        }}
+                    >
+                        Supervised
+                    </div>
+                    <div
+                        onClick={() => setModelType("Unsupervised")}
+                        style={{
+                            padding: "10px 20px",
+                            borderRadius: "5px",
+                            cursor: "pointer",
+                            backgroundColor: modelType === "Unsupervised" ? "#007bff" : "#ddd",
+                            color: modelType === "Unsupervised" ? "#fff" : "#000",
+                            fontWeight: "bold",
+                            transition: "background-color 0.3s",
+                        }}
+                    >
+                        Unsupervised
+                    </div>
+                </div>
+                
                 <button
                     onClick={AddCodebase}
                     style={{

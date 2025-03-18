@@ -6,12 +6,15 @@ import axios from 'axios';
 const CodebaseDetails = () => {
     const { codebaseId } = useParams();
     const [codebaseDetails, setCodebaseDetails] = useState(null);
-    const [formData, setFormData] = useState({title: "", description: ""})
+    const [formData, setFormData] = useState({title: "", description: "",modelType: ""});
 
     function handleChange(e) {
         setFormData({...formData, [e.target.name]: e.target.value})
         console.log(formData)
     }
+    const setModelType = (type) => {
+        setFormData({ ...formData, modelType: type });
+    };
 
     const changeCodebaseDetails = async (e) => {
         e.preventDefault()
@@ -53,12 +56,19 @@ const CodebaseDetails = () => {
                         <label className='my-2' htmlFor="">Description</label>
                         <textarea name='description' className='border w-96 h-24' type="text" id="" defaultValue={codebaseDetails.codebase_desc} onChange={handleChange}/>
                     </div>
+                    
                 </div>
+                <select value={setModelType} onChange={ (e) => setModelType(e.target.value) } style={{ width: "50%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
+                    <option value="Supervised">Supervised</option>
+                    <option value="Unsupervised">Unsupervised</option>
+                </select>
+                <br />
                 <input onClick={changeCodebaseDetails} className='text-white rounded-lg my-3 p-2 bg-purple-700' type="submit" value="submit changes" />
             </form>
             <p><strong>Gemini Content:</strong> {codebaseDetails.geminiContent || 'N/A'}</p>
             <p><strong>Python Content:</strong> {codebaseDetails.pythonContent || 'N/A'}</p>
             <p><strong>TensorFlow Accuracy:</strong> {codebaseDetails.tensorflowAccuracy || 'N/A'}</p>
+            <p><strong>Model Type:</strong> {codebaseDetails.modelType || 'N/A'}</p>
         </div>
     );
 }; 
