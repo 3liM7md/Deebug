@@ -103,25 +103,37 @@ const CodeEditorPage = () => {
 
     switch (section) {
       case "data-preparation":
-        // Allow only 'filepath' modification while keeping function intact
-        isValid = /^# Section: data-preparation\nimport pandas as pd\n\n\ndef load_data\((.*?)\):\n\s{4}""".*?"""\n\s{4}df = pd.read_csv\((.*?)\)\n\s{4}return df$/s.test(newValue);
-        break;
-      case "model-definition":
-        // Allow only modifications inside Sequential([...]) but keep Sequential structure
-        isValid = newValue.includes("Sequential([") && newValue.includes("Dense");
-        break;
-      case "training-configuration":
-        // Allow only modifications inside model.fit(...) but keep function structure
-        isValid = newValue.includes("model.fit(") && newValue.includes("epochs=") && newValue.includes("batch_size=");
-        break;
-      case "evaluation":
-        // Ensure loss and accuracy remain but allow modification of evaluation logic
-        isValid = newValue.includes("loss") && newValue.includes("accuracy") && newValue.includes("return {'loss': loss, 'accuracy': accuracy}");
-        break;
-      case "visualization":
-        // Allow only visualization tweaks but ensure plt.plot structure is retained
-        isValid = newValue.includes("plt.plot(") && newValue.includes("label=");
-        break;
+  isValid = /^# Section: data-preparation\nimport pandas as pd\n\n\ndef load_data\(filepath\):\n\s{4}""".*?"""\n\s{4}df = pd\.read_csv\(filepath\)\n\s{4}return df$/s.test(newValue);
+  break;
+
+case "model-definition":
+  isValid = newValue.includes("Sequential([") &&
+            newValue.includes("Dense") &&
+            !newValue.includes("def build_model():") &&
+            !newValue.includes("return model");
+  break;
+
+case "training-configuration":
+  isValid = newValue.includes("model.fit(") &&
+            newValue.includes("epochs=") &&
+            newValue.includes("batch_size=") &&
+            !newValue.includes("def train_model(") &&
+            !newValue.includes("return history");
+  break;
+
+case "evaluation":
+  isValid = newValue.includes("loss") &&
+            newValue.includes("accuracy") &&
+            newValue.includes("return {'loss': loss, 'accuracy': accuracy}") &&
+            !newValue.includes("def evaluate_model(");
+  break;
+
+case "visualization":
+  isValid = newValue.includes("plt.plot(") &&
+            newValue.includes("label=") &&
+            !newValue.includes("def visualize_results(");
+  break;
+
       default:
         isValid = false;
     }
@@ -198,13 +210,23 @@ const CodeEditorPage = () => {
           <div key={section} className="mb-6">
             <h2 className="font-bold text-2xl pb-4 capitalize">{section.replace("-", " ")}</h2>
             <Editor
-              height="300px"
-              defaultLanguage="python"
-              theme="vs-dark"
-              value={content[section] || sectionTemplates[section]}
-              onChange={(newValue) => saveCode(section, newValue)}
-              options={{ fontSize: 14, automaticLayout: true, readOnly: false }}
-            />
+  height="300px"
+  defaultLanguage="python"
+  theme="vs-dark"
+  value={content[section] || sectionTemplates[section]}
+  onChange={(newValue) => saveCode(section, newValue)}
+  options={{
+    fontSize: 14,
+    automaticLayout: true,
+    readOnly: false,
+    wordWrap: "on",
+    minimap: { enabled: false },
+    scrollbar: { vertical: "auto" },
+    renderWhitespace: "all",
+    readOnly: false, 
+  }}
+/>
+
           </div>
         ))}
         <div className="text-center mt-6">
