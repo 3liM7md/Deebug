@@ -77,21 +77,28 @@ const CodeEditorPage = () => {
     
         console.log("Fetched response:", response.data);
     
-        if (response.data.code) {
-          try {
-            const parsedCode = typeof response.data.code === "string"
-              ? JSON.parse(response.data.code)  
-              : response.data.code;
-    
-            setContent(parsedCode);
-          } catch (error) {
-            console.error("Error parsing saved code:", error);
-            console.log("Raw response:", response.data.code);
-            setContent(sectionTemplates);  
-          }
+        let parsedCode = { ...sectionTemplates }; // Start with the default templates
+
+      if (response.data.code) {
+        try {
+          const codeString = response.data.code;
+          const sections = codeString.split(/# Section: /).filter(section => section.trim() !== "");
+
+          sections.forEach(section => {
+            const sectionName = section.split("\n")[0].trim();
+            const sectionContent = section.split("\n").slice(1).join("\n").trim();
+            parsedCode[sectionName] = sectionContent;
+          });
+        } catch (error) {
+          console.error("Error parsing saved code:", error);
+          console.log("Raw response:", response.data.code);
         }
-      } catch (error) {
+      }
+
+      setContent(parsedCode); // Set content with all sections
+    } catch (error) {
         console.error("Error fetching code from backend:", error);
+        setContent(sectionTemplates);
       }
     };
     
@@ -134,10 +141,16 @@ const CodeEditorPage = () => {
     const updatedContent = { ...content, [section]: newValue };
     setContent(updatedContent);
     try {
+      // Combine all sections into a single string
+      const fullCode = Object.keys(updatedContent)
+        .map(section => `# Section: ${section}\n${updatedContent[section]}`)
+        .join("\n\n");
+  
+      // Send the full code to the backend
       await axios.post("/api/save_code", {
         user_id,
         codebase_id: codebaseId,
-        code: JSON.stringify(updatedContent),
+        code: fullCode,
       });
       console.log("Code saved successfully");
     } catch (error) {
