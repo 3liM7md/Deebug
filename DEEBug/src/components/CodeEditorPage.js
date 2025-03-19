@@ -27,7 +27,7 @@ const CodeEditorPage = () => {
   const [img, setImg] = useState("")
   const [dropdownValues, setDropdownValues] = useState({});
   const user_id = sessionStorage.getItem("userId");
-  const [mode, setMode] = useState(state?.mode || "supervised");
+  const [mode, setMode] = useState(state?.mode || sessionStorage.getItem("mode") || "supervised");
   const currentTemplates = mode === "supervised" ? supervisedTemplates : unsupervisedTemplates;
 
   const lastValidContents = useRef({});
@@ -86,7 +86,7 @@ const CodeEditorPage = () => {
             newValue.includes("Y = df['Label']") &&
             newValue.includes("train_test_split");
         } else { // Unsupervised
-          isValid = newValue.includes("X = df[") &&
+          isValid = newValue.includes("X = ") &&
             newValue.includes("Y = None") &&
             newValue.includes("train_test_split");
         }

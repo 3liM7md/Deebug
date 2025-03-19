@@ -25,6 +25,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
             title,
             description,
             isSupervised,
+            mode: isSupervised ? "supervised" : "unsupervised", // Add mode to the request
         };
 
         try {
@@ -43,13 +44,15 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
 
             const createdCodebaseId = response.data.codebaseId;
 
+            sessionStorage.setItem("mode", isSupervised ? "supervised" : "unsupervised");
+
             Swal.fire("Success!", "Codebase added successfully!", "success").then(() => {
                 closePopup();
                 refreshCodebases();
                 navigate(`/codebase/edit/${createdCodebaseId}/data-preparation`, {
                     state: { mode: isSupervised ? "supervised" : "unsupervised" },
                 }
-            );
+                );
             });
         } catch (error) {
             console.error("❌ Error adding codebase:", error);

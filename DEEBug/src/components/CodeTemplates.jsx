@@ -179,6 +179,9 @@ def load_data(filepath):
         Y = None
         
         # USER CAN ADD PREPROCESSING HERE
+        # UNSUPUNSUP
+        # ---
+        # ---
         
         X_train, X_temp = train_test_split(X, test_size=0.3, random_state=42)
         X_val, X_test = train_test_split(X_temp, test_size=0.5, random_state=42)
@@ -199,7 +202,10 @@ def build_model():
     model = Sequential([
         Dense(4, input_dim=2, kernel_initializer='uniform', activation='relu'),
         Dense(3, kernel_initializer='uniform', activation='relu'),
-        Dense(2, kernel_initializer='uniform', activation='sigmoid')
+        Dense(2, kernel_initializer='uniform', activation='sigmoid'),
+        # ---
+        # ---
+        # ---
     ])
     
     summary_str = StringIO()
@@ -335,7 +341,7 @@ const editableRanges = {
     supervised: {
         "data-preparation": [
             // import ------- cant add more than 1 dont know how to implement that
-            { startLine: 6, startCol: 0, endLine: 6, endCol: 100 },
+            { startLine: 6, startCol: 1, endLine: 6, endCol: 100 },
             // df = pd.read_csv
             { startLine: 10, startCol: 26, endLine: 10, endCol: 100 },
             // X feature selection (line 10 in Python code)
@@ -343,7 +349,10 @@ const editableRanges = {
             // Y label selection (line 13)
             { startLine: 16, startCol: 16, endLine: 16, endCol: 100 },
             // 4 lines to add preprocessing
-            { startLine: 20, endLine: 23 },
+            { startLine: 20, startCol: 9, endLine: 20, endCol: 100 },
+            { startLine: 21, startCol: 9, endLine: 21, endCol: 100 },
+            { startLine: 22, startCol: 9, endLine: 22, endCol: 100 },
+            { startLine: 23, startCol: 9, endLine: 23, endCol: 100 },
             // train_test_split and random_state params
             { startLine: 25, startCol: 77, endLine: 25, endCol: 99 }, // test_size
             // train_test_split and random_state params
@@ -351,17 +360,17 @@ const editableRanges = {
         ],
         "model-definition": [
             // import ------- cant add more than 1 dont know how to implement that
-            { startLine: 8, startCol: 0, endLine: 8, endCol: 100 },
+            { startLine: 8, startCol: 1, endLine: 8, endCol: 100 },
             // All layers (full layer definitions)
             { startLine: 12, startCol: 28, endLine: 12, endCol: 100 },   // First 2 layers
             { startLine: 13, startCol: 37, endLine: 13, endCol: 100 },  // Third layer
             { startLine: 14, startCol: 37, endLine: 14, endCol: 100 },   // Output layer
-            { startLine: 15, startCol: 0, endLine: 15, endCol: 100 },   // Extra line 1
-            { startLine: 16, startCol: 0, endLine: 16, endCol: 100 },   // Extra line 2
+            { startLine: 15, startCol: 9, endLine: 15, endCol: 100 },   // Extra line 1
+            { startLine: 16, startCol: 9, endLine: 16, endCol: 100 },   // Extra line 2
         ],
         "training-configuration": [
             // import ------- cant add more than 1 dont know how to implement that
-            { startLine: 4, startCol: 0, endLine: 4, endCol: 100 },
+            { startLine: 4, startCol: 1, endLine: 4, endCol: 100 },
             // Compile parameters
             { startLine: 7, startCol: 24, endLine: 7, endCol: 100 },  // loss, optimizer, metrics
             // Split parameters
@@ -389,59 +398,33 @@ const editableRanges = {
 
     unsupervised: {
         "data-preparation": [
-            { startLine: 10, startCol: 17, endLine: 10, endCol: 100 }, // X features
-            { startLine: 16, startCol: 0, endLine: 18, endCol: 100 }, // Preprocessing
-            { startLine: 20, startCol: 77, endLine: 20, endCol: 99 }, // test_size 1
-            { startLine: 20, startCol: 54, endLine: 20, endCol: 57 }, // random_state 1
-            { startLine: 21, startCol: 83, endLine: 21, endCol: 120 }  // test_size 2
+            { startLine: 6, startCol: 1, endLine: 6}, // import
+            { startLine: 13, startCol: 13, endLine: 13, endCol: 100 }, // X features
+            { startLine: 19, startCol: 9, endLine: 19, endCol: 100 },  // 
+            { startLine: 20, startCol: 9, endLine: 20, endCol: 100 },  // 
+            { startLine: 21, startCol: 9, endLine: 21, endCol: 100 },  // 
+            { startLine: 23, startCol: 57, endLine: 23, endCol: 100 },  // test_size (first split)
+            { startLine: 24, startCol: 60, endLine: 24, endCol: 100 },  // test_size (second split)
         ],
         "model-definition": [
-            { startLine: 12, startCol: 28, endLine: 14, endCol: 100 }, // All layers
-            { startLine: 15, startCol: 0, endLine: 16, endCol: 100 }   // Extra layers
+            { startLine: 8, startCol: 1, endLine: 8}, // import
+            { startLine: 15, startCol: 9, endLine: 15, endCol: 100 }, // 
+            { startLine: 16, startCol: 9, endLine: 16, endCol: 100 }, // 
+            { startLine: 17, startCol: 9, endLine: 17, endCol: 100 }, // 
         ],
         "training-configuration": [
-            { startLine: 8, startCol: 24, endLine: 8, endCol: 100 },  // Compile params
-            { startLine: 13, startCol: 68, endLine: 13, endCol: 100 }, // test_size
-            { startLine: 15, startCol: 62, endLine: 15, endCol: 100 }, // batch_size
-            { startLine: 17, startCol: 120, endLine: 17, endCol: 143 } // epochs
+            { startLine: 4, startCol: 1, endLine: 4, endCol: 100}, // import
+             // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
         ],
         "evaluation": [
-            { startLine: 15, startCol: 60, endLine: 15, endCol: 74 }, // Metrics params
-            { startLine: 25, startCol: 0, endLine: 35, endCol: 100 }  // Examples
+            { startLine: 6, startCol: 1, endLine: 6, endCol: 100}, // import
+             // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
         ],
         "visualization": [
-            { startLine: 6, startCol: 1, endLine: 21, endCol: 100 }  // Plot config
+            { startLine: 3, startCol: 1, endLine: 3, endCol: 100}, // import
+             // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
         ]
     }
-    // unsupervised: {
-    //     "data-preparation": [
-    //         { startLineNumber: 12, startColumn: 7, endLineNumber: 12, endColumn: 100 }, // X = df[...]
-    //         { startLineNumber: 16, startColumn: 1, endLineNumber: 18, endColumn: 100 }, // Preprocessing lines
-    //         { startLineNumber: 20, startColumn: 35, endLineNumber: 20, endColumn: 39 }, // test_size in first split
-    //         { startLineNumber: 20, startColumn: 54, endLineNumber: 20, endColumn: 57 }, // random_state in first split
-    //         { startLineNumber: 21, startColumn: 33, endLineNumber: 21, endColumn: 37 }, // test_size in second split
-    //         { startLineNumber: 21, startColumn: 52, endLineNumber: 21, endColumn: 55 }, // random_state in second split
-    //     ],
-    //     "model-definition": [
-    //         { startLineNumber: 11, startColumn: 17, endLineNumber: 13, endColumn: 100 }, // Layers inside Sequential
-    //     ],
-    //     "training-configuration": [
-    //         { startLineNumber: 8, startColumn: 20, endLineNumber: 8, endColumn: 100 }, // compile parameters (unsupervised)
-    //         { startLineNumber: 10, startColumn: 20, endLineNumber: 10, endColumn: 100 }, // compile parameters (supervised fallback)
-    //         { startLineNumber: 13, startColumn: 45, endLineNumber: 13, endColumn: 49 }, // test_size in split with labels
-    //         { startLineNumber: 13, startColumn: 64, endLineNumber: 13, endColumn: 67 }, // random_state in split with labels
-    //         { startLineNumber: 15, startColumn: 35, endLineNumber: 15, endColumn: 39 }, // test_size in split without labels
-    //         { startLineNumber: 15, startColumn: 54, endLineNumber: 15, endColumn: 57 }, // random_state in split without labels
-    //         { startLineNumber: 19, startColumn: 103, endLineNumber: 19, endColumn: 106 }, // shuffle size
-    //         { startLineNumber: 19, startColumn: 114, endLineNumber: 19, endColumn: 117 }, // batch size
-    //         { startLineNumber: 22, startColumn: 31, endLineNumber: 22, endColumn: 33 }, // epochs
-    //         { startLineNumber: 22, startColumn: 44, endLineNumber: 22, endColumn: 46 }, // verbose
-    //     ],
-    //     "evaluation": [], // No editable sections
-    //     "visualization": [
-    //         { startLineNumber: 6, startColumn: 1, endLineNumber: 21, endColumn: 100 }, // Entire visualization block
-    //     ],
-    // },
 };
 
 // Stage Component
