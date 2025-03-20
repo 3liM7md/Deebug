@@ -579,6 +579,16 @@ def get_plot_by_user_id():
         image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
 
         return jsonify({"image": f"data:image/png;base64,{image_base64}"})
+    
+@app.route('/api/get_filepaths', methods=["GET"])
+def get_filepaths():
+
+    directory = "./credentials/datasets"
+
+    files = os.listdir(directory)
+
+    return jsonify(files)
+
 
 
 def get_python_executable():
