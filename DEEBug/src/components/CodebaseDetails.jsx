@@ -8,12 +8,17 @@ import Swal from "sweetalert2";
 const CodebaseDetails = () => {
     const { codebaseId } = useParams();
     const [codebaseDetails, setCodebaseDetails] = useState(null);
-    const [formData, setFormData] = useState({title: "", description: ""})
+    const [formData, setFormData] = useState({title: "", description: "",modelType: ""})
 
     function handleChange(e) {
         setFormData({...formData, [e.target.name]: e.target.value})
         console.log(formData)
     }
+
+    const setModelType = (type) => {
+        setFormData({ ...formData, modelType: type });
+    };
+
 
     const changeCodebaseDetails = async (e) => {
         e.preventDefault()
@@ -68,6 +73,13 @@ const CodebaseDetails = () => {
                             <textarea name='description' className='border border-gray-300 rounded-lg p-2 w-full h-32 resize-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500' id="description" defaultValue={codebaseDetails.codebase_desc} onChange={handleChange}/>
                         </div>
 
+                        <div className='flex flex-col'>
+                            <select value={setModelType} onChange={ (e) => setModelType(e.target.value) } style={{ width: "100%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
+                                <option value="Supervised">Supervised</option>
+                                <option value="Unsupervised">Unsupervised</option>
+                            </select>
+                        </div>
+
                         <input onClick={changeCodebaseDetails} className='w-full text-white font-semibold rounded-lg py-2 bg-purple-600 hover:bg-purple-500 transition-all duration-300 cursor-pointer' type="submit" value="Submit Changes" />
                     </form>
                 </div>
@@ -77,6 +89,8 @@ const CodebaseDetails = () => {
                         <p className="text-lg font-medium text-gray-700"><strong className="text-gray-900">Gemini Content:</strong> {codebaseDetails.geminiContent || 'N/A'}</p>
                         <p className="text-lg font-medium text-gray-700"><strong className="text-gray-900">Python Content:</strong> {codebaseDetails.pythonContent || 'N/A'}</p>
                         <p className="text-lg font-medium text-gray-700"><strong className="text-gray-900">TensorFlow Accuracy:</strong> {codebaseDetails.tensorflowAccuracy || 'N/A'}</p>
+                        <p className="text-lg font-medium text-gray-700"><strong>Model Type:</strong> {codebaseDetails.modelType || 'N/A'}</p>
+
                     </div>
                 </div>
 
