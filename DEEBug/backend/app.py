@@ -184,7 +184,8 @@ def get_codebases_for_user(userId, session_token):
                 'pythonId': cb.pythonId,
                 'pythonContent': cb.python.content if cb.python else None,
                 'codebase_name': cb.codebase_name,
-                'codebase_desc': cb.codebase_desc
+                'codebase_desc': cb.codebase_desc,
+                'modelType': cb.modelType
             } for cb in codebase_data
         ]
 
@@ -208,6 +209,7 @@ def add_codebase():
     session_token = data.get('session_token')
     codebase_name = data.get("title")
     codebase_desc = data.get("description")
+    modelType = data.get("modelType")
     
     print(codebase_name)
     
@@ -233,7 +235,8 @@ def add_codebase():
             tensorflowId=tensorflow_id,  # Can be None
             pythonId=python_id,  # Can be None
             codebase_name=codebase_name,
-            codebase_desc=codebase_desc
+            codebase_desc=codebase_desc,
+            modelType=modelType
         )
 
         db.session.add(new_codebase)
@@ -277,6 +280,7 @@ def change_codebase_details():
     title = data.get('title')
     description = data.get('description')
     codebase_id = data.get('codebase_id')
+    modelType = data.get('modelType')
 
     codebase = Codebase.query.get(codebase_id)
 
@@ -288,6 +292,7 @@ def change_codebase_details():
 
         codebase.codebase_name = title
         codebase.codebase_desc = description
+        codebase.modelType = modelType
 
         db.session.commit()
 
@@ -379,7 +384,8 @@ def get_codebase_by_id(codebaseId):
         'pythonId': codebase.pythonId,
         'pythonContent': codebase.python.content if codebase.python else None,
         'codebase_name': codebase.codebase_name,
-        'codebase_desc': codebase.codebase_desc
+        'codebase_desc': codebase.codebase_desc,
+        'modelType': codebase.modelType
     }
 
     return jsonify(codebase_data), 200
