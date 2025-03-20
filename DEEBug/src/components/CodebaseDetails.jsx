@@ -74,7 +74,7 @@ const CodebaseDetails = () => {
                         </div>
 
                         <div className='flex flex-col'>
-                            <select value={setModelType} onChange={ (e) => setModelType(e.target.value) } style={{ width: "100%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
+                            <select value={modelType} onChange={(e) => setModelType(e.target.value)} style={{ width: "100%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
                                 <option value="Supervised">Supervised</option>
                                 <option value="Unsupervised">Unsupervised</option>
                             </select>
