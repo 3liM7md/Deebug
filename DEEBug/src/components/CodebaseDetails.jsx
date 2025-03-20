@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
+import Swal from "sweetalert2";
+
 
 const CodebaseDetails = () => {
     const { codebaseId } = useParams();
@@ -15,10 +17,10 @@ const CodebaseDetails = () => {
 
     const changeCodebaseDetails = async (e) => {
         e.preventDefault()
+        Swal.fire("Codebase Details Updated!", "", "success");
 
         try {
             const response = await axios.post('/api/change_codebase_details', {...formData, codebase_id: codebaseId})
-            //redirect to homepage 
         } catch (error) {
             console.error("Error modifying codebase details:", error);
         }
@@ -43,8 +45,11 @@ const CodebaseDetails = () => {
 
     return (
 
-        <div className="container mx-auto m-4 p-6 rounded-md shadow-md bg-gray-100">
         
+
+        
+        <div className="container mx-auto m-4 p-6 rounded-md shadow-md bg-gray-100">
+            
                 <div className='bg-white shadow-lg p-6 m-6 rounded-xl h-26 flex  justify-center items-center p-6'>
                     <h2 className="text-4xl font-extrabold text-gray-800 text-center">Codebase Details</h2>
                 </div>
