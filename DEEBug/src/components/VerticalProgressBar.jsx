@@ -17,7 +17,7 @@ const VerticalProgressBar = () => {
 
   return (
     <div className="fixed top-0 left-2 w-6 h-full flex flex-col items-center justify-center">
-      {/* Vertical Progress Bar */}
+  
       <div className="relative h-[80vh] w-2 bg-gray-300 rounded-lg overflow-hidden">
         <div
           className="absolute top-0 left-0 w-2 bg-purple-600 transition-all duration-300"
