@@ -61,7 +61,7 @@ const WelcomePage = () => {
             </body>
             <footer>
                 <div className="bg-purple-700 p-2 text-center">
-                    <p className="p-2 text-white text-l">© 2024 DEEBug. All rights reserved.</p>
+                    <p className="p-2 text-white text-l">© 2025 DEEBug. All rights reserved.</p>
                 </div>
             </footer>
             
