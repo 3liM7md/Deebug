@@ -251,18 +251,7 @@ case "visualization":
   };
 
   const handleFilepathChange = (e) => {
-    
-    setContent(prev => {
-      
-      return { ...prev, "data-preparation" : `# Section: data-preparation
-import pandas as pd
-
-def load_data():
-    """Load data from CSV file."""
-    df = pd.read_csv(${e.target.value})  # Users can modify only 'filepath'
-    return df`}
-    })
-    
+    localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
   }
 
   
