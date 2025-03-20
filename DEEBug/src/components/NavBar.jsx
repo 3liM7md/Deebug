@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-const NavBar = ({currentStep}) => {
+const NavBar = ({ currentStep, progress }) => {
       // const [currentStep, setCurrentStep] = useState(1);
 
-      const progressPercentage = currentStep  * 20;
+      const progressPercentage = currentStep * 20 || progress; 
 
     return (
         <div className="flex flex-col items-center w-full  pb-4 pt-5">

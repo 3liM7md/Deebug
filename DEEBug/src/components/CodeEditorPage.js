@@ -5,6 +5,8 @@ import Footer from "./Footer";
 import NavBar from "./NavBar";
 import axios from "axios";
 import Swal from "sweetalert2";
+import QueryBox from "./QueryBox"; 
+import VerticalProgressBar from "./VerticalProgressBar"; 
 import { Editor } from "@monaco-editor/react";
 
 const sectionTemplates = {
@@ -61,7 +63,8 @@ const CodeEditorPage = () => {
   const [codeOutput, setCodeOutput] = useState("");
   const [img, setImg] = useState("");
   const [dropdownValues, setDropdownValues] = useState({});
-  const user_id = sessionStorage.getItem("userId");
+  const user_id = sessionStorage.getItem("useId");
+  const [progress, setProgress] = useState(0); 
 
   useEffect(() => {
     const fetchCode = async () => {
@@ -178,7 +181,9 @@ case "visualization":
     try {
       setIsCodeRunning(true);
       setCodeOutput("Running code and generating graph... Please wait.");
-      
+      setProgress(20); 
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
       const response = await axios.post("/api/run_code", {
         code: JSON.stringify(content),
         user_id,
@@ -186,7 +191,8 @@ case "visualization":
       });
 
       setCodeOutput(response.data.output || "No output received from server");
-      
+      setProgress(60);
+
       const plotResponse = await axios.get("/api/get_plot", {
         params: { user_id, codebase_id: codebaseId },
       });
@@ -196,7 +202,10 @@ case "visualization":
       console.error("Error running code:", error);
       setCodeOutput("Error running the code.");
     } finally {
+      setTimeout(() => {
       setIsCodeRunning(false);
+      setProgress(0); 
+        }, 1000);
     }
   };
 
@@ -204,7 +213,8 @@ case "visualization":
     <div>
       <Header />
       <NavBar currentStep={0} />
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto max-w-[60%] ml-20 p-6">
+
         <h1 className="text-center font-bold text-4xl pb-10">Code Editor</h1>
         {Object.keys(sectionTemplates).map((section) => (
           <div key={section} className="mb-6">
@@ -238,9 +248,16 @@ case "visualization":
             {isCodeRunning ? "Running..." : "Run Code"}
           </button>
         </div>
-        {codeOutput && <pre className="mt-4 p-4 bg-gray-100">{codeOutput}</pre>}
-        {img && <img src={img} alt="Visualization" className="mt-4 mx-auto" />}
+        <div className="output-container">
+          <h2 className="text-xl font-semibold">Model Output</h2>
+          {codeOutput && (
+            <pre className="output-text">{codeOutput}</pre>
+          )}        
+          {img && <img src={img} alt="Visualization" className="mt-4 mx-auto" />}
       </div>
+      </div>
+      <VerticalProgressBar />
+      <QueryBox />
       <Footer />
     </div>
   );
