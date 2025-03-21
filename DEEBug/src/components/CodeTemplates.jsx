@@ -20,16 +20,18 @@ def load_data(filepath):
         
         # MANDATORY: User must define Y (label)
         Y = df['Label'] if 'Label' in df.columns else None
+
+        test_size_1 = 0.3 # Alter this value
+        random_state_1 = 42 # Alter this value
+
+        test_size_2 = 0.5 # Alter this value
+        random_state_2 = 42 # Alter this value
         
         # USER CAN ADD PREPROCESSING HERE
-        # ONLY CHANGE THE LINES YOU NEED, DO NOT REMOVE ANY OF THE FOUR LNES
-        # ---
-        # ---
-        # ---
-        # ---
         
-        X_train, X_temp, Y_train, Y_temp = train_test_split(X, Y, test_size=0.3, random_state=42)
-        X_val, X_test, Y_val, Y_test = train_test_split(X_temp, Y_temp, test_size=0.5, random_state=42)
+        # Cannot change anything below this line
+        X_train, X_temp, Y_train, Y_temp = train_test_split(X, Y, test_size=test_size_1, random_state=random_state_1)
+        X_val, X_test, Y_val, Y_test = train_test_split(X_temp, Y_temp, test_size=test_size_2, random_state=random_state_2)
         return (X_train, Y_train, X_val, Y_val, X_test, Y_test)
     except Exception as e:
         print(f"Error loading file: {e}")
@@ -42,16 +44,24 @@ from tensorflow.keras.layers import Dense
 from io import StringIO
 import sys
 
+input_dim_val = 2
+kernel_initializer_1 = 'uniform'
+kernel_initializer_2 = 'uniform'
+kernel_initializer_3 = 'uniform'
+activation_val_1 = 'sigmoid'
+activation_val_2 = 'sigmoid'
+activation_val_3 = 'sigmoid'
+
 def build_model():
     """Define the DNN model."""
     model = Sequential([
-        Dense(2, input_dim=2, kernel_initializer='uniform', activation='sigmoid'),
-        Dense(3, kernel_initializer='uniform', activation='sigmoid'),
-        Dense(1, kernel_initializer='uniform', activation='sigmoid'),
-        # ---
+        Dense(2, input_dim=input_dim_val, kernel_initializer=kernel_initializer_1, activation=activation_val_1),
+        Dense(3, kernel_initializer=kernel_initializer_2, activation=activation_val_2),
+        Dense(1, kernel_initializer=kernel_initializer_3, activation=activation_val_3),
         # ---
     ])
     
+    # Cannot change anything below this
     summary_str = StringIO()
     original_stdout = sys.stdout
     sys.stdout = summary_str
@@ -65,14 +75,22 @@ def build_model():
 from tensorflow.keras.optimizers import Adam
 from CustomCallback import EnhancedLoggingCallback
 
+compile_loss = 'binary_crossentropy'
+compile_optimizer = Adam(learning_rate=0.001)
+compile_metrics = 'accuracy'
+split1_test_size = 0.2
+split1_random_state = 42
+split2_test_size = 0.2
+split2_random_state = 42
+
 def train_model(model, data, labels, model_name):
     """Train the model with the given data."""
-    model.compile(loss='binary_crossentropy', optimizer=Adam(learning_rate=0.001), metrics=['accuracy'])
+    model.compile(loss=compile_loss, optimizer=compile_optimizer, metrics=[compile_metrics])
     
     if labels is not None:
-        X_train, X_test = train_test_split(data, labels, test_size=0.2, random_state=42)
+        X_train, X_test = train_test_split(data, labels, test_size=split1_test_size, random_state=split1_random_state)
     else:
-        X_train, X_test = train_test_split(data, test_size=0.2, random_state=42)
+        X_train, X_test = train_test_split(data, test_size=split2_test_size, random_state=split2_random_state)
         Y_train, Y_test = None, None
     
     callback_filename = model_name + "_runtimeinfo.csv"
@@ -142,15 +160,24 @@ def evaluate_model(model, test_data, test_labels, history=None):
     "visualization": `# Section: visualization
 import matplotlib.pyplot as plt
 
+plot1_history = 'accuracy'
+plot1_label = 'Train Accuracy'
+plot2_history = 'val_accuracy'
+plot2_label = 'Val Accuracy'
+plot3_history = 'loss'
+plot3_label = 'Train Loss'
+plot4_history = 'val_loss'
+plot4_label = 'Val Loss'
+
 def visualize_results(history):
     """Visualize training results."""
     plt.figure()
-    plt.plot(history.history['accuracy'], label='Train Accuracy')
+    plt.plot(history.history[plot1_history], label=plot1_label)
     if 'val_accuracy' in history.history:
-        plt.plot(history.history['val_accuracy'], label='Val Accuracy')
-    plt.plot(history.history['loss'], label='Train Loss')
+        plt.plot(history.history[plot2_history], label=plot2_label)
+    plt.plot(history.history[plot3_history], label=plot3_label)
     if 'val_loss' in history.history:
-        plt.plot(history.history['val_loss'], label='Val Loss')
+        plt.plot(history.history[plot4_history], label=plot4_label)
     
     plt.title('Training & Validation Accuracy/Loss')
     plt.xlabel('Epoch')
@@ -336,96 +363,117 @@ def visualize_results(history):
     plt.close()`,
 };
 
-// Editable Ranges
-const editableRanges = {
-    supervised: {
-        "data-preparation": [
-            // import ------- cant add more than 1 dont know how to implement that
-            { startLine: 6, startCol: 1, endLine: 6, endCol: 100 },
-            // df = pd.read_csv
-            { startLine: 10, startCol: 26, endLine: 10, endCol: 100 },
-            // X feature selection (line 10 in Python code)
-            { startLine: 13, startCol: 17, endLine: 13, endCol: 100 },
-            // Y label selection (line 13)
-            { startLine: 16, startCol: 16, endLine: 16, endCol: 100 },
-            // 4 lines to add preprocessing
-            { startLine: 20, startCol: 9, endLine: 20, endCol: 100 },
-            { startLine: 21, startCol: 9, endLine: 21, endCol: 100 },
-            { startLine: 22, startCol: 9, endLine: 22, endCol: 100 },
-            { startLine: 23, startCol: 9, endLine: 23, endCol: 100 },
-            // train_test_split and random_state params
-            { startLine: 25, startCol: 77, endLine: 25, endCol: 99 }, // test_size
-            // train_test_split and random_state params
-            { startLine: 26, startCol: 83, endLine: 26, endCol: 120 }, // test_size
-        ],
-        "model-definition": [
-            // import ------- cant add more than 1 dont know how to implement that
-            { startLine: 8, startCol: 1, endLine: 8, endCol: 100 },
-            // All layers (full layer definitions)
-            { startLine: 12, startCol: 28, endLine: 12, endCol: 100 },   // First 2 layers
-            { startLine: 13, startCol: 37, endLine: 13, endCol: 100 },  // Third layer
-            { startLine: 14, startCol: 37, endLine: 14, endCol: 100 },   // Output layer
-            { startLine: 15, startCol: 9, endLine: 15, endCol: 100 },   // Extra line 1
-            { startLine: 16, startCol: 9, endLine: 16, endCol: 100 },   // Extra line 2
-        ],
-        "training-configuration": [
-            // import ------- cant add more than 1 dont know how to implement that
-            { startLine: 4, startCol: 1, endLine: 4, endCol: 100 },
-            // Compile parameters
-            { startLine: 7, startCol: 24, endLine: 7, endCol: 100 },  // loss, optimizer, metrics
-            // Split parameters
-            { startLine: 10, startCol: 68, endLine: 10, endCol: 100 }, // test_size
-            // Dataset params
-            { startLine: 12, startCol: 62, endLine: 12, endCol: 100 }, // shuffle
-            // Training params
-            { startLine: 16, startCol: 120, endLine: 16, endCol: 143 }, // epochs
-            // history
-            { startLine: 19, startCol: 47, endLine: 19, endCol: 60 }
-        ],
-        "evaluation": [
-            // import ------- cant add more than 1 dont know how to implement that
-            { startLine: 5, endLine: 5 },
-            // Metrics calculation parameters
-            { startLine: 15, startCol: 60, endLine: 15, endCol: 74 }, // average
-        ],
-        "visualization": [
-            // import ------- cant add more than 1 dont know how to implement that
-            { startLine: 3, endLine: 6 },
-            // Plot styling
-            { startLine: 7, startCol: 30, endLine: 13, endCol: 0 },   // Train Accuracy label
-        ]
-    },
-
-    unsupervised: {
-        "data-preparation": [
-            { startLine: 6, startCol: 1, endLine: 6}, // import
-            { startLine: 13, startCol: 13, endLine: 13, endCol: 100 }, // X features
-            { startLine: 19, startCol: 9, endLine: 19, endCol: 100 },  // 
-            { startLine: 20, startCol: 9, endLine: 20, endCol: 100 },  // 
-            { startLine: 21, startCol: 9, endLine: 21, endCol: 100 },  // 
-            { startLine: 23, startCol: 57, endLine: 23, endCol: 100 },  // test_size (first split)
-            { startLine: 24, startCol: 60, endLine: 24, endCol: 100 },  // test_size (second split)
-        ],
-        "model-definition": [
-            { startLine: 8, startCol: 1, endLine: 8}, // import
-            { startLine: 15, startCol: 9, endLine: 15, endCol: 100 }, // 
-            { startLine: 16, startCol: 9, endLine: 16, endCol: 100 }, // 
-            { startLine: 17, startCol: 9, endLine: 17, endCol: 100 }, // 
-        ],
-        "training-configuration": [
-            { startLine: 4, startCol: 1, endLine: 4, endCol: 100}, // import
-             // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
-        ],
-        "evaluation": [
-            { startLine: 6, startCol: 1, endLine: 6, endCol: 100}, // import
-             // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
-        ],
-        "visualization": [
-            { startLine: 3, startCol: 1, endLine: 3, endCol: 100}, // import
-             // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
-        ]
+// Dynamically find line number
+const findLineNumber = (content, searchString) => {
+    const lines = content.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+        if (lines[i].includes(searchString)) {
+            return i + 1; // Line numbers are 1-based
+        }
     }
+    return -1; // If the line is not found
 };
+
+let getEditableRanges = (content) => {
+    let supDataPrepRestriction = findLineNumber(supervisedTemplates["data-preparation"], "# Cannot change anything below this line");
+    let supModelDefRestriction = findLineNumber(supervisedTemplates["model-definition"], "# Cannot change anything below this");
+    return {
+        // Editable Ranges
+        supervised: {
+            "data-preparation": [
+                // import ------- cant add more than 1 dont know how to implement that
+                { startLine: 6, startCol: 1, endLine: 6, endCol: 100 },
+                // df = pd.read_csv
+                { startLine: 10, startCol: 26, endLine: 10, endCol: 100 },
+                // X feature selection (line 10 in Python code)
+                { startLine: 13, startCol: 17, endLine: 13, endCol: 100 },
+                // Y label selection (line 13)
+                { startLine: 16, startCol: 16, endLine: 16, endCol: 100 },
+                // lines to add preprocessing
+                { startLine: 25, startCol: 1, endLine: supDataPrepRestriction, endCol: 100 },
+                // train_test_split and random_state params
+                { startLine: 18, startCol: 22, endLine: 18, endCol: 99 }, // test_size_1
+                { startLine: 19, startCol: 25, endLine: 19, endCol: 99 }, // random_state_1
+                { startLine: 21, startCol: 22, endLine: 21, endCol: 99 }, // test_size_2        
+                { startLine: 22, startCol: 25, endLine: 22, endCol: 99 }, // random_state_2
+            ],
+            "model-definition": [
+                // import ------- cant add more than 1 dont know how to implement that
+                { startLine: 8, startCol: 1, endLine: 8, endCol: 100 },
+                { startLine: 9, startCol: 17, endLine: 9, endCol: 100},
+                { startLine: 10, startCol: 25, endLine: 10, endCol: 100},
+                { startLine: 11, startCol: 25, endLine: 11, endCol: 100},
+                { startLine: 12, startCol: 25, endLine: 12, endCol: 100},
+                { startLine: 13, startCol: 10, endLine: 13, endCol: 100},
+                { startLine: 14, startCol: 10, endLine: 14, endCol: 100},
+                { startLine: 15, startCol: 10, endLine: 15, endCol: 100},
+                // All layers (full layer definitions)
+                { startLine: 20, startCol: 1, endLine: supModelDefRestriction, endCol: 100 },   // First 2 layers
+            ],
+            "training-configuration": [
+                // import ------- cant add more than 1 dont know how to implement that
+                { startLine: 4, startCol: 1, endLine: 4, endCol: 100 },
+                // Compile parameters
+                { startLine: 5, startCol: 17, endLine: 5, endCol: 100 },
+                { startLine: 6, startCol: 21, endLine: 6, endCol: 100 },
+                { startLine: 7, startCol: 19, endLine: 7, endCol: 100 },
+                // Other params
+                { startLine: 8, startCol: 19, endLine: 8, endCol: 100 },
+                { startLine: 9, startCol: 23, endLine: 9, endCol: 100 },
+                { startLine: 10, startCol: 20, endLine: 10, endCol: 100 },
+                { startLine: 11, startCol: 22, endLine: 11, endCol: 100 },
+            ],
+            "evaluation": [
+                // import ------- cant add more than 1 dont know how to implement that
+                { startLine: 5, endLine: 5 },
+            ],
+            "visualization": [
+                // import ------- cant add more than 1 dont know how to implement that
+                { startLine: 3, startCol: 1, endLine: 3, endCol: 100 },
+                // Plot styling
+                { startLine: 4, startCol: 17, endLine: 4, endCol: 100 },
+                { startLine: 5, startCol: 14, endLine: 5, endCol: 100 },
+                { startLine: 6, startCol: 17, endLine: 6, endCol: 100 },
+                { startLine: 7, startCol: 14, endLine: 7, endCol: 100 },
+                { startLine: 8, startCol: 17, endLine: 8, endCol: 100 },
+                { startLine: 9, startCol: 14, endLine: 9, endCol: 100 },
+                { startLine: 10, startCol: 17, endLine: 10, endCol: 100 },
+                { startLine: 11, startCol: 14, endLine: 11, endCol: 100 },
+            ]
+        },
+
+        unsupervised: {
+            "data-preparation": [
+                { startLine: 6, startCol: 1, endLine: 6 }, // import
+                { startLine: 13, startCol: 13, endLine: 13, endCol: 100 }, // X features
+                { startLine: 19, startCol: 9, endLine: 19, endCol: 100 },  // 
+                { startLine: 20, startCol: 9, endLine: 20, endCol: 100 },  // 
+                { startLine: 21, startCol: 9, endLine: 21, endCol: 100 },  // 
+                { startLine: 23, startCol: 57, endLine: 23, endCol: 100 },  // test_size (first split)
+                { startLine: 24, startCol: 60, endLine: 24, endCol: 100 },  // test_size (second split)
+            ],
+            "model-definition": [
+                { startLine: 8, startCol: 1, endLine: 8 }, // import
+                { startLine: 15, startCol: 9, endLine: 15, endCol: 100 }, // 
+                { startLine: 16, startCol: 9, endLine: 16, endCol: 100 }, // 
+                { startLine: 17, startCol: 9, endLine: 17, endCol: 100 }, // 
+            ],
+            "training-configuration": [
+                { startLine: 4, startCol: 1, endLine: 4, endCol: 100 }, // import
+                // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
+            ],
+            "evaluation": [
+                { startLine: 6, startCol: 1, endLine: 6, endCol: 100 }, // import
+                // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
+            ],
+            "visualization": [
+                { startLine: 3, startCol: 1, endLine: 3, endCol: 100 }, // import
+                // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
+            ]
+        }
+    };
+}
+
 
 // Stage Component
 const StageComponent = ({ section, mode, content, setContent }) => {
@@ -437,7 +485,6 @@ const StageComponent = ({ section, mode, content, setContent }) => {
     const onMount = (editorInstance, monacoInstance) => {
         editorRef.current = editorInstance;
         monacoRef.current = monacoInstance;
-        const ranges = editableRanges[mode][section];
 
         monacoInstance.languages.registerCompletionItemProvider("python", {
             triggerCharacters: ['"', "'", '/', 'f'],
@@ -454,13 +501,36 @@ const StageComponent = ({ section, mode, content, setContent }) => {
             const currentValue = editorInstance.getValue();
             const changes = event.changes;
 
-            const invalidChange = changes.some(change => !ranges.some(range => monacoInstance.Range.areIntersecting(change.range, range)));
+            // Dynamically calculate editable ranges based on the current content
+            const editableRanges = getEditableRanges(currentValue);
+
+            if (!editableRanges[mode][section]) return;
+
+            const ranges = editableRanges[mode][section].map(range =>
+                new monacoInstance.Range(range.startLine, range.startCol, range.endLine, range.endCol)
+            );
+
+            // Check if any change is outside editable ranges
+            const invalidChange = changes.some(change => {
+                const changeRange = new monacoInstance.Range(
+                    change.range.startLineNumber,
+                    change.range.startColumn + 1,
+                    change.range.endLineNumber,
+                    change.range.endColumn
+                );
+
+                return !ranges.some(editableRange =>
+                    monacoInstance.Range.areIntersecting(changeRange, editableRange)
+                );
+            });
+
             if (invalidChange) {
                 isReverting.current = true;
                 editorInstance.setValue(lastValidContent.current);
                 isReverting.current = false;
                 return;
             }
+
             lastValidContent.current = currentValue;
             setContent(currentValue);
         });
@@ -484,4 +554,4 @@ const StageComponent = ({ section, mode, content, setContent }) => {
 };
 
 // Export everything needed
-export { supervisedTemplates, unsupervisedTemplates, editableRanges, StageComponent };
+export { supervisedTemplates, unsupervisedTemplates, getEditableRanges, StageComponent };

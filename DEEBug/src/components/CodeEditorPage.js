@@ -6,7 +6,7 @@ import axios from 'axios';
 import NavBar from "./NavBar";
 import Swal from "sweetalert2";
 import { Editor } from "@monaco-editor/react";
-import { supervisedTemplates, unsupervisedTemplates, editableRanges } from "./CodeTemplates";
+import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "./CodeTemplates";
 
 const sections = [
   "data-preparation",
@@ -183,6 +183,9 @@ const CodeEditorPage = () => {
 
     // Set up change listener
     editor.onDidChangeModelContent((event) => {
+      // Dynamically calculate editable ranges based on the current content
+      const editableRanges = getEditableRanges(content[section] || currentTemplates[section]);
+
       if (!editableRanges[mode][section]) return;
 
       const changes = event.changes;
