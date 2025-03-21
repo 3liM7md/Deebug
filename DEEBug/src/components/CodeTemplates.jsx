@@ -198,18 +198,19 @@ def load_data(filepath):
     """Load data from CSV file."""
     try:
         df = pd.read_csv(filepath)
+
+        Feature_1 = 'Feature_1'
+        Feature_2 = 'Feature_2'
         
         # MANDATORY: User must define features (X)
-        X = df[['Feature_1', 'Feature_2']]
+        X = df[[Feature_1, Feature_2]]
         
         # NO LABEL REQUIRED FOR UNSUPERVISED LEARNING
         Y = None
         
         # USER CAN ADD PREPROCESSING HERE
-        # ---
-        # ---
-        # ---
         
+        # Cannot change anything below this
         X_train, X_temp = train_test_split(X, test_size=0.3, random_state=42)
         X_val, X_test = train_test_split(X_temp, test_size=0.5, random_state=42)
         return (X_train, X_val, X_test)
@@ -230,9 +231,9 @@ def build_model():
         Dense(4, input_dim=2, kernel_initializer='uniform', activation='relu'),
         Dense(3, kernel_initializer='uniform', activation='relu'),
         Dense(2, kernel_initializer='uniform', activation='sigmoid'),
-        # ---
-        # ---
-        # ---
+        # Add new layers
+
+        # FIXED LINES BELOW (User cannot change)
     ])
     
     summary_str = StringIO()
@@ -375,16 +376,16 @@ const findLineNumber = (content, searchString) => {
 };
 
 let getEditableRanges = (content) => {
-    let supDataPrepRestriction = findLineNumber(supervisedTemplates["data-preparation"], "# Cannot change anything below this line");
-    let supModelDefRestriction = findLineNumber(supervisedTemplates["model-definition"], "# Cannot change anything below this");
+    let supDataPrepRestriction = findLineNumber(content || supervisedTemplates["data-preparation"], "# Cannot change anything below this line");
+    let supModelDefRestriction = findLineNumber(content || supervisedTemplates["model-definition"], "# Cannot change anything below this");
+    let unsupDataPrepRestriction = findLineNumber(content || unsupervisedTemplates["data-preparation"], "# Cannot change anything below this");
+    let unsupModelDefRestriction = findLineNumber(content || unsupervisedTemplates["model-definition", "# FIXED LINES BELOW (User cannot change)"])
     return {
         // Editable Ranges
         supervised: {
             "data-preparation": [
                 // import ------- cant add more than 1 dont know how to implement that
                 { startLine: 6, startCol: 1, endLine: 6, endCol: 100 },
-                // df = pd.read_csv
-                { startLine: 10, startCol: 26, endLine: 10, endCol: 100 },
                 // X feature selection (line 10 in Python code)
                 { startLine: 13, startCol: 17, endLine: 13, endCol: 100 },
                 // Y label selection (line 13)
@@ -444,19 +445,15 @@ let getEditableRanges = (content) => {
 
         unsupervised: {
             "data-preparation": [
-                { startLine: 6, startCol: 1, endLine: 6 }, // import
-                { startLine: 13, startCol: 13, endLine: 13, endCol: 100 }, // X features
-                { startLine: 19, startCol: 9, endLine: 19, endCol: 100 },  // 
-                { startLine: 20, startCol: 9, endLine: 20, endCol: 100 },  // 
-                { startLine: 21, startCol: 9, endLine: 21, endCol: 100 },  // 
-                { startLine: 23, startCol: 57, endLine: 23, endCol: 100 },  // test_size (first split)
-                { startLine: 24, startCol: 60, endLine: 24, endCol: 100 },  // test_size (second split)
+                // import ------- cant add more than 1 dont know how to implement that
+                { startLine: 6, startCol: 1, endLine: 6, endCol: 100 },
+                { startLine: 12, startCol: 20, endLine: 12, endCol: 100 },
+                { startLine: 13, startCol: 20, endLine: 13, endCol: 100 },
+                { startLine: 22, startCol: 1, endLine: unsupDataPrepRestriction, endCol: 100 },
             ],
             "model-definition": [
-                { startLine: 8, startCol: 1, endLine: 8 }, // import
-                { startLine: 15, startCol: 9, endLine: 15, endCol: 100 }, // 
-                { startLine: 16, startCol: 9, endLine: 16, endCol: 100 }, // 
-                { startLine: 17, startCol: 9, endLine: 17, endCol: 100 }, // 
+                { startLine: 8, startCol: 1, endCol:100, endLine: 8 }, // import
+                { startLine: 16, startCol: 1, endLine: unsupModelDefRestriction, endCol: 100 }, // 
             ],
             "training-configuration": [
                 { startLine: 4, startCol: 1, endLine: 4, endCol: 100 }, // import

@@ -21,7 +21,7 @@ const CodeEditorPage = () => {
   const { codebaseId, section } = useParams();
   const { state } = useLocation();
   const navigate = useNavigate();
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState({});
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
   const [img, setImg] = useState("")
