@@ -5,8 +5,8 @@ import Footer from "./Footer";
 import axios from 'axios';
 import NavBar from "./NavBar";
 import Swal from "sweetalert2";
-import QueryBox from "./QueryBox"; 
-import VerticalProgressBar from "./VerticalProgressBar"; 
+import QueryBox from "./QueryBox";
+import VerticalProgressBar from "./VerticalProgressBar";
 import { Editor } from "@monaco-editor/react";
 import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "./CodeTemplates";
 
@@ -29,14 +29,14 @@ const CodeEditorPage = () => {
   const [img, setImg] = useState("")
   const [dropdownValues, setDropdownValues] = useState({});
   const [filepaths, setFilepaths] = useState([]);
-  const user_id = sessionStorage.getItem("useId");
+  const user_id = sessionStorage.getItem("userId");
   const [mode, setMode] = useState(state?.mode || sessionStorage.getItem("mode") || "supervised");
   const currentTemplates = mode === "supervised" ? supervisedTemplates : unsupervisedTemplates;
+  const [progress, setProgress] = useState(0);
 
   const lastValidContents = useRef({});
   const editorRefs = useRef({});
   const monacoRefs = useRef({});
-  const [progress, setProgress] = useState(0); 
 
   useEffect(() => {
     const fetchCode = async () => {
@@ -46,54 +46,55 @@ const CodeEditorPage = () => {
           return;
         }
 
+
+        let storedCode = JSON.parse(localStorage.getItem(`codebase_${codebaseId}`) || '{}');
+
+        // If localStorage is empty, initialize with templates
+        if (Object.keys(storedCode).length === 0) {
+          storedCode = { ...currentTemplates };
+          localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(storedCode));
+        }
+
+        setContent(storedCode);
+
         const response = await axios.get("/api/get_code", {
           params: { user_id, codebase_id: codebaseId },
         });
 
         console.log("Fetched response:", response.data);
-    
-        let parsedCode = { ...sectionTemplates }; // Start with the default templates
 
-      if (response.data.code) {
-        try {
-          const codeString = response.data.code;
-          const sections = codeString.split(/# Section: /).filter(section => section.trim() !== "");
+        if (response.data.code) {
+          try {
+            const parsedCode = typeof response.data.code === "string"
+              ? JSON.parse(response.data.code)
+              : response.data.code;
 
-          sections.forEach(section => {
-            const sectionName = section.split("\n")[0].trim();
-            const sectionContent = section.split("\n").slice(1).join("\n").trim();
-            parsedCode[sectionName] = sectionContent;
-          });
-        } catch (error) {
-          console.error("Error parsing saved code:", error);
-          console.log("Raw response:", response.data.code);
+            setContent(parsedCode);
+            localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(parsedCode));
+          } catch (error) {
+            console.error("Error parsing saved code:", error);
+            console.log("Raw response:", response.data.code);
+            setContent(storedCode); // Fallback to localStorage/templates
+          }
         }
-      }
-
-      setContent(parsedCode); // Set content with all sections
-    } catch (error) {
+      } catch (error) {
         console.error("Error fetching code from backend:", error);
-        setContent(sectionTemplates);
       }
     };
 
     const fetchFilepaths = async () => {
-  
-  
       try {
-
-          const response = await axios.get("/api/get_filepaths");
-
-          console.log(response)
-
-          setFilepaths(response.data)
-      } catch(error) {
-
+        const response = await axios.get("/api/get_filepaths");
+        console.log(response)
+        setFilepaths(response.data)
+      } catch (error) {
+        console.log(error.message)
       }
-  }
+    }
+    fetchFilepaths()
 
-  fetchFilepaths()
-  fetchCode();
+
+    fetchCode();
   }, [codebaseId]);
 
   useEffect(() => {
@@ -103,7 +104,7 @@ const CodeEditorPage = () => {
     });
   }, [content]);
 
-  const saveCode = async (section, newValue) => {
+  const saveCode = (section, newValue) => {
     let isValid = true;
 
     switch (section) {
@@ -173,24 +174,22 @@ const CodeEditorPage = () => {
       return;
     }
 
+
     const updatedContent = { ...content, [section]: newValue };
     setContent(updatedContent);
-    try {
-      // Combine all sections into a single string
-      const fullCode = Object.keys(updatedContent)
-        .map(section => `# Section: ${section}\n${updatedContent[section]}`)
-        .join("\n\n");
-  
-      // Send the full code to the backend
-      await axios.post("/api/save_code", {
-        user_id,
-        codebase_id: codebaseId,
-        code: fullCode,
-      });
-      console.log("Code saved successfully");
-    } catch (error) {
-      console.error("Error saving code:", error);
-    }
+
+
+    const storedCode = JSON.parse(localStorage.getItem(`codebase_${codebaseId}`) || '{}');
+
+
+    const newStoredCode = {
+      ...storedCode,
+      [section]: newValue
+    };
+
+
+    localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(newStoredCode));
+    console.log(`Section ${section} saved to localStorage`);
   };
 
   const handleDropdownChange = async (section, value) => {
@@ -257,23 +256,19 @@ const CodeEditorPage = () => {
       setIsCodeRunning(true);
       setCodeOutput("Running code and generating graph... Please wait.");
 
-      // Combine all sections into a single string
-      const fullCode = Object.keys(content)
-        .map(section => `# Section: ${section}\n${content[section]}`)
+      const storedCode = JSON.parse(localStorage.getItem(`codebase_${codebaseId}`) || '{}');
+      const fullCode = Object.keys(storedCode)
+        .map(section => `# Section: ${section}\n${storedCode[section]}`)
         .join("\n\n");
 
-      // Save the combined code to the backend
-      await axios.post("/api/save_code", {
-        user_id,
-        codebase_id: codebaseId,
-        code: fullCode,
-      });
 
-      // Run the code
       const response = await axios.post("/api/run_code", {
         code: fullCode,
         user_id,
         codebase_id: codebaseId,
+        type: mode,
+        data_file_path: localStorage.getItem(`filepath_${codebaseId}`)
+
       });
 
       setCodeOutput(response.data.output || "No output received from server");
@@ -289,9 +284,9 @@ const CodeEditorPage = () => {
       setCodeOutput("Error running the code.");
     } finally {
       setTimeout(() => {
-      setIsCodeRunning(false);
-      setProgress(0); 
-        }, 1000);
+        setIsCodeRunning(false);
+        setProgress(0);
+      }, 1000);
     }
   };
 
@@ -299,7 +294,7 @@ const CodeEditorPage = () => {
     localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
   }
 
-  
+
 
   return (
     <div>
@@ -308,13 +303,13 @@ const CodeEditorPage = () => {
       <div className="container mx-auto max-w-[60%] ml-20 p-6">
 
         <h1 className="text-center font-bold text-4xl pb-10">Code Editor</h1>
-        <select  onChange={handleFilepathChange} className="bg-purple-500 text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-purple-700">
+        <select onChange={handleFilepathChange} className="bg-purple-500 text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-purple-700">
           <option value="-- Select a Filepath --" disabled selected>-- Select a Filepath --</option>
-            {filepaths.map((filepath, index) => {
-              return (
-                <option key={index} value={filepath}>{filepath}</option>
-                )
-            })}
+          {filepaths.map((filepath, index) => {
+            return (
+              <option key={index} value={filepath}>{filepath}</option>
+            )
+          })}
         </select>
         {Object.keys(currentTemplates).map((section) => (
           <div key={section} className="mb-6">
@@ -322,23 +317,18 @@ const CodeEditorPage = () => {
               {section.replace("-", " ")}
             </h2>
             <Editor
-  height="300px"
-  defaultLanguage="python"
-  theme="vs-dark"
-  value={content[section] || currentTemplates[section]}
-  onMount={(editor, monaco) => handleEditorMount(editor, monaco, section)}
-  options={{
-    fontSize: 14,
-    automaticLayout: true,
-    readOnly: false,
-    wordWrap: "on",
-    minimap: { enabled: false },
-    scrollbar: { vertical: "auto" },
-    renderWhitespace: "all",
-    readOnly: false, 
-  }}
-/>
-
+              height="300px"
+              defaultLanguage="python"
+              theme="vs-dark"
+              value={content[section] || currentTemplates[section]}
+              onMount={(editor, monaco) => handleEditorMount(editor, monaco, section)}
+              options={{
+                fontSize: 14, automaticLayout: true, readOnly: false, wordWrap: "on",
+                minimap: { enabled: false },
+                scrollbar: { vertical: "auto" },
+                renderWhitespace: "all",
+              }}
+            />
           </div>
         ))}
         <div className="text-center mt-6">
@@ -354,12 +344,12 @@ const CodeEditorPage = () => {
           <h2 className="text-xl font-semibold">Model Output</h2>
           {codeOutput && (
             <pre className="output-text">{codeOutput}</pre>
-          )}        
+          )}
           {img && <img src={img} alt="Visualization" className="mt-4 mx-auto" />}
-      </div>
+        </div>
       </div>
       <VerticalProgressBar />
-      <QueryBox />
+      {/* <QueryBox /> */}
       <Footer />
     </div>
   );

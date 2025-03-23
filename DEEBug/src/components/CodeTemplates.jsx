@@ -52,7 +52,7 @@ activation_val_1 = 'sigmoid'
 activation_val_2 = 'sigmoid'
 activation_val_3 = 'sigmoid'
 
-def build_model():
+def build_model(output_dir=None):
     """Define the DNN model."""
     model = Sequential([
         Dense(2, input_dim=input_dim_val, kernel_initializer=kernel_initializer_1, activation=activation_val_1),
@@ -67,12 +67,13 @@ def build_model():
     sys.stdout = summary_str
     model.summary()
     sys.stdout = original_stdout
-    with open('model_summary_before_training.txt', 'w') as f:
+    with open(os.path.join(output_dir, 'model_summary_before_training.txt'), 'w') as f:
         f.write(summary_str.getvalue())
     
     return model`,
     "training-configuration": `# Section: training-configuration
 from tensorflow.keras.optimizers import Adam
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
 from CustomCallback import EnhancedLoggingCallback
 
 compile_loss = 'binary_crossentropy'
@@ -83,17 +84,17 @@ split1_random_state = 42
 split2_test_size = 0.2
 split2_random_state = 42
 
-def train_model(model, data, labels, model_name):
+def train_model(model, data, labels, model_name, output_dir=None):
     """Train the model with the given data."""
     model.compile(loss=compile_loss, optimizer=compile_optimizer, metrics=[compile_metrics])
     
     if labels is not None:
-        X_train, X_test = train_test_split(data, labels, test_size=split1_test_size, random_state=split1_random_state)
+        X_train, X_test, Y_train, Y_test = train_test_split(data, labels, test_size=split1_test_size, random_state=split1_random_state)
     else:
         X_train, X_test = train_test_split(data, test_size=split2_test_size, random_state=split2_random_state)
         Y_train, Y_test = None, None
     
-    callback_filename = model_name + "_runtimeinfo.csv"
+    callback_filename = os.path.join(output_dir, f"{model_name}_runtimeinfo.csv")
     train_dataset = tf.data.Dataset.from_tensor_slices((X_train, Y_train if Y_train is not None else X_train)).shuffle(10).batch(32)
     callback = EnhancedLoggingCallback(train_dataset, callback_filename)
     callback.verbose = True
@@ -104,7 +105,7 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support, r
 import json
 import csv
 
-def evaluate_model(model, test_data, test_labels, history=None):
+def evaluate_model(model, test_data, test_labels, history=None, output_dir=None):
     """Evaluate the trained supervised model and save detailed metrics."""
     loss, accuracy = model.evaluate(test_data, test_labels, verbose=0)
     predictions = model.predict(test_data, verbose=0)
@@ -127,7 +128,7 @@ def evaluate_model(model, test_data, test_labels, history=None):
             'confusion_matrix': confusion_matrix(test_labels, predicted_labels).tolist()
         })
     
-        metrics_csv_filename = "test_model_results.csv"
+        metrics_csv_filename = os.path.join(output_dir, "test_model_results.csv")
         with open(metrics_csv_filename, 'w', newline='') as f:
             writer = csv.writer(f)
             if history and hasattr(history, 'history'):
@@ -169,7 +170,7 @@ plot3_label = 'Train Loss'
 plot4_history = 'val_loss'
 plot4_label = 'Val Loss'
 
-def visualize_results(history):
+def visualize_results(history, output_dir=None):
     """Visualize training results."""
     plt.figure()
     plt.plot(history.history[plot1_history], label=plot1_label)
@@ -183,6 +184,7 @@ def visualize_results(history):
     plt.xlabel('Epoch')
     plt.ylabel('Value')
     plt.legend()
+    plt.savefig(os.path.join(output_dir, 'training_plot.png'))
     plt.close()`,
 };
 
@@ -225,7 +227,7 @@ from tensorflow.keras.layers import Dense
 from io import StringIO
 import sys
 
-def build_model():
+def build_model(output_dir=None):
     """Define the DNN model."""
     model = Sequential([
         Dense(4, input_dim=2, kernel_initializer='uniform', activation='relu'),
@@ -241,15 +243,16 @@ def build_model():
     sys.stdout = summary_str
     model.summary()
     sys.stdout = original_stdout
-    with open('model_summary_before_training.txt', 'w') as f:
+    with open(os.path.join(output_dir, 'model_summary_before_training.txt'), 'w') as f:
         f.write(summary_str.getvalue())
     
     return model`,
     "training-configuration": `# Section: training-configuration
 from tensorflow.keras.optimizers import Adam
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
 from CustomCallback import EnhancedLoggingCallback
 
-def train_model(model, data, labels, model_name):
+def train_model(model, data, labels, model_name, output_dir=None):
     """Train the model with the given data."""
     if labels is None:
         model.compile(loss='mse', optimizer=Adam(learning_rate=0.001), metrics=['mse'])
@@ -262,7 +265,7 @@ def train_model(model, data, labels, model_name):
         X_train, X_test = train_test_split(data, test_size=0.2, random_state=42)
         Y_train, Y_test = X_train, X_test
     
-    callback_filename = model_name + "_runtimeinfo.csv"
+    callback_filename = os.path.join(output_dir, f"{model_name}_runtimeinfo.csv")
     train_dataset = tf.data.Dataset.from_tensor_slices((X_train, Y_train)).shuffle(10).batch(32)
     callback = EnhancedLoggingCallback(train_dataset, callback_filename)
     callback.verbose = True
@@ -274,7 +277,7 @@ import numpy as np
 import json
 import csv
 
-def evaluate_model(model, test_data, test_labels=None, history=None):
+def evaluate_model(model, test_data, test_labels=None, history=None, output_dir=None):
     """Evaluate the trained unsupervised autoencoder model using reconstruction metrics."""
     if hasattr(test_data, 'values'):
         test_data = test_data.values
@@ -296,7 +299,7 @@ def evaluate_model(model, test_data, test_labels=None, history=None):
         'explained_variance_ratio': float(explained_variance_ratio)
     }
     
-    metrics_csv_filename = "test_model_results.csv"
+    metrics_csv_filename = os.path.join(output_dir, "test_model_results.csv")
     with open(metrics_csv_filename, 'w', newline='') as f:
         writer = csv.writer(f)
         
@@ -337,7 +340,7 @@ def evaluate_model(model, test_data, test_labels=None, history=None):
     "visualization": `# Section: visualization
 import matplotlib.pyplot as plt
 
-def visualize_results(history):
+def visualize_results(history, output_dir=None):
     """Visualize training results."""
     plt.figure(figsize=(10, 5))
     
@@ -360,7 +363,7 @@ def visualize_results(history):
     plt.legend()
     
     plt.tight_layout()
-    plt.savefig('training_history.png')
+    plt.savefig(os.path.join(output_dir, 'training_history.png'))
     plt.close()`,
 };
 
