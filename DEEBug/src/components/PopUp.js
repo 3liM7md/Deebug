@@ -5,13 +5,14 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom"; // Import useNavigate for redirection
 import Swal from "sweetalert2";
 
-export default function PopupGfg({ open, closePopup, refreshCodebases }) {  
+export default function PopupGfg({ open, closePopup, refreshCodebases }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const userId = sessionStorage.getItem("userId");
     const sessionToken = sessionStorage.getItem("session_token");
     const [modelType, setModelType] = useState("");
     const navigate = useNavigate();
+    const [isSupervised, setIsSupervised] = useState(true);
     
     const AddCodebase = async () => {
         if (!title.trim() || !description.trim()) {
@@ -22,9 +23,10 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
         const newCodebase = {
             userId: userId,
             session_token: sessionToken,
-            title: title,
-            description: description,
-            modelType: modelType,
+            title,
+            description,
+            isSupervised,
+            mode: isSupervised ? "supervised" : "unsupervised", // Add mode to the request
         };
 
         try {
@@ -43,10 +45,15 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
 
             const createdCodebaseId = response.data.codebaseId;
 
+            sessionStorage.setItem("mode", isSupervised ? "supervised" : "unsupervised");
+
             Swal.fire("Success!", "Codebase added successfully!", "success").then(() => {
                 closePopup();
                 refreshCodebases();
-                navigate(`/codebase/edit/${createdCodebaseId}/data-preparation`);
+                navigate(`/codebase/edit/${createdCodebaseId}/data-preparation`, {
+                    state: { mode: isSupervised ? "supervised" : "unsupervised" },
+                }
+                );
             });
         } catch (error) {
             console.error("❌ Error adding codebase:", error);
@@ -94,6 +101,23 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
                         border: "1px solid #ccc",
                     }}
                 />
+                <div style={{ marginBottom: "20px" }}>
+                    <label style={{ marginRight: "10px" }}>Learning Type:</label>
+                    <label>
+                        <input
+                            type="radio"
+                            checked={isSupervised}
+                            onChange={() => setIsSupervised(true)}
+                        /> Supervised
+                    </label>
+                    <label style={{ marginLeft: "20px" }}>
+                        <input
+                            type="radio"
+                            checked={!isSupervised}
+                            onChange={() => setIsSupervised(false)}
+                        /> Unsupervised
+                    </label>
+                </div>
                 {/* <select value={modelType} onChange={ (e) => setModelType(e.target.value) } style={{ width: "100%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
                     <option value="Supervised">Supervised</option>
                     <option value="Unsupervised">Unsupervised</option>

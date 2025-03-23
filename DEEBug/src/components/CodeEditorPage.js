@@ -1,70 +1,41 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
+import axios from 'axios';
 import NavBar from "./NavBar";
-import axios from "axios";
 import Swal from "sweetalert2";
 import QueryBox from "./QueryBox"; 
 import VerticalProgressBar from "./VerticalProgressBar"; 
 import { Editor } from "@monaco-editor/react";
+import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "./CodeTemplates";
 
-const sectionTemplates = {
-  "data-preparation": `# Section: data-preparation
-import pandas as pd
-
-def load_data():
-    """Load data from CSV file."""
-    df = pd.read_csv()  # Users can modify only 'filepath'
-    return df`,
-
-  "model-definition": `# Section: model-definition
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import Dense
-
-def build_model():
-    """Define the machine learning model."""
-    model = Sequential([
-        Dense(64, activation='relu', input_shape=(10,)),  # Users can modify layers inside Sequential
-        Dense(1, activation='sigmoid')
-    ])
-    return model`,
-
-  "training-configuration": `# Section: training-configuration
-def train_model(model, data, labels):
-    """Train the model with the given data."""
-    model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
-    history = model.fit(data, labels, epochs=10, batch_size=32)  # Users can modify epochs and batch_size
-    return history`,
-
-  "evaluation": `# Section: evaluation
-def evaluate_model(model, test_data, test_labels):
-    """Evaluate the trained model."""
-    loss, accuracy = model.evaluate(test_data, test_labels)  # Users cannot modify loss and accuracy variables
-    return {'loss': loss, 'accuracy': accuracy}`,
-
-  "visualization": `# Section: visualization
-import matplotlib.pyplot as plt
-
-def visualize_results(history):
-    """Visualize training results."""
-    plt.plot(history.history['accuracy'], label='accuracy')  # Users can modify labels, colors, styles
-    plt.plot(history.history['loss'], label='loss')
-    plt.legend()
-    plt.show()`
-};
-
+const sections = [
+  "data-preparation",
+  "model-definition",
+  "training-configuration",
+  "evaluation",
+  "visualization",
+  "output"
+];
 
 const CodeEditorPage = () => {
-  const { codebaseId } = useParams();
+  const { codebaseId, section } = useParams();
+  const { state } = useLocation();
   const navigate = useNavigate();
-  const [content, setContent] = useState(sectionTemplates);
+  const [content, setContent] = useState({});
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
-  const [img, setImg] = useState("");
+  const [img, setImg] = useState("")
   const [dropdownValues, setDropdownValues] = useState({});
   const [filepaths, setFilepaths] = useState([]);
   const user_id = sessionStorage.getItem("useId");
+  const [mode, setMode] = useState(state?.mode || sessionStorage.getItem("mode") || "supervised");
+  const currentTemplates = mode === "supervised" ? supervisedTemplates : unsupervisedTemplates;
+
+  const lastValidContents = useRef({});
+  const editorRefs = useRef({});
+  const monacoRefs = useRef({});
   const [progress, setProgress] = useState(0); 
 
   useEffect(() => {
@@ -74,11 +45,11 @@ const CodeEditorPage = () => {
           console.error("No user ID found in sessionStorage");
           return;
         }
-    
+
         const response = await axios.get("/api/get_code", {
           params: { user_id, codebase_id: codebaseId },
         });
-    
+
         console.log("Fetched response:", response.data);
     
         let parsedCode = { ...sectionTemplates }; // Start with the default templates
@@ -120,46 +91,78 @@ const CodeEditorPage = () => {
 
       }
   }
-    
+
   fetchFilepaths()
   fetchCode();
   }, [codebaseId]);
-  
+
+  useEffect(() => {
+    // Update refs when content changes
+    Object.keys(content).forEach((section) => {
+      lastValidContents.current[section] = content[section];
+    });
+  }, [content]);
+
   const saveCode = async (section, newValue) => {
     let isValid = true;
 
     switch (section) {
       case "data-preparation":
-  isValid = /^# Section: data-preparation\nimport pandas as pd\n\n\ndef load_data\(filepath\):\n\s{4}""".*?"""\n\s{4}df = pd\.read_csv\(filepath\)\n\s{4}return df$/s.test(newValue);
-  break;
+        if (mode === "supervised") {
+          isValid = newValue.includes("X = df[") &&
+            newValue.includes("Y = df['Label']") &&
+            newValue.includes("train_test_split");
+        } else { // Unsupervised
+          isValid = newValue.includes("X = ") &&
+            newValue.includes("Y = None") &&
+            newValue.includes("train_test_split");
+        }
+        break;
 
-case "model-definition":
-  isValid = newValue.includes("Sequential([") &&
-            newValue.includes("Dense") &&
-            !newValue.includes("def build_model():") &&
-            !newValue.includes("return model");
-  break;
+      case "model-definition":
+        isValid = newValue.includes("Sequential([") &&
+          newValue.includes("Dense(");
+        if (mode === "unsupervised") {
+          isValid = isValid && newValue.match(/Dense\(.*input_dim=2.*\)/) &&
+            newValue.match(/Dense\(2.*activation=['\"]sigmoid['\"]\)/);
+        }
+        break;
 
-case "training-configuration":
-  isValid = newValue.includes("model.fit(") &&
-            newValue.includes("epochs=") &&
-            newValue.includes("batch_size=") &&
-            !newValue.includes("def train_model(") &&
-            !newValue.includes("return history");
-  break;
+      case "training-configuration":
+        if (mode === "supervised") {
+          isValid = newValue.includes("model.compile") &&
+            newValue.includes("binary_crossentropy") &&
+            newValue.includes("model.fit");
+        } else { // Unsupervised
+          isValid = newValue.includes("model.compile") &&
+            newValue.includes("'mse'") &&
+            newValue.includes("model.fit");
+        }
+        break;
 
-case "evaluation":
-  isValid = newValue.includes("loss") &&
+      case "evaluation":
+        if (mode === "supervised") {
+          isValid = newValue.includes("loss") &&
             newValue.includes("accuracy") &&
-            newValue.includes("return {'loss': loss, 'accuracy': accuracy}") &&
-            !newValue.includes("def evaluate_model(");
-  break;
+            newValue.includes("confusion_matrix");
+        } else { // Unsupervised
+          isValid = newValue.includes("mean_squared_error") &&
+            newValue.includes("mean_absolute_error") &&
+            newValue.includes("explained_variance_ratio");
+        }
+        break;
 
-case "visualization":
-  isValid = newValue.includes("plt.plot(") &&
-            newValue.includes("label=") &&
-            !newValue.includes("def visualize_results(");
-  break;
+      case "visualization":
+        if (mode === "supervised") {
+          isValid = newValue.includes("plt.plot") &&
+            newValue.includes("accuracy") &&
+            newValue.includes("loss");
+        } else { // Unsupervised
+          isValid = newValue.includes("plt.subplot") &&
+            newValue.includes("MSE") &&
+            newValue.includes("Loss");
+        }
+        break;
 
       default:
         isValid = false;
@@ -189,9 +192,6 @@ case "visualization":
       console.error("Error saving code:", error);
     }
   };
-  
-  
-  
 
   const handleDropdownChange = async (section, value) => {
     setDropdownValues((prev) => ({ ...prev, [section]: value }));
@@ -205,6 +205,51 @@ case "visualization":
     } catch (error) {
       console.error("Error saving dropdown selection:", error);
     }
+  };
+
+  const handleEditorMount = (editor, monaco, section) => {
+    editorRefs.current[section] = editor;
+    monacoRefs.current[section] = monaco;
+
+    // Initialize last valid content
+    lastValidContents.current[section] = content[section] || currentTemplates[section];
+
+    // Set up change listener
+    editor.onDidChangeModelContent((event) => {
+      // Dynamically calculate editable ranges based on the current content
+      const editableRanges = getEditableRanges(content[section] || currentTemplates[section]);
+
+      if (!editableRanges[mode][section]) return;
+
+      const changes = event.changes;
+      const currentValue = editor.getValue();
+      const sectionRanges = editableRanges[mode][section].map(range =>
+        new monaco.Range(range.startLine, range.startCol, range.endLine, range.endCol)
+      );
+
+      // Check if any change is outside editable ranges
+      const invalidChange = changes.some(change => {
+        const changeRange = new monaco.Range(
+          change.range.startLineNumber,
+          change.range.startColumn + 1,
+          change.range.endLineNumber,
+          change.range.endColumn
+        );
+
+        return !sectionRanges.some(editableRange =>
+          monaco.Range.areIntersecting(changeRange, editableRange)
+        );
+      });
+
+      if (invalidChange) {
+        // Revert to last valid content
+        editor.setValue(lastValidContents.current[section]);
+      } else {
+        // Update last valid content if all changes are valid
+        lastValidContents.current[section] = currentValue;
+        saveCode(section, currentValue);
+      }
+    });
   };
 
   const runCode = async () => {
@@ -271,15 +316,17 @@ case "visualization":
                 )
             })}
         </select>
-        {Object.keys(sectionTemplates).map((section) => (
+        {Object.keys(currentTemplates).map((section) => (
           <div key={section} className="mb-6">
-            <h2 className="font-bold text-2xl pb-4 capitalize">{section.replace("-", " ")}</h2>
+            <h2 className="font-bold text-2xl pb-4 capitalize">
+              {section.replace("-", " ")}
+            </h2>
             <Editor
   height="300px"
   defaultLanguage="python"
   theme="vs-dark"
-  value={content[section] || sectionTemplates[section]}
-  onChange={(newValue) => saveCode(section, newValue)}
+  value={content[section] || currentTemplates[section]}
+  onMount={(editor, monaco) => handleEditorMount(editor, monaco, section)}
   options={{
     fontSize: 14,
     automaticLayout: true,

@@ -1,12 +1,7 @@
 import { Editor } from "@monaco-editor/react";
-<<<<<<< HEAD
-import { useState, useRef, useEffect } from "react";
-import Swal from "sweetalert2";
-=======
 import { useState, useRef,  useEffect } from "react"; // Added useRef
 import axios from "axios";
 import { useParams } from "react-router-dom"; //  Get codebaseId from URL
->>>>>>> d216b2d0d09137086abf0a5f55a4957596f2d6c3
 
 const dataPreparationTemplate = `# Data Preparation
 import pandas as pd
