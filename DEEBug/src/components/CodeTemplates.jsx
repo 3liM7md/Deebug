@@ -387,7 +387,7 @@ let getEditableRanges = (content) => {
     let supDataPrepRestriction = findLineNumber(content || supervisedTemplates["data-preparation"], "# Cannot change anything below this line");
     let supModelDefRestriction = findLineNumber(content || supervisedTemplates["model-definition"], "# Cannot change anything below this");
     let unsupDataPrepRestriction = findLineNumber(content || unsupervisedTemplates["data-preparation"], "# Cannot change anything below this");
-    let unsupModelDefRestriction = findLineNumber(content || unsupervisedTemplates["model-definition", "# FIXED LINES BELOW (User cannot change)"])
+    let unsupModelDefRestriction = findLineNumber(content || unsupervisedTemplates["model-definition"], "# FIXED LINES BELOW (User cannot change)")
     return {
         // Editable Ranges
         supervised: {
@@ -461,7 +461,7 @@ let getEditableRanges = (content) => {
             ],
             "model-definition": [
                 { startLine: 8, startCol: 1, endCol:100, endLine: 8 }, // import
-                { startLine: 16, startCol: 1, endLine: unsupModelDefRestriction, endCol: 100 }, // 
+                { startLine: 16, startCol: 1, endCol: 100, endLine: unsupModelDefRestriction}, // 
             ],
             "training-configuration": [
                 { startLine: 4, startCol: 1, endLine: 4, endCol: 100 }, // import
