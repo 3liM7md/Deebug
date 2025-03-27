@@ -12,9 +12,9 @@ const PasswordResetRequest = () => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
-      };
+    };
     
-      const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         console.log("Login Data Submitted:", formData);
 
@@ -44,8 +44,7 @@ const PasswordResetRequest = () => {
             console.error("Failed to send password reset request:", error);
             setError("Failed to send password reset request. Please try again.");
         }
-        
-      };
+    };
 
 
     return (
