@@ -1,20 +1,13 @@
-FROM node:20-alpine as build
-
-WORKDIR /usr/src/app/frontend
-
-COPY package.json package-lock.json ./
-
-RUN npm ci --only=production
-
 FROM node:20-alpine
 
 WORKDIR /usr/src/app/frontend
 
-COPY --from=build /usr/src/app/frontend/node_modules ./node_modules
-COPY package.json .env tailwind.config.js ./
-COPY ./public ./public
-COPY ./src ./src
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY .env tailwind.config.js ./
+COPY public ./public
+COPY src ./src
 
 EXPOSE 3000
-
 CMD ["npm", "start"]

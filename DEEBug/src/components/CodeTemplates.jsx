@@ -363,7 +363,7 @@ def visualize_results(history, output_dir=None):
     plt.legend()
     
     plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, 'training_history.png'))
+    plt.savefig(os.path.join(output_dir, 'training_plot.png'))
     plt.close()`,
 };
 

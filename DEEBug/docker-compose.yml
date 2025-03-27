@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dev_Dockerfile
     ports:
-      - "3000:3000"    
+      - "3000:3000"
     environment:
       - NODE_ENV=development
       - CHOKIDAR_USEPOLLING=true
@@ -13,14 +13,14 @@ services:
       - shared-network
     develop:
       watch:
-       - action: sync
-         path: .
-         target: /usr/src/app/frontend
-         ignore: 
-           - node_modules/
-           - backend/
-       - action: rebuild
-         path: package.json
+        - action: sync
+          path: .
+          target: /usr/src/app/frontend
+          ignore:
+            - node_modules/
+            - backend/
+        - action: rebuild
+          path: package.json
 
   backend:
     container_name: backend
@@ -32,15 +32,19 @@ services:
     environment:
       - FLASK_ENV=development
       - FLASK_APP=app.py
+      - PYTHONUNBUFFERED=1
+      - PYTHONIOENCODING=UTF-8
     networks:
       - shared-network
     develop:
       watch:
-       - action: rebuild
-         path: ./backend
-         target: /usr/src/app/backend
-         ignore: 
-           - __pycache__/
+        - action: sync
+          path: ./backend
+          target: /usr/src/app
+          ignore:
+            - __pycache__/
+        - action: rebuild
+          path: ./backend/requirements.txt
 
 networks:
   shared-network:
