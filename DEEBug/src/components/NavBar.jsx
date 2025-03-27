@@ -38,26 +38,6 @@ const NavBar = ({ currentStep, progress }) => {
             </Link>
         </div>
       </div>
-
-      {/* Progress Line */}
-      <div className="relative w-full max-w-7xl h-5 bg-gray-300 rounded-full">
-        {/* Green progress bar */}
-        <div
-          className="absolute top-0 left-0 h-5 bg-green-500 rounded-full transition-all duration-300"
-          style={{ width: `${progressPercentage}%` }}
-        ></div>
-
-        {/* Percentage Text (Centered in Green Part) */}
-        <div
-          className="absolute pl-8 top-1/2 text-white text-sm font-semibold"
-          style={{
-            left: `${progressPercentage / 2}%`,
-            transform: "translate(-50%, -50%)",
-          }}
-        >
-          {Math.round(progressPercentage)}%
-        </div>
-      </div>
     </div>
     );
 };
