@@ -15,9 +15,14 @@ def load_data(filepath):
     try:
         df = pd.read_csv(filepath)
         
+        Feature_1 = 'Feature_1' # Alter this value
+        Feature_2 = 'Feature_2' # Alter this value 
+
         # MANDATORY: User must define features (X)
         X = df[['Feature_1', 'Feature_2']]
         
+        Label = 'Label' # Alter this value
+
         # MANDATORY: User must define Y (label)
         Y = df['Label'] if 'Label' in df.columns else None
 
@@ -390,16 +395,16 @@ let getEditableRanges = (content) => {
                 // import ------- cant add more than 1 dont know how to implement that
                 { startLine: 6, startCol: 1, endLine: 6, endCol: 100 },
                 // X feature selection (line 10 in Python code)
-                { startLine: 13, startCol: 17, endLine: 13, endCol: 100 },
-                // Y label selection (line 13)
-                { startLine: 16, startCol: 16, endLine: 16, endCol: 100 },
+                { startLine: 12, startCol: 20, endLine: 12, endCol: 100 },
+                { startLine: 13, startCol: 20, endLine: 13, endCol: 100 },
+                { startLine: 18, startCol: 17, endLine: 18, endCol: 100 },
                 // lines to add preprocessing
-                { startLine: 25, startCol: 1, endLine: supDataPrepRestriction, endCol: 100 },
+                { startLine: 30, startCol: 1, endLine: supDataPrepRestriction, endCol: 100 },
                 // train_test_split and random_state params
-                { startLine: 18, startCol: 22, endLine: 18, endCol: 99 }, // test_size_1
-                { startLine: 19, startCol: 25, endLine: 19, endCol: 99 }, // random_state_1
-                { startLine: 21, startCol: 22, endLine: 21, endCol: 99 }, // test_size_2        
-                { startLine: 22, startCol: 25, endLine: 22, endCol: 99 }, // random_state_2
+                { startLine: 23, startCol: 22, endLine: 23, endCol: 99 }, // test_size_1
+                { startLine: 24, startCol: 25, endLine: 24, endCol: 99 }, // random_state_1
+                { startLine: 26, startCol: 22, endLine: 26, endCol: 99 }, // test_size_2        
+                { startLine: 27, startCol: 25, endLine: 27, endCol: 99 }, // random_state_2
             ],
             "model-definition": [
                 // import ------- cant add more than 1 dont know how to implement that
