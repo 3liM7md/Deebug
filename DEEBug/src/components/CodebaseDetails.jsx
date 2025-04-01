@@ -13,9 +13,6 @@ const CodebaseDetails = () => {
         setFormData({ ...formData, [e.target.name]: e.target.value })
         console.log(formData)
     }
-    function setModelType(type) {
-        setFormData({ ...formData, modelType: type });
-    }
 
 
     const changeCodebaseDetails = async (e) => {
@@ -68,9 +65,21 @@ const CodebaseDetails = () => {
                         </div>
 
                         <div className='flex flex-col'>
-                            <select value={setModelType} onChange={(e) => setModelType(e.target.value)} style={{ width: "100%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
-                                <option value="Supervised">Supervised</option>
-                                <option value="Unsupervised">Unsupervised</option>
+                            <select name='modelType' onChange={handleChange} style={{ width: "100%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
+                                
+                                
+                                {codebaseDetails.modelType == "Unsupervised"? 
+                                <>
+                                    <option value="Unsupervised">Unsupervised</option>
+                                    <option value="Supervised">Supervised</option>
+                                </>
+                                :
+                                <>
+                                    <option value="Supervised">Supervised</option>
+                                    <option value="Unsupervised">Unsupervised</option>
+                                </> 
+                                
+                                }
                             </select>
                         </div>
 
@@ -96,7 +105,6 @@ const CodebaseDetails = () => {
 
             </div>
 
-            <p><strong>Model Type:</strong> {codebaseDetails.modelType || 'N/A'}</p>
         </div>
     );
 };
