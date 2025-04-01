@@ -364,7 +364,7 @@ const parseBackendCode = (code) => {
         </select>
         {Object.keys(currentTemplates).map((section) => (
           <div key={section} className="mb-6">
-            <h2 className="font-bold text-2xl pb-4 capitalize">
+            <h2 id={section} className="scroll-mt-32 font-bold text-2xl pb-4 capitalize">
               {section.replace("-", " ")}
             </h2>
             <Editor
