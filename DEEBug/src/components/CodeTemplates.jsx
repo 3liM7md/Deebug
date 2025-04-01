@@ -15,9 +15,14 @@ def load_data(filepath):
     try:
         df = pd.read_csv(filepath)
         
+        Feature_1 = 'Feature_1' # Alter this value
+        Feature_2 = 'Feature_2' # Alter this value 
+
         # MANDATORY: User must define features (X)
         X = df[['Feature_1', 'Feature_2']]
         
+        Label = 'Label' # Alter this value
+
         # MANDATORY: User must define Y (label)
         Y = df['Label'] if 'Label' in df.columns else None
 
@@ -382,7 +387,7 @@ let getEditableRanges = (content) => {
     let supDataPrepRestriction = findLineNumber(content || supervisedTemplates["data-preparation"], "# Cannot change anything below this line");
     let supModelDefRestriction = findLineNumber(content || supervisedTemplates["model-definition"], "# Cannot change anything below this");
     let unsupDataPrepRestriction = findLineNumber(content || unsupervisedTemplates["data-preparation"], "# Cannot change anything below this");
-    let unsupModelDefRestriction = findLineNumber(content || unsupervisedTemplates["model-definition", "# FIXED LINES BELOW (User cannot change)"])
+    let unsupModelDefRestriction = findLineNumber(content || unsupervisedTemplates["model-definition"], "# FIXED LINES BELOW (User cannot change)")
     return {
         // Editable Ranges
         supervised: {
@@ -390,27 +395,27 @@ let getEditableRanges = (content) => {
                 // import ------- cant add more than 1 dont know how to implement that
                 { startLine: 6, startCol: 1, endLine: 6, endCol: 100 },
                 // X feature selection (line 10 in Python code)
-                { startLine: 13, startCol: 17, endLine: 13, endCol: 100 },
-                // Y label selection (line 13)
-                { startLine: 16, startCol: 16, endLine: 16, endCol: 100 },
+                { startLine: 12, startCol: 20, endLine: 12, endCol: 100 },
+                { startLine: 13, startCol: 20, endLine: 13, endCol: 100 },
+                { startLine: 18, startCol: 17, endLine: 18, endCol: 100 },
                 // lines to add preprocessing
-                { startLine: 25, startCol: 1, endLine: supDataPrepRestriction, endCol: 100 },
+                { startLine: 30, startCol: 1, endLine: supDataPrepRestriction, endCol: 100 },
                 // train_test_split and random_state params
-                { startLine: 18, startCol: 22, endLine: 18, endCol: 99 }, // test_size_1
-                { startLine: 19, startCol: 25, endLine: 19, endCol: 99 }, // random_state_1
-                { startLine: 21, startCol: 22, endLine: 21, endCol: 99 }, // test_size_2        
-                { startLine: 22, startCol: 25, endLine: 22, endCol: 99 }, // random_state_2
+                { startLine: 23, startCol: 22, endLine: 23, endCol: 99 }, // test_size_1
+                { startLine: 24, startCol: 25, endLine: 24, endCol: 99 }, // random_state_1
+                { startLine: 26, startCol: 22, endLine: 26, endCol: 99 }, // test_size_2        
+                { startLine: 27, startCol: 25, endLine: 27, endCol: 99 }, // random_state_2
             ],
             "model-definition": [
                 // import ------- cant add more than 1 dont know how to implement that
                 { startLine: 8, startCol: 1, endLine: 8, endCol: 100 },
-                { startLine: 9, startCol: 17, endLine: 9, endCol: 100},
-                { startLine: 10, startCol: 25, endLine: 10, endCol: 100},
-                { startLine: 11, startCol: 25, endLine: 11, endCol: 100},
-                { startLine: 12, startCol: 25, endLine: 12, endCol: 100},
-                { startLine: 13, startCol: 10, endLine: 13, endCol: 100},
-                { startLine: 14, startCol: 10, endLine: 14, endCol: 100},
-                { startLine: 15, startCol: 10, endLine: 15, endCol: 100},
+                { startLine: 9, startCol: 17, endLine: 9, endCol: 100 },
+                { startLine: 10, startCol: 25, endLine: 10, endCol: 100 },
+                { startLine: 11, startCol: 25, endLine: 11, endCol: 100 },
+                { startLine: 12, startCol: 25, endLine: 12, endCol: 100 },
+                { startLine: 13, startCol: 10, endLine: 13, endCol: 100 },
+                { startLine: 14, startCol: 10, endLine: 14, endCol: 100 },
+                { startLine: 15, startCol: 10, endLine: 15, endCol: 100 },
                 // All layers (full layer definitions)
                 { startLine: 20, startCol: 1, endLine: supModelDefRestriction, endCol: 100 },   // First 2 layers
             ],
@@ -455,8 +460,8 @@ let getEditableRanges = (content) => {
                 { startLine: 22, startCol: 1, endLine: unsupDataPrepRestriction, endCol: 100 },
             ],
             "model-definition": [
-                { startLine: 8, startCol: 1, endCol:100, endLine: 8 }, // import
-                { startLine: 16, startCol: 1, endLine: unsupModelDefRestriction, endCol: 100 }, // 
+                { startLine: 8, startCol: 1, endCol: 100, endLine: 8 }, // import
+                { startLine: 16, startCol: 1, endCol: 100, endLine: unsupModelDefRestriction }, // 
             ],
             "training-configuration": [
                 { startLine: 4, startCol: 1, endLine: 4, endCol: 100 }, // import
