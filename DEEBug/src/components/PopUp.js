@@ -122,7 +122,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
                     <option value="Supervised">Supervised</option>
                     <option value="Unsupervised">Unsupervised</option>
                 </select> */}
-                <div style={{ display: "flex", marginBottom: "30px" }}>
+                {/* <div style={{ display: "flex", marginBottom: "30px" }}>
                     <div
                         onClick={() => setModelType("Supervised")}
                         style={{
@@ -152,7 +152,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
                     >
                         Unsupervised
                     </div>
-                </div>
+                </div> */}
                 
                 <button
                     onClick={AddCodebase}

@@ -49,37 +49,88 @@ const CodeEditorPage = () => {
 
         let storedCode = JSON.parse(localStorage.getItem(`codebase_${codebaseId}`) || '{}');
 
-        // If localStorage is empty, initialize with templates
+        // First try to get code from backend if localStorage is empty
         if (Object.keys(storedCode).length === 0) {
-          storedCode = { ...currentTemplates };
-          localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(storedCode));
+          const response = await axios.get("/api/get_code", {
+            params: { user_id, codebase_id: codebaseId },
+          });
+
+          if (response.data.code && typeof response.data.code === "string" &&
+            response.data.code !== "# New Codebase\n\n# Start coding here...") {
+            try {
+              // Parse the backend code into sections
+              const backendCode = response.data.code;
+              const sections = backendCode.split('# Section: ');
+              const parsedCode = {};
+
+              sections.forEach(section => {
+                if (section.trim()) {
+                  const sectionNameEnd = section.indexOf('\n');
+                  const sectionName = section.substring(0, sectionNameEnd).trim();
+                  const sectionContent = section.substring(sectionNameEnd).trim();
+                  parsedCode[sectionName] = sectionContent;
+                }
+              });
+
+              if (Object.keys(parsedCode).length > 0) {
+                storedCode = parsedCode;
+                localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(parsedCode));
+              } else {
+                // Fallback to templates if parsing fails
+                storedCode = { ...currentTemplates };
+                localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(storedCode));
+              }
+            } catch (error) {
+              console.error("Error parsing backend code:", error);
+              storedCode = { ...currentTemplates };
+              localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(storedCode));
+            }
+          } else {
+            // Initialize with templates if no backend code exists
+            storedCode = { ...currentTemplates };
+            localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(storedCode));
+          }
         }
 
         setContent(storedCode);
 
-        const response = await axios.get("/api/get_code", {
+        // Additional check to sync with backend (original code)
+        const syncResponse = await axios.get("/api/get_code", {
           params: { user_id, codebase_id: codebaseId },
         });
 
-        console.log("Fetched response:", response.data);
-
-        if (response.data.code) {
+        if (syncResponse.data.code && typeof syncResponse.data.code === "string" &&
+          syncResponse.data.code !== "# New Codebase\n\n# Start coding here...") {
           try {
-            const parsedCode = typeof response.data.code === "string"
-              ? JSON.parse(response.data.code)
-              : response.data.code;
-
-            setContent(parsedCode);
-            localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(parsedCode));
+            const parsedCode = parseBackendCode(syncResponse.data.code);
+            if (Object.keys(parsedCode).length > 0) {
+              setContent(parsedCode);
+              localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(parsedCode));
+            }
           } catch (error) {
             console.error("Error parsing saved code:", error);
-            console.log("Raw response:", response.data.code);
-            setContent(storedCode); // Fallback to localStorage/templates
           }
         }
       } catch (error) {
         console.error("Error fetching code from backend:", error);
       }
+    };
+
+    // Helper function to parse backend code into sections
+    const parseBackendCode = (code) => {
+      const sections = code.split('# Section: ');
+      const parsedCode = {};
+
+      sections.forEach(section => {
+        if (section.trim()) {
+          const sectionNameEnd = section.indexOf('\n');
+          const sectionName = section.substring(0, sectionNameEnd).trim();
+          const sectionContent = section.substring(sectionNameEnd).trim();
+          parsedCode[sectionName] = sectionContent;
+        }
+      });
+
+      return parsedCode;
     };
 
     const fetchFilepaths = async () => {
@@ -313,7 +364,7 @@ const CodeEditorPage = () => {
         </select>
         {Object.keys(currentTemplates).map((section) => (
           <div key={section} className="mb-6">
-            <h2 className="font-bold text-2xl pb-4 capitalize">
+            <h2 id={section} className="scroll-mt-32 font-bold text-2xl pb-4 capitalize">
               {section.replace("-", " ")}
             </h2>
             <Editor
