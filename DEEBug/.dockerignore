@@ -1,0 +1,11 @@
+node_modules/
+npm-debug.log
+*.log
+backend/
+.git
+.gitignore
+.vscode/
+.idea/
+dist/
+build/
+*.md

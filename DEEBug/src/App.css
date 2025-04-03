@@ -1,3 +1,84 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.page-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  
+  .main-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 20px;
+  }
+  
+  .editor-container {
+    flex: 2;
+    padding-right: 20px;
+  }
+  
+  .output-container {
+    flex: 1;
+    position: fixed;
+    top: 100px;
+    right: 20px;
+    width: 30%;
+    max-height: 80vh;
+    overflow-y: auto;
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .output-text {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    background: #eaeaea;
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  
+  .output-image {
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    margin-top: 10px;
+  }
+  .vertical-progress-bar {
+    width: 20px;
+    height: 120px; 
+    background: #e0e0e0;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .vertical-progress {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    background: #22c55e;
+    transition: height 0.3s ease-in-out;
+  }
+  .code-container {
+    max-width: 75%; /* Reduce width */
+    margin: auto; /* Center the editor */
+  }
+  
+  @media (max-width: 1200px) {
+    .code-container {
+      max-width: 85%;
+    }
+  }
+  
+  @media (max-width: 900px) {
+    .code-container {
+      max-width: 95%;
+    }
+  }
+  

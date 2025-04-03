@@ -55,6 +55,36 @@ function Visualization({ setContent, content }) {
                 endColumn: 70
             }
         ];
+        monacoInstance.languages.registerCompletionItemProvider('python', {
+            triggerCharacters: ["'", '"', "-", "r", "g", "b", "o", "p"],
+            provideCompletionItems: (model, position) => {
+                const lineContent = model.getLineContent(position.lineNumber);
+
+                // Context-aware suggestions
+                const isLabelEditing =
+                    lineContent.includes("label=") &&
+                    position.lineNumber >= 10 &&
+                    position.lineNumber <= 11;
+
+                if (isLabelEditing) {
+                    suggestions = [
+                        { label: "'accuracy'", kind: monacoInstance.languages.CompletionItemKind.Text, insertText: "'accuracy'", documentation: "Accuracy metric" },
+                        { label: "'loss'", kind: monacoInstance.languages.CompletionItemKind.Text, insertText: "'loss'", documentation: "Loss metric" },
+                    ];
+                }
+                return {
+                    suggestions: suggestions.map((suggestion) => ({
+                        ...suggestion,
+                        range: new monacoInstance.Range(
+                            position.lineNumber,
+                            position.column - 1,
+                            position.lineNumber,
+                            position.column
+                        )
+                    }))
+                };
+            }
+        });
 
         editorInstance.onDidChangeModelContent((event) => {
             const currentValue = editorInstance.getValue();
@@ -74,8 +104,8 @@ function Visualization({ setContent, content }) {
 
             if (isValidChange) {
                 // Validate that the template stays intact
-                const accuracyLineMatch = lines[9]?.match(/plt\.plot\(history\.history\['([^']+)'\], label='([^']+)'\)/);
-                const lossLineMatch = lines[10]?.match(/plt\.plot\(history\.history\['([^']+)'\], label='([^']+)'\)/);
+                const accuracyLineMatch = lines[9]?.match(/plt\.plot\(history\.history\['([^']*)'\], label='([^']*)'\)/);
+                const lossLineMatch = lines[10]?.match(/plt\.plot\(history\.history\['([^']*)'\], label='([^']*)'\)/);
                 if (accuracyLineMatch && lossLineMatch) {
                     lastValidContent.current = currentValue;
                     setContent(currentValue);

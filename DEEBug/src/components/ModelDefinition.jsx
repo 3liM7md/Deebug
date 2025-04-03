@@ -65,6 +65,43 @@ function ModelDefinition({ setContent, content }) {
                 stickiness: monacoInstance.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
             }
         })));
+        monacoInstance.languages.registerCompletionItemProvider('python', {
+            triggerCharacters: ['D', 'C', 'M', 'F', 'L', 'B', '(', ',', "'"],
+            provideCompletionItems: (model, position) => {
+                const lineContent = model.getLineContent(position.lineNumber);
+
+                const isLayerEditing = 
+                    position.lineNumber === 12 || 
+                    position.lineNumber === 13;
+
+                const isActivationEditing = lineContent.includes('activation=');
+                // const isUnitsEditing = lineContent.includes('Dense(');
+
+                let suggestions = [];
+
+                //  Layer type suggestions
+                if (isLayerEditing) {
+                    suggestions = [
+                        { label: 'Dense', insertText: 'Dense(${1:64}, activation=\'${2:relu}\', input_shape=(${3:10},))', kind: monacoInstance.languages.CompletionItemKind.Function, documentation: 'Fully connected layer' },
+                        { label: 'Conv2D', insertText: 'Conv2D(${1:32}, kernel_size=(${2:3}, ${3:3}), activation=\'${4:relu}\', input_shape=(${5:28}, ${6:28}, ${7:1}))', kind: monacoInstance.languages.CompletionItemKind.Function, documentation: 'Convolutional layer' },
+                        { label: 'MaxPooling2D', insertText: 'MaxPooling2D(pool_size=(${1:2}, ${2:2}))', kind: monacoInstance.languages.CompletionItemKind.Function, documentation: 'Max pooling layer' },
+                        { label: 'Flatten', insertText: 'Flatten()', kind: monacoInstance.languages.CompletionItemKind.Function, documentation: 'Flattens input' },
+                        { label: 'Dropout', insertText: 'Dropout(${1:0.5})', kind: monacoInstance.languages.CompletionItemKind.Function, documentation: 'Applies dropout' }
+                    ];
+                }
+
+                // Activation function suggestions
+                if (isActivationEditing) {
+                    suggestions = [
+                        { label: "'relu'", insertText: "'relu'", kind: monacoInstance.languages.CompletionItemKind.Constant },
+                        { label: "'sigmoid'", insertText: "'sigmoid'", kind: monacoInstance.languages.CompletionItemKind.Constant },
+                        { label: "'softmax'", insertText: "'softmax'", kind: monacoInstance.languages.CompletionItemKind.Constant },
+                        { label: "'tanh'", insertText: "'tanh'", kind: monacoInstance.languages.CompletionItemKind.Constant }
+                    ];
+                }
+                return { suggestions };
+            }
+        });
 
         editorInstance.onDidChangeModelContent((event) => {
             const currentValue = editorInstance.getValue();
@@ -85,8 +122,8 @@ function ModelDefinition({ setContent, content }) {
 
             if (isValidChange) {
                 // Validate template
-                const denseLayer1Match = lines[11]?.match(/Dense\(.+?\)/);
-                const denseLayer2Match = lines[12]?.match(/Dense\(.+?\)/);
+                const denseLayer1Match = lines[11]?.match(/Dense\(.*?\)/);
+                const denseLayer2Match = lines[12]?.match(/Dense\(.*?\)/);
                 if (denseLayer1Match && denseLayer2Match) {
                     const newValue = originalLines.map((line, index) => {
                         if (index === 11 || index === 12) return lines[index];

@@ -141,8 +141,6 @@ def get_user_details(userId, session_token):
     if not Auth.compareTokens(userId, session_token):
         return jsonify({'message': 'User not authenticated'}), 403
 
-
-
     # Query the User table by userId
     user = User.query.get(userId)
     print("test test test")
@@ -184,7 +182,8 @@ def get_codebases_for_user(userId, session_token):
                 'pythonId': cb.pythonId,
                 'pythonContent': cb.python.content if cb.python else None,
                 'codebase_name': cb.codebase_name,
-                'codebase_desc': cb.codebase_desc
+                'codebase_desc': cb.codebase_desc,
+                'modelType': cb.modelType
             } for cb in codebase_data
         ]
 
@@ -208,9 +207,10 @@ def add_codebase():
     session_token = data.get('session_token')
     codebase_name = data.get("title")
     codebase_desc = data.get("description")
-    
+    modelType = data.get("modelType")
+
     print(codebase_name)
-    
+
     if not user_id or not session_token:
         return jsonify({'error': 'Missing userId or session_token'}), 400
 
@@ -220,7 +220,8 @@ def add_codebase():
 
     try:
         #  Debugging: Check existing max_codebase
-        max_codebase = db.session.query(db.func.max(Codebase.codebaseId)).scalar()
+        max_codebase = db.session.query(
+            db.func.max(Codebase.codebaseId)).scalar()
         new_codebase_id = (max_codebase + 1) if max_codebase else 1
 
         print(f"Creating new codebase with ID: {new_codebase_id}")
@@ -233,7 +234,8 @@ def add_codebase():
             tensorflowId=tensorflow_id,  # Can be None
             pythonId=python_id,  # Can be None
             codebase_name=codebase_name,
-            codebase_desc=codebase_desc
+            codebase_desc=codebase_desc,
+            modelType=modelType
         )
 
         db.session.add(new_codebase)
@@ -244,17 +246,6 @@ def add_codebase():
         if not saved_codebase:
             print(" ERROR: Codebase not found after commit!")
             raise Exception("Codebase was not properly saved to the database.")
-
-        #  Automatically create an empty Python file for this codebase
-        user_scripts_dir = f"./userScripts/{user_id}"
-        os.makedirs(user_scripts_dir, exist_ok=True)
-        file_path = os.path.join(user_scripts_dir, f"{new_codebase_id}_temp_script.py")
-
-        if not os.path.exists(file_path):
-            with open(file_path, "w") as f:
-                f.write("# Data Preparation\nimport pandas as pd\n\ndef load_data(filepath):\n    return pd.read_csv(filepath)\n")
-
-        print(f" Successfully added codebase {new_codebase_id} with an empty code file")
 
         #  RETURN the `codebaseId`
         return jsonify({
@@ -268,15 +259,13 @@ def add_codebase():
         return jsonify({'error': str(e)}), 500
 
 
-
-
-
 @app.route('/api/change_codebase_details', methods=['POST'])
 def change_codebase_details():
     data = request.json
     title = data.get('title')
     description = data.get('description')
     codebase_id = data.get('codebase_id')
+    modelType = data.get('modelType')
 
     codebase = Codebase.query.get(codebase_id)
 
@@ -288,6 +277,7 @@ def change_codebase_details():
 
         codebase.codebase_name = title
         codebase.codebase_desc = description
+        codebase.modelType = modelType
 
         db.session.commit()
 
@@ -295,7 +285,8 @@ def change_codebase_details():
     except Exception as e:
         db.session.rollback()
         return jsonify({"message": "Error editing codebase", "error": str(e)}), 500
-    
+
+
 @app.route('/api/save_code', methods=['POST'])
 def save_code():
     data = request.get_json()
@@ -312,7 +303,7 @@ def save_code():
     file_path = os.path.join(user_scripts_dir, f"{codebase_id}_script.py")
 
     try:
-        with open(file_path, "w") as file:
+        with open(file_path, "a") as file:
             file.write(code)
         return jsonify({"message": "Code saved successfully!"}), 200
     except Exception as e:
@@ -323,7 +314,7 @@ def save_code():
 def delete_codebase(codebaseId, session_token):
     #  Fetch codebase from DB
     codebase = Codebase.query.get(codebaseId)
-    
+
     if not codebase:
         print(f" Codebase {codebaseId} not found in database.")
         return jsonify({"message": "Codebase not found"}), 404
@@ -338,13 +329,16 @@ def delete_codebase(codebaseId, session_token):
         db.session.delete(codebase)
         db.session.commit()
 
-        #  Also remove the associated script file if it exists
-        user_scripts_dir = f"./userScripts/{codebase.userId}"
-        file_path = os.path.join(user_scripts_dir, f"{codebaseId}_temp_script.py")
+        # #  Also remove the associated script file if it exists
+        # user_scripts_dir = f"./userScripts/{codebase.userId}"
+        # file_path = os.path.join(
+        #     user_scripts_dir, f"{codebaseId}_temp_script.py")
 
-        if os.path.exists(file_path):
-            os.remove(file_path)
-            print(f" Deleted script file: {file_path}")
+        # if os.path.exists(file_path):
+        #     os.remove(file_path)
+        #     print(f" Deleted script file: {file_path}")
+
+        # To Do remove the whole dir
 
         print(f" Codebase {codebaseId} deleted successfully.")
         return jsonify({"message": "Codebase deleted successfully"}), 200
@@ -353,7 +347,6 @@ def delete_codebase(codebaseId, session_token):
         db.session.rollback()
         print(f" Error deleting codebase {codebaseId}: {str(e)}")
         return jsonify({"message": "Error deleting codebase", "error": str(e)}), 500
-
 
 
 # Route to fetch a single codebase and its related details by codebaseId
@@ -377,7 +370,8 @@ def get_codebase_by_id(codebaseId):
         'pythonId': codebase.pythonId,
         'pythonContent': codebase.python.content if codebase.python else None,
         'codebase_name': codebase.codebase_name,
-        'codebase_desc': codebase.codebase_desc
+        'codebase_desc': codebase.codebase_desc,
+        'modelType': codebase.modelType
     }
 
     return jsonify(codebase_data), 200
@@ -450,7 +444,6 @@ def login():
         return jsonify({"error": "Invalid credentials"}), 401
 
 
-
 @app.route('/register', methods=['POST'])
 def register():
     print("Received registration request")
@@ -480,65 +473,117 @@ def run_code():
     code = data.get('code')
     user_id = data.get('user_id')
     codebase_id = data.get('codebase_id')
+    mode = data.get('type')
+    data_file_path = data.get('data_file_path')
 
-    directory = f"./userScripts/{user_id}"
+    if not all([code, user_id, codebase_id, mode, data_file_path]):
+        return jsonify({"error": "Missing required parameters"}), 400
+
+    directory = f"./userScripts/{user_id}/{codebase_id}"
     os.makedirs(directory, exist_ok=True)
 
     file_name = os.path.join(directory, f"{codebase_id}_script.py")
-    temp_script = os.path.join(directory, f"{codebase_id}_temp_script.py")
 
-    visualization_code = '''
-import matplotlib.pyplot as plt
-import numpy as np
+    supervised_main_script = f'''
+import pandas as pd
 import os
+from io import StringIO
+import sys
 
-def visualize_results(codebase_id):
-    """
-    Visualize dummy training results.
-    """
-    # Generate dummy data
-    epochs = range(1, 11)  # 10 epochs
-    accuracy = [0.1 * i + np.random.random() * 0.1 for i in range(10)
-                ]  # Increasing trend with noise
-    # Decreasing trend with noise
-    loss = [1.0 / (i + 1) + np.random.random() * 0.1 for i in range(10)]
+if __name__ == "__main__":
+    csv_filepath = "./credentials/datasets/{data_file_path}"  # Using the provided file path
+    model_name = "{codebase_id}"  # Using codebase_id as model name
+    output_dir = f"./userScripts/{user_id}/{codebase_id}/output"
+    os.makedirs(output_dir, exist_ok=True)
+    
+    # Rest of the following code is fixed and cannot be modified
+    result = load_data(csv_filepath)  
 
-    plt.figure(figsize=(10, 6))
-    plt.plot(epochs, accuracy, label='accuracy', marker='o')
-    plt.plot(epochs, loss, label='loss', marker='o')
-    plt.xlabel('Epoch')
-    plt.ylabel('Value')
-    plt.title('Training Metrics')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig(os.path.join(os.path.dirname(
-        __file__), f"{codebase_id}_graph.png"))
-    plt.close()  # Close the figure to free memory
+    if result[0] is None:
+        print("Error: Unable to load data. Exiting...")
+    else:
+        try:
+            if len(result) == 6:  # Case with labels (Supervised Learning)
+                X_train, Y_train, X_val, Y_val, X_test, Y_test = result
+                model = build_model(output_dir=output_dir)
+                history, trained_model, X_test, Y_test = train_model(model, X_train, Y_train, model_name, output_dir=output_dir)
+                results = evaluate_model(trained_model, X_test, Y_test, history=history, output_dir=output_dir)
 
-    print("Hello, I am a simple print statement, just demonstrating that we can output code.")
+                visualize_results(history, output_dir=output_dir)
+                trained_model.save(os.path.join(output_dir, f'{{model_name}}.h5'))
+                summary_str = StringIO()
+                original_stdout = sys.stdout
+                sys.stdout = summary_str
+                trained_model.summary()
+                sys.stdout = original_stdout
+                with open(os.path.join(output_dir, 'model_summary_after_training.txt'), 'w') as f:
+                    f.write(summary_str.getvalue())
+            else:
+                print("Error: Dataset is not suitable for supervised learning. Exiting...")
+        except Exception as e:
+            print(f"Error during execution: {{str(e)}}")
+            import traceback
+            traceback.print_exc()
 '''
 
-    # Combine user code with visualization code and append the function call
-    full_code = code + "\n\n" + visualization_code + \
-        "\n\nvisualize_results(" + codebase_id + ")"
+    unsupervised_main_script = f'''
+import pandas as pd
+import os
+from io import StringIO
+import sys
+
+if __name__ == "__main__":
+    csv_filepath = "./credentials/datasets/{data_file_path}"  # Using the provided file path
+    model_name = "{codebase_id}"  # Using codebase_id as model name
+    output_dir = f"./userScripts/{user_id}/{codebase_id}/output"
+    os.makedirs(output_dir, exist_ok=True)
+    
+    # Rest of the following code is fixed and cannot be modified
+    result = load_data(csv_filepath)  
+
+    if result[0] is None:
+        print("Error: Unable to load data. Exiting...")
+    else:
+        try:
+            if len(result) == 3:  # Case without labels (Unsupervised Learning)
+                X_train, X_val, X_test = result
+                model = build_model(output_dir=output_dir)
+                history, trained_model, X_test, _ = train_model(model, X_train, None, model_name, output_dir=output_dir)
+                results = evaluate_model(trained_model, X_test, history=history, output_dir=output_dir)
+
+                visualize_results(history, output_dir=output_dir)
+                trained_model.save(os.path.join(output_dir, f'{{model_name}}.h5'))
+                summary_str = StringIO()
+                original_stdout = sys.stdout
+                sys.stdout = summary_str
+                trained_model.summary()
+                sys.stdout = original_stdout
+                with open(os.path.join(output_dir, 'model_summary_after_training.txt'), 'w') as f:
+                    f.write(summary_str.getvalue())
+            else:
+                print("Error: Dataset is not suitable for unsupervised learning. Exiting...")
+        except Exception as e:
+            print(f"Error during execution: {{str(e)}}")
+            import traceback
+            traceback.print_exc()
+'''
+
+    main_script = supervised_main_script if mode == "supervised" else unsupervised_main_script
+
+    full_code = code + "\n\n" + main_script
 
     with open(file_name, "w") as temp_file:
-        temp_file.write(code)
-
-    with open(temp_script, "w") as temp_file:
         temp_file.write(full_code)
 
     python_executable = get_python_executable()
 
-    result = subprocess.run([python_executable, temp_script], capture_output=True, text=True)
-
-
-    os.remove(temp_script)
+    result = subprocess.run([python_executable, file_name],
+                            capture_output=True, text=True)
 
     if result.returncode == 0:
         return jsonify({"output": result.stdout}), 200
     else:
-        return jsonify({"error": result.stderr}, 400)
+        return jsonify({"error": result.stderr}), 400
 
 
 @app.route('/api/get_code', methods=['GET'])
@@ -549,7 +594,7 @@ def get_code():
     if not user_id or not codebase_id:
         return jsonify({"error": "Missing user_id or codebase_id"}), 400
 
-    file_path = f"./userScripts/{user_id}/{codebase_id}_script.py"
+    file_path = f"./userScripts/{user_id}/{codebase_id}/{codebase_id}_script.py"
 
     if os.path.exists(file_path):
         try:
@@ -559,20 +604,32 @@ def get_code():
         except Exception as e:
             return jsonify({"error": f"Error reading file: {str(e)}"}), 500
     else:
-        print(f"️ No existing content found for codebase {codebase_id}, returning default template.")
+        print(
+            f"️ No existing content found for codebase {codebase_id}, returning default template.")
         return jsonify({"code": "# New Codebase\n\n# Start coding here..."}), 200
-    
+
+
 @app.route('/api/get_plot', methods=["GET"])
 def get_plot_by_user_id():
     user_id = request.args.get('user_id')
     codebase_id = request.args.get('codebase_id')
 
-    file_path = f"./userScripts/{user_id}/{codebase_id}_graph.png"
+    file_path = f"./userScripts/{user_id}/{codebase_id}/output/training_plot.png"
 
     with open(file_path, "rb") as img_file:
         image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
 
         return jsonify({"image": f"data:image/png;base64,{image_base64}"})
+
+
+@app.route('/api/get_filepaths', methods=["GET"])
+def get_filepaths():
+
+    directory = "./credentials/datasets"
+
+    files = os.listdir(directory)
+
+    return jsonify(files)
 
 
 def get_python_executable():
@@ -590,7 +647,6 @@ def get_python_executable():
             return os.path.join(venv_path, 'bin', 'python')
     # Fallback to the system Python (used in Docker)
     return sys.executable
-
 
 
 # Load configuration from emailconfig.json
@@ -611,46 +667,45 @@ def send_email(to_email, subject, body):
             "client_id": CLIENT_ID,
             "client_secret": CLIENT_SECRET
         })
- 
+
         if not creds.valid:
             creds.refresh(Request())
- 
+
         service = build('gmail', 'v1', credentials=creds)
- 
+
         message = MIMEText(body)
         message["to"] = to_email
         message["from"] = USER_EMAIL
         message["subject"] = subject
- 
+
         encoded_message = urlsafe_b64encode(message.as_bytes()).decode()
- 
+
         send_message = {"raw": encoded_message}
         service.users().messages().send(userId="me", body=send_message).execute()
- 
+
         return True
- 
+
     except Exception as e:
         print("Error sending email:", str(e))
         return False
-    
+
+
 @app.route('/request-password-reset', methods=['POST'])
 def request_password_reset():
     data = request.get_json()
     email = data.get('email')
- 
+
     user = User.query.filter_by(email=email).first()
     if not user:
         return jsonify({"error": "User with this email does not exist."}), 404
- 
-    
+
     session_token = createToken(user.userId)
- 
+
     user.session_token = session_token
     db.session.commit()
- 
+
     reset_link = f"http://localhost:3000/reset-password?session_token={session_token}"
- 
- 
+
     email_body = f"""
     Hello,
  
@@ -662,37 +717,34 @@ def request_password_reset():
     Regards,
     Your Team
     """
- 
- 
+
     email_sent = send_email(email, "Password Reset Request", email_body)
- 
+
     if email_sent:
         return jsonify({"message": "Password reset email sent successfully!"}), 200
     else:
         return jsonify({"error": "Failed to send email"}), 500
-    
+
+
 @app.route('/reset-password', methods=['POST'])
 def reset_password():
     data = request.get_json()
     session_token = data.get('session_token')
     new_password = data.get('password')
- 
+
     user = User.query.filter_by(session_token=session_token).first()
     if not user:
         return jsonify({"error": "Invalid or expired session token"}), 400
-    
- 
-    hashed_password = bcrypt.generate_password_hash(new_password).decode('utf-8')
- 
+
+    hashed_password = bcrypt.generate_password_hash(
+        new_password).decode('utf-8')
+
     user.password = hashed_password
-    user.session_token = None  
+    user.session_token = None
     db.session.commit()
- 
+
     return jsonify({"message": "Password successfully updated!"}), 200
 
 
 if __name__ == '__main__':
     app.run(debug=True)
-
-
-

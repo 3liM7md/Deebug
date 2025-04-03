@@ -218,7 +218,7 @@ const Codebase = () => {
     open={popupOpen} 
     closePopup={() => setPopupOpen(false)} 
     refreshCodebases={fetchCodebases}  //  Pass refreshCodebases as a prop
-/>
+    />
 
 
 </div>

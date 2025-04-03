@@ -55,6 +55,51 @@ function TrainingConfig({ setContent, content }) {
                 endColumn: 80, //allows whole line to be altered after epochs=
             }
         ];
+        // Register autocomplete suggestions for epochs and batch_size
+        monacoInstance.languages.registerCompletionItemProvider('python', {
+            triggerCharacters: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
+            provideCompletionItems: (model, position) => {
+                const lineContent = model.getLineContent(position.lineNumber);
+
+                // Context-aware suggestions based on cursor position
+                const isEpochEditing = position.lineNumber === 13 && lineContent.includes('epochs=');
+                const isBatchSizeEditing = position.lineNumber === 13 && lineContent.includes('batch_size=');
+
+                let suggestions = [];
+
+                if (isEpochEditing) {
+                    suggestions = [
+                        { label: '5', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '5', documentation: 'Set epochs to 5' },
+                        { label: '10', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '10', documentation: 'Set epochs to 10' },
+                        { label: '20', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '20', documentation: 'Set epochs to 20' },
+                        { label: '50', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '50', documentation: 'Set epochs to 50' },
+                        { label: '100', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '100', documentation: 'Set epochs to 100' }
+                    ];
+                }
+
+                if (isBatchSizeEditing) {
+                    suggestions = [
+                        { label: '8', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '8', documentation: 'Set batch size to 8' },
+                        { label: '16', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '16', documentation: 'Set batch size to 16' },
+                        { label: '32', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '32', documentation: 'Set batch size to 32' },
+                        { label: '64', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '64', documentation: 'Set batch size to 64' },
+                        { label: '128', kind: monacoInstance.languages.CompletionItemKind.Constant, insertText: '128', documentation: 'Set batch size to 128' }
+                    ];
+                }
+
+                return {
+                    suggestions: suggestions.map(suggestion => ({
+                        ...suggestion,
+                        range: new monacoInstance.Range(
+                            position.lineNumber,
+                            position.column - 1,
+                            position.lineNumber,
+                            position.column
+                        )
+                    }))
+                };
+            }
+        });
 
         // Restrict edits to the specified template
         editorInstance.onDidChangeModelContent((event) => {
@@ -76,8 +121,8 @@ function TrainingConfig({ setContent, content }) {
 
             if (isValidChange) {
                 // Allow changes if they're within the template ranges
-                const compileMatch = lines[11]?.match(/model\.compile\(\s*optimizer\s*=\s*['"]([^'"]+)['"],\s*loss\s*=\s*['"]([^'"]+)['"],\s*metrics\s*=\s*\[([^\]]+)\]\s*\)/);
-                const fitMatch = lines[12]?.match(/history\s*=\s*model\.fit\(\s*data,\s*labels,\s*epochs\s*=\s*(\d+),\s*batch_size\s*=\s*(\d+)\s*\)/);
+                const compileMatch = lines[11]?.match(/model\.compile\(\s*optimizer\s*=\s*['"]([^'"]*)['"],\s*loss\s*=\s*['"]([^'"]*)['"],\s*metrics\s*=\s*\[([^\]]*)\]\s*\)/);
+                const fitMatch = lines[12]?.match(/history\s*=\s*model\.fit\(\s*data,\s*labels,\s*epochs\s*=\s*(\d*),\s*batch_size\s*=\s*(\d*)\s*\)/);
                 if (compileMatch && fitMatch) {
                     const newValue = originalLines.map((line, index) => {
                         if (index === 11) return lines[11];
