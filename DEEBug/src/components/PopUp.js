@@ -13,7 +13,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
     const [modelType, setModelType] = useState("");
     const navigate = useNavigate();
     const [isSupervised, setIsSupervised] = useState(true);
-    
+
     const AddCodebase = async () => {
         if (!title.trim() || !description.trim()) {
             Swal.fire("Error!", "Both fields are required!", "error");
@@ -26,7 +26,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
             title,
             description,
             isSupervised,
-            modelType: modelType, // Add mode to the request
+            mode: isSupervised ? "supervised" : "unsupervised", // Add mode to the request
         };
 
         try {
@@ -65,7 +65,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
 
             Swal.fire("Error!", errorMessage, "error");
         }
-        
+
     };
 
     return (
@@ -101,7 +101,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
                         border: "1px solid #ccc",
                     }}
                 />
-                {/* <div style={{ marginBottom: "20px" }}>
+                <div style={{ marginBottom: "20px" }}>
                     <label style={{ marginRight: "10px" }}>Learning Type:</label>
                     <label>
                         <input
@@ -117,7 +117,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
                             onChange={() => setIsSupervised(false)}
                         /> Unsupervised
                     </label>
-                </div> */}
+                </div>
                 {/* <select value={modelType} onChange={ (e) => setModelType(e.target.value) } style={{ width: "100%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
                     <option value="Supervised">Supervised</option>
                     <option value="Unsupervised">Unsupervised</option>
@@ -153,7 +153,7 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
                         Unsupervised
                     </div>
                 </div> */}
-                
+
                 <button
                     onClick={AddCodebase}
                     style={{
