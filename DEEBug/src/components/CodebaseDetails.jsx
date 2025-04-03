@@ -97,10 +97,6 @@ const CodebaseDetails = () => {
                     </div>
 
                 </div>
-                <select value={setModelType} onChange={(e) => setModelType(e.target.value)} style={{ width: "50%", padding: "10px", marginBottom: "30px", borderRadius: "5px", border: "1px solid #ccc" }}>
-                    <option value="Supervised">Supervised</option>
-                    <option value="Unsupervised">Unsupervised</option>
-                </select>
                 <br />
 
             </div>
