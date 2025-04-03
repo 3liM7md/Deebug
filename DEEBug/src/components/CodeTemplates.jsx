@@ -413,9 +413,9 @@ let getEditableRanges = (content) => {
                 { startLine: 10, startCol: 25, endLine: 10, endCol: 100 },
                 { startLine: 11, startCol: 25, endLine: 11, endCol: 100 },
                 { startLine: 12, startCol: 25, endLine: 12, endCol: 100 },
-                { startLine: 13, startCol: 10, endLine: 13, endCol: 100 },
-                { startLine: 14, startCol: 10, endLine: 14, endCol: 100 },
-                { startLine: 15, startCol: 10, endLine: 15, endCol: 100 },
+                { startLine: 13, startCol: 20, endLine: 13, endCol: 100 },
+                { startLine: 14, startCol: 20, endLine: 14, endCol: 100 },
+                { startLine: 15, startCol: 20, endLine: 15, endCol: 100 },
                 // All layers (full layer definitions)
                 { startLine: 20, startCol: 1, endLine: supModelDefRestriction, endCol: 100 },   // First 2 layers
             ],
@@ -430,7 +430,8 @@ let getEditableRanges = (content) => {
                 { startLine: 8, startCol: 19, endLine: 8, endCol: 100 },
                 { startLine: 9, startCol: 23, endLine: 9, endCol: 100 },
                 { startLine: 10, startCol: 20, endLine: 10, endCol: 100 },
-                { startLine: 11, startCol: 22, endLine: 11, endCol: 100 },
+                { startLine: 11, startCol: 20, endLine: 11, endCol: 100 },
+                { startLine: 12, startCol: 23, endLine: 12, endCol: 100 },
             ],
             "evaluation": [
                 // import ------- cant add more than 1 dont know how to implement that
