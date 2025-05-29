@@ -1,3 +1,9 @@
+.auth-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 .auth-container .container {
   display: flex;
   flex-direction: column;
