@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import Header from "./Header";
-import Footer from "./Footer";
+import Header from "../ui/Header";
+import Footer from "../ui/Footer";
 import axios from 'axios';
-import NavBar from "./NavBar";
+import NavBar from "../ui/NavBar";
 import Swal from "sweetalert2";
-import QueryBox from "./QueryBox";
-import VerticalProgressBar from "./VerticalProgressBar";
+import QueryBox from "../ui/QueryBox";
+import VerticalProgressBar from "../ui/VerticalProgressBar";
 import { Editor } from "@monaco-editor/react";
-import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "./CodeTemplates";
+import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "../codebase/CodeTemplates";
 
 const sections = [
   "data-preparation",

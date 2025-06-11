@@ -8,9 +8,9 @@ import css from 'highlight.js/lib/languages/css';
 import json from 'highlight.js/lib/languages/json';
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import axios from 'axios';
-import LoadingAnimation from '../spinner';
+import LoadingAnimation from '../ui/spinner';
 import { Folder, File, Code } from 'lucide-react';
-import './fileUpload.css';
+import '../../styles/fileUpload.css';
 
 // Register the languages
 hljs.registerLanguage('python', python);

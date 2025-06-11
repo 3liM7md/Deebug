@@ -1,9 +1,9 @@
 "use client";
-import { cn } from "../utils/util";
+import { cn } from "../../utils/util";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import PopupGfg from "./PopUp";
+import PopupGfg from "../ui/PopUp";
 import Popup from 'reactjs-popup';
 import Swal from "sweetalert2";
 

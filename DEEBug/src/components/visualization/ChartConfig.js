@@ -1,4 +1,4 @@
-import { Data } from "./utils/Data.js";
+import { Data } from "../../utils/Data.js";
 import { CategoryScale } from "chart.js";
 import Chart from "chart.js/auto";
 

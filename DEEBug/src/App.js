@@ -1,14 +1,14 @@
-import './App.css';
-import AuthoPage from "./AuthoPage.js";
+import './styles/App.css';
+import AuthoPage from "./pages/AuthoPage.js";
 import React from 'react';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
-import LoginPage from "./LoginPage.js"; 
-import Homepage from "./Homepage.js";
-import NewCodebase from "./components/NewCodebase";
-import CodeEditorPage from "./components/CodeEditorPage";
-import ViewCodebase from "./components/ViewCodebase";
-import PasswordResetRequest from './PasswordResetRequest.js';
-import NewPassword from './NewPassword.js';
+import LoginPage from "./pages/LoginPage.js"; 
+import Homepage from "./pages/Homepage.js";
+import NewCodebase from "./components/codebase/NewCodebase";
+import CodeEditorPage from "./components/editor/CodeEditorPage";
+import ViewCodebase from "./components/codebase/ViewCodebase";
+import PasswordResetRequest from './pages/PasswordResetRequest.js';
+import NewPassword from './pages/NewPassword.js';
 
 function App() {
     return( 

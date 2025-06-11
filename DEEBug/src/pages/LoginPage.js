@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import './AuthenticationCSS.css';
+import '../styles/AuthenticationCSS.css';
 
 const LoginPage = () => {
   const [formData, setFormData] = useState({
