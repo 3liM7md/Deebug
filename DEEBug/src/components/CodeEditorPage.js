@@ -9,6 +9,7 @@ import QueryBox from "./QueryBox";
 import VerticalProgressBar from "./VerticalProgressBar";
 import { Editor } from "@monaco-editor/react";
 import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "./CodeTemplates";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const sections = [
   "data-preparation",
@@ -37,6 +38,16 @@ const CodeEditorPage = () => {
   const lastValidContents = useRef({});
   const editorRefs = useRef({});
   const monacoRefs = useRef({});
+
+  const genAI = new GoogleGenerativeAI(process.env.REACT_APP_GEMINI_API_KEY);
+  const model = genAI.getGenerativeModel({
+    model: "gemini-1.5-flash",
+  });
+
+  const [feedback, setFeedback] = useState(''); 
+  const [feedbackStatus, setFeedbackStatus] = useState(''); 
+  const [geminiFeedbackResponse, setGeminiFeedbackResponse] = useState('');
+  const [geminiLoading, setGeminiLoading] = useState(false);
 
   useEffect(() => {
     const fetchCode = async () => {
@@ -345,6 +356,33 @@ const CodeEditorPage = () => {
     localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
   }
 
+  // Handle user feedback submission
+  const handleFeedbackSubmit = async () => {
+    if (!feedback.trim()) {
+      setFeedbackStatus('Please provide your feedback.');
+      return;
+    }
+  
+    try {
+      setGeminiLoading(true)
+      // Send the feedback prompt to Gemini for processing
+      const geminiResponse = await model.generateContent(
+        `Here is the revised version of the code:\n\n\nBased on the following feedback, please make further improvements:\n${feedback}`
+      );
+      const processedFeedback = geminiResponse.response.text();
+      
+      setGeminiFeedbackResponse(processedFeedback);
+      setFeedbackStatus('Feedback processed successfully!');
+      setFeedback(''); 
+    } catch (error) {
+      console.error("Error processing feedback with Gemini:", error);
+      setFeedbackStatus('Error processing feedback. Please try again.');
+    } finally {
+      setGeminiLoading(false);
+    }
+
+    setTimeout(() => setFeedbackStatus(''), 3000);
+  };
 
 
   return (
@@ -391,13 +429,45 @@ const CodeEditorPage = () => {
             {isCodeRunning ? "Running..." : "Run Code"}
           </button>
         </div>
+
+
         <div className="output-container">
-          <h2 className="text-xl font-semibold">Model Output</h2>
-          {codeOutput && (
-            <pre className="output-text">{codeOutput}</pre>
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Model Output</h2>
+            {codeOutput && (
+              <pre className="p-2 rounded max-h-48 overflow-auto whitespace-pre-wrap text-sm">{codeOutput}</pre>
+            )}
+            {img && <img src={img} alt="Visualization" className="mt-4 mx-auto max-h-40 object-contain" />}
+          </div>
+
+          <div className="feedback-container">
+            <h4 className="feedback-heading">Provide Feedback</h4>
+            <textarea
+              className="w-full p-2 border rounded"
+              rows="4"
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              placeholder="Type your feedback here..."
+            />
+            <button
+              onClick={handleFeedbackSubmit}
+              className="mt-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded"
+            >
+              Submit Feedback
+            </button>
+            {feedbackStatus && <div className="text-sm mt-2 text-gray-600">{feedbackStatus}</div>}
+          </div>
+
+          {geminiFeedbackResponse && (
+            <div className="feedback-output-container">
+              <h3 className="text-md font-semibold">Improved Output Based on Feedback:</h3>
+              <pre className="p-2 rounded mt-2 text-sm whitespace-pre-wrap">
+                {geminiFeedbackResponse}
+              </pre>
+            </div>
           )}
-          {img && <img src={img} alt="Visualization" className="mt-4 mx-auto" />}
         </div>
+
       </div>
       <VerticalProgressBar />
       {/* <QueryBox /> */}
