@@ -44,9 +44,9 @@ const CodeEditorPage = () => {
     model: "gemini-1.5-flash",
   });
 
-  const [feedback, setFeedback] = useState(''); 
-  const [feedbackStatus, setFeedbackStatus] = useState(''); 
-  const [geminiFeedbackResponse, setGeminiFeedbackResponse] = useState('');
+  const [chatbox, setChatbox] = useState(''); 
+  const [chatboxStatus, setChatboxStatus] = useState(''); 
+  const [geminiChatboxResponse, setGeminiChatboxResponse] = useState('');
   const [geminiLoading, setGeminiLoading] = useState(false);
 
   useEffect(() => {
@@ -356,32 +356,32 @@ const CodeEditorPage = () => {
     localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
   }
 
-  // Handle user feedback submission
-  const handleFeedbackSubmit = async () => {
-    if (!feedback.trim()) {
-      setFeedbackStatus('Please provide your feedback.');
+  // Handles the chatbox
+  const handleChatbox = async () => {
+    if (!chatbox.trim()) {
+      setChatboxStatus('Please provide your query.');
       return;
     }
   
     try {
       setGeminiLoading(true)
-      // Send the feedback prompt to Gemini for processing
+      // Send the Query to Gemini for processing
       const geminiResponse = await model.generateContent(
-        `Here is the revised version of the code:\n\n\nBased on the following feedback, please make further improvements:\n${feedback}`
+        `Here is the runtime information "INSERT INFO HERE", please provide improvements based on the user query:\n${chatbox}`
       );
-      const processedFeedback = geminiResponse.response.text();
+      const processedQuery = geminiResponse.response.text();
       
-      setGeminiFeedbackResponse(processedFeedback);
-      setFeedbackStatus('Feedback processed successfully!');
-      setFeedback(''); 
+      setGeminiChatboxResponse(processedQuery);
+      setChatboxStatus('Query processed successfully!');
+      setChatbox(''); 
     } catch (error) {
-      console.error("Error processing feedback with Gemini:", error);
-      setFeedbackStatus('Error processing feedback. Please try again.');
+      console.error("Error processing query with Gemini:", error);
+      setChatboxStatus('Error processing query. Please try again.');
     } finally {
       setGeminiLoading(false);
     }
 
-    setTimeout(() => setFeedbackStatus(''), 3000);
+    setTimeout(() => setChatboxStatus(''), 3000);
   };
 
 
@@ -441,28 +441,28 @@ const CodeEditorPage = () => {
           </div>
 
           <div className="feedback-container">
-            <h4 className="feedback-heading">Provide Feedback</h4>
+            <h4 className="feedback-heading">Enter Query</h4>
             <textarea
               className="w-full p-2 border rounded"
               rows="4"
-              value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
-              placeholder="Type your feedback here..."
+              value={chatbox}
+              onChange={(e) => setChatbox(e.target.value)}
+              placeholder="Type your query here..."
             />
             <button
-              onClick={handleFeedbackSubmit}
+              onClick={handleChatbox}
               className="mt-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded"
             >
-              Submit Feedback
+              Send Query
             </button>
-            {feedbackStatus && <div className="text-sm mt-2 text-gray-600">{feedbackStatus}</div>}
+            {chatboxStatus && <div className="text-sm mt-2 text-gray-600">{chatboxStatus}</div>}
           </div>
 
-          {geminiFeedbackResponse && (
+          {geminiChatboxResponse && (
             <div className="feedback-output-container">
               <h3 className="text-md font-semibold">Improved Output Based on Feedback:</h3>
               <pre className="p-2 rounded mt-2 text-sm whitespace-pre-wrap">
-                {geminiFeedbackResponse}
+                {geminiChatboxResponse}
               </pre>
             </div>
           )}
