@@ -48,6 +48,7 @@ const CodeEditorPage = () => {
   const [chatboxStatus, setChatboxStatus] = useState(''); 
   const [geminiChatboxResponse, setGeminiChatboxResponse] = useState('');
   const [geminiLoading, setGeminiLoading] = useState(false);
+  const [chatHistory, setChatHistory] = useState([]);
 
   useEffect(() => {
     const fetchCode = async () => {
@@ -365,13 +366,23 @@ const CodeEditorPage = () => {
   
     try {
       setGeminiLoading(true)
+      const userMessage = chatbox.trim();
+
+      // Add user's message to chat history
+      setChatHistory(prev => [...prev, { role: "user", text: userMessage }]);
+      
+      const chat = model.startChat({
+        history: chatHistory.map(entry => ({
+          role: entry.role,
+          parts: [{text: entry.text}]
+        }))
+      });
+
       // Send the Query to Gemini for processing
-      const geminiResponse = await model.generateContent(
-        `Here is the runtime information "INSERT INFO HERE", please provide improvements based on the user query:\n${chatbox}`
-      );
+      const geminiResponse = await chat.sendMessage(userMessage);
       const processedQuery = geminiResponse.response.text();
       
-      setGeminiChatboxResponse(processedQuery);
+      setChatHistory(prev => [...prev, { role: "model", text: processedQuery }]);
       setChatboxStatus('Query processed successfully!');
       setChatbox(''); 
     } catch (error) {
@@ -458,14 +469,11 @@ const CodeEditorPage = () => {
             {chatboxStatus && <div className="text-sm mt-2 text-gray-600">{chatboxStatus}</div>}
           </div>
 
-          {geminiChatboxResponse && (
-            <div className="feedback-output-container">
-              <h3 className="text-md font-semibold">Improved Output Based on Feedback:</h3>
-              <pre className="p-2 rounded mt-2 text-sm whitespace-pre-wrap">
-                {geminiChatboxResponse}
-              </pre>
+          {[...chatHistory].reverse().map((msg, idx) => (
+            <div key={idx} className={`my-2 ${msg.role === 'user' ? 'text-blue-600' : 'text-green-700'}`}>
+              <strong>{msg.role === 'user' ? 'You' : 'Gemini'}:</strong> {msg.text}
             </div>
-          )}
+          ))}
         </div>
 
       </div>
