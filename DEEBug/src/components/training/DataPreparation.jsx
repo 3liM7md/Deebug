@@ -1,6 +1,5 @@
 import { Editor } from "@monaco-editor/react";
 import { useState, useRef,  useEffect } from "react"; // Added useRef
-import axios from "axios";
 import { useParams } from "react-router-dom"; //  Get codebaseId from URL
 
 const dataPreparationTemplate = `# Data Preparation

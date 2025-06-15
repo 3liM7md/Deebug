@@ -1,18 +1,18 @@
-import LineChart from "./LineChart.js";
-import './App.css';
+import LineChart from "../components/visualization/LineChart.js";
+import '../styles/App.css';
 import React, { useEffect, useState } from 'react';
-import './App.css';
-import Footer from './components/Footer'; 
-import Header from './components/Header';
-import WelcomePage from './components/WelcomePage.jsx';
+import '../styles/App.css';
+import Footer from '../components/ui/Footer'; 
+import Header from '../components/ui/Header';
+import WelcomePage from './WelcomePage.jsx';
 import { Route, Routes, useNavigate } from 'react-router-dom';
-import FileUpload from "./components/upload/fileUpload";
-import { chartData } from "./ChartConfig.js";
+import FileUpload from "../components/upload/fileUpload";
+import { chartData } from "../components/visualization/ChartConfig.js";
 import LogOut from './LogOut';
-import Codebase from "./components/Codebase.jsx";
-import CodebaseDetails from './components/CodebaseDetails';
-import NavBar from "./components/NavBar.jsx";
-import Resources from "./components/Resources.jsx";
+import Codebase from "../components/codebase/Codebase.jsx";
+import CodebaseDetails from '../components/codebase/CodebaseDetails';
+import NavBar from "../components/ui/NavBar.jsx";
+import Resources from "./Resources.jsx";
 
 function Homepage() {
     const [data] = useState(chartData);

@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import Header from "./Header";
-import Footer from "./Footer";
-import axios from 'axios';
-import NavBar from "./NavBar";
+import Header from "../ui/Header";
+import Footer from "../ui/Footer";
+import NavBar from "../ui/NavBar";
 import Swal from "sweetalert2";
-import QueryBox from "./QueryBox";
-import VerticalProgressBar from "./VerticalProgressBar";
+import QueryBox from "../ui/QueryBox";
+import VerticalProgressBar from "../ui/VerticalProgressBar";
 import { Editor } from "@monaco-editor/react";
-import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "./CodeTemplates";
+import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "../codebase/CodeTemplates";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import codebaseService from '../../services/codebaseService';
 
 const sections = [
   "data-preparation",
@@ -63,15 +63,13 @@ const CodeEditorPage = () => {
 
         // First try to get code from backend if localStorage is empty
         if (Object.keys(storedCode).length === 0) {
-          const response = await axios.get("/api/get_code", {
-            params: { user_id, codebase_id: codebaseId },
-          });
+          const codeData = await codebaseService.getCode(user_id, codebaseId);
 
-          if (response.data.code && typeof response.data.code === "string" &&
-            response.data.code !== "# New Codebase\n\n# Start coding here...") {
+          if (codeData.code && typeof codeData.code === "string" &&
+            codeData.code !== "# New Codebase\n\n# Start coding here...") {
             try {
               // Parse the backend code into sections
-              const backendCode = response.data.code;
+              const backendCode = codeData.code;
               const sections = backendCode.split('# Section: ');
               const parsedCode = {};
 
@@ -107,14 +105,12 @@ const CodeEditorPage = () => {
     setContent(storedCode);
 
         // Additional check to sync with backend (original code)
-        const syncResponse = await axios.get("/api/get_code", {
-          params: { user_id, codebase_id: codebaseId },
-        });
+        const syncCodeData = await codebaseService.getCode(user_id, codebaseId);
 
-        if (syncResponse.data.code && typeof syncResponse.data.code === "string" &&
-          syncResponse.data.code !== "# New Codebase\n\n# Start coding here...") {
+        if (syncCodeData.code && typeof syncCodeData.code === "string" &&
+          syncCodeData.code !== "# New Codebase\n\n# Start coding here...") {
           try {
-            const parsedCode = parseBackendCode(syncResponse.data.code);
+            const parsedCode = parseBackendCode(syncCodeData.code);
             if (Object.keys(parsedCode).length > 0) {
               setContent(parsedCode);
               localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(parsedCode));
@@ -147,9 +143,9 @@ const CodeEditorPage = () => {
 
     const fetchFilepaths = async () => {
       try {
-        const response = await axios.get("/api/get_filepaths");
-        console.log(response)
-        setFilepaths(response.data)
+        const filepathsData = await codebaseService.getFilepaths();
+        console.log(filepathsData)
+        setFilepaths(filepathsData)
       } catch (error) {
         console.log(error.message)
       }
@@ -258,11 +254,11 @@ const CodeEditorPage = () => {
   const handleDropdownChange = async (section, value) => {
     setDropdownValues((prev) => ({ ...prev, [section]: value }));
     try {
-      await axios.post("/api/save_code", {
+      await codebaseService.saveCode(
         user_id,
-        codebase_id: codebaseId,
-        code: JSON.stringify({ ...content, [section]: `# Selected Option: ${value}\n` + content[section] })
-      });
+        codebaseId,
+        JSON.stringify({ ...content, [section]: `# Selected Option: ${value}\n` + content[section] })
+      );
       console.log("Dropdown selection saved");
     } catch (error) {
       console.error("Error saving dropdown selection:", error);
@@ -325,23 +321,20 @@ const CodeEditorPage = () => {
         .join("\n\n");
 
 
-      const response = await axios.post("/api/run_code", {
-        code: fullCode,
+      const runResult = await codebaseService.runCode(
+        fullCode,
         user_id,
-        codebase_id: codebaseId,
-        type: mode,
-        data_file_path: localStorage.getItem(`filepath_${codebaseId}`)
+        codebaseId,
+        mode,
+        localStorage.getItem(`filepath_${codebaseId}`)
+      );
 
-      });
-
-      setCodeOutput(response.data.output || "No output received from server");
+      setCodeOutput(runResult.output || "No output received from server");
       setProgress(60);
 
-      const plotResponse = await axios.get("/api/get_plot", {
-        params: { user_id, codebase_id: codebaseId },
-      });
+      const plotData = await codebaseService.getPlot(user_id, codebaseId);
 
-      setImg(plotResponse.data.image);
+      setImg(plotData.image);
     } catch (error) {
       console.error("Error running code:", error);
       setCodeOutput("Error running the code.");

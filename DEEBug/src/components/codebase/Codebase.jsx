@@ -1,11 +1,11 @@
 "use client";
-import { cn } from "../utils/util";
+import { cn } from "../../utils/util";
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import PopupGfg from "./PopUp";
+import PopupGfg from "../ui/PopUp";
 import Popup from 'reactjs-popup';
 import Swal from "sweetalert2";
+import codebaseService from '../../services/codebaseService';
 
 
 const Codebase = () => {
@@ -29,8 +29,8 @@ const Codebase = () => {
         }
     
         try {
-            const response = await axios.get(`/api/get_user_details/${userId}/${sessionToken}`); //  FIXED: Added sessionToken
-            setUserDetails(response.data);
+            const userDetails = await codebaseService.getUserDetails(userId, sessionToken);
+            setUserDetails(userDetails);
         } catch (error) {
             console.error("Error fetching user details:", error);
         }
@@ -51,11 +51,11 @@ const Codebase = () => {
         }
     
         try {
-            const response = await axios.get(`/api/get_codebases_for_user/${userId}/${sessionToken}`);
-            console.log("Fetched codebases:", response.data); // Debugging
+            const codebasesData = await codebaseService.getCodebasesForUser(userId, sessionToken);
+            console.log("Fetched codebases:", codebasesData); // Debugging
     
-            if (Array.isArray(response.data)) {
-                setCodebases(response.data.map(codebase => ({
+            if (Array.isArray(codebasesData)) {
+                setCodebases(codebasesData.map(codebase => ({
                     id: codebase.codebaseId,
                     name: codebase.codebase_name,
                     isEditing: false,
@@ -144,11 +144,9 @@ const Codebase = () => {
                 try {
                     console.log(` Sending DELETE request for codebase ID: ${id}`);
                     
-                    const response = await axios.delete(`/api/delete_codebase/${id}/${sessionToken}`, {
-                        headers: { "Authorization": `Bearer ${sessionToken}` }
-                    });
+                    const deleteResult = await codebaseService.deleteCodebase(id, sessionToken);
     
-                    console.log(" Response from delete API:", response.data);
+                    console.log(" Response from delete API:", deleteResult);
     
                     setCodebases((prevCodebases) => prevCodebases.filter((codebase) => codebase.id !== id));
     

@@ -7,10 +7,11 @@ import javascript from 'highlight.js/lib/languages/javascript';
 import css from 'highlight.js/lib/languages/css';
 import json from 'highlight.js/lib/languages/json';
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import axios from 'axios';
-import LoadingAnimation from '../spinner';
+import LoadingAnimation from '../ui/spinner';
 import { Folder, File, Code } from 'lucide-react';
-import './fileUpload.css';
+import '../../styles/fileUpload.css';
+import fileService from '../../services/fileService';
+import mlService from '../../services/mlService';
 
 // Register the languages
 hljs.registerLanguage('python', python);
@@ -58,8 +59,8 @@ const FileUpload = () => {
   const fetchBucketFiles = async (path) => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/storage/list?prefix=${path}`);
-      setBucketFiles(response.data.files || []);
+      const filesData = await fileService.listFiles(path);
+      setBucketFiles(filesData.files || []);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching bucket files:', error);
@@ -99,8 +100,8 @@ const FileUpload = () => {
   const handleFileSelect = async (fileName) => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/storage/file?name=${fileName}`);
-      const { content, fileType } = response.data;
+      const fileData = await fileService.getFile(fileName);
+      const { content, fileType } = fileData;
 
       setFileContent(content);
       setFileType(getFileType(fileType));
@@ -112,16 +113,16 @@ const FileUpload = () => {
       // Process with Gemini after loading the file
       try {
         const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
-          axios.post('/api/convert_test_file', { FileID: 'ann' }),
-          axios.post('/api/convert_test_file', { FileID: 'FNN' }),
-          axios.post('/api/convert_test_file', { FileID: 'rnn' })
+          mlService.convertTestFile('ann'),
+          mlService.convertTestFile('FNN'),
+          mlService.convertTestFile('rnn')
         ]);
 
         const geminiResponse = await model.generateContent(
           `Provide a fix to this deep learning model:\n ${content} The following examples are corrected models
-          <EXAMPLE>${annResponse.data.content}</EXAMPLE>
-          <EXAMPLE>${fnnResponse.data.content}</EXAMPLE>
-          <EXAMPLE>${rnnResponse.data.content}</EXAMPLE>`
+          <EXAMPLE>${annResponse.content}</EXAMPLE>
+          <EXAMPLE>${fnnResponse.content}</EXAMPLE>
+          <EXAMPLE>${rnnResponse.content}</EXAMPLE>`
         );
         const geminiText = geminiResponse.response.text();
         
@@ -149,16 +150,16 @@ const FileUpload = () => {
 
         try {
           const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
-            axios.post('/api/convert_test_file', { FileID: 'ann' }),
-            axios.post('/api/convert_test_file', { FileID: 'FNN' }),
-            axios.post('/api/convert_test_file', { FileID: 'rnn' })
+            mlService.convertTestFile('ann'),
+            mlService.convertTestFile('FNN'),
+            mlService.convertTestFile('rnn')
           ]);
 
           const geminiResponse = await model.generateContent(
             `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
-            <EXAMPLE>${annResponse.data.content}</EXAMPLE>
-            <EXAMPLE>${fnnResponse.data.content}</EXAMPLE>
-            <EXAMPLE>${rnnResponse.data.content}</EXAMPLE>`
+            <EXAMPLE>${annResponse.content}</EXAMPLE>
+            <EXAMPLE>${fnnResponse.content}</EXAMPLE>
+            <EXAMPLE>${rnnResponse.content}</EXAMPLE>`
           );
           const geminiText = geminiResponse.response.text();
           
@@ -198,10 +199,10 @@ const FileUpload = () => {
 
     try {
       setLoading(true);
-      await axios.post('/api/storage/upload', {
-        content: isEditing ? editableCodeRef.current.innerText : fileContent,
-        fileName: currentFileName
-      });
+      await fileService.uploadFile(
+        isEditing ? editableCodeRef.current.innerText : fileContent,
+        currentFileName
+      );
       setUploadStatus('File uploaded successfully!');
       setLoading(false);
 
@@ -221,23 +222,15 @@ const FileUpload = () => {
 
   const uploadGemini = async (geminiText, accuracytext) => {
     try {
-      const accuracyTest = await axios.post('/api/calculate_accuracy', {
-        accuracy_text: accuracytext,
-        gemini_text: geminiText
-      });
-      const finalAccuracy = accuracyTest.data.accuracy_percentage;
+      const accuracyData = await mlService.calculateAccuracy(accuracytext, geminiText);
+      const finalAccuracy = accuracyData.accuracy_percentage;
       if(finalAccuracy == null){
       setAccuracyResults(finalAccuracy);
-      await axios.post('/api/upload', {
-        gemini_text: geminiText,
-        accuracy_text: 0
-      })}
-      else{
+        await mlService.uploadGeminiOutput(geminiText, 0);
+      } else {
         setAccuracyResults(finalAccuracy);
-        await axios.post('/api/upload', {
-          gemini_text: geminiText,
-          accuracy_text: finalAccuracy
-        })};
+        await mlService.uploadGeminiOutput(geminiText, finalAccuracy);
+      }
     } catch(error) {
       console.error("Error uploading gemini output:", error);
     }
@@ -250,12 +243,12 @@ const FileUpload = () => {
       setCodeOutputs((prev) => ({ ...prev, [sectionKey]: "Loading..." }));
   
       // Run the code and capture the output
-      const response = await axios.post('/api/run_code', { code });
+      const runResult = await mlService.runCode(code);
   
       // Set the output for the specific section
       setCodeOutputs((prev) => ({
         ...prev,
-        [sectionKey]: response.data.output || "No output received from server",
+        [sectionKey]: runResult.output || "No output received from server",
       }));
     } catch (error) {
       console.error("Error running code:", error);
@@ -310,13 +303,11 @@ const FileUpload = () => {
   const handleTrainAndLog = async () => {
     setIsTraining(true);
     try {
-      await axios.post('/api/train_with_logging');
+      await mlService.trainWithLogging();
 
       // Download the generated log
-      const logResponse = await axios.get('/api/download_log/training_log.csv', {
-        responseType: 'blob'
-      });
-      const url = window.URL.createObjectURL(new Blob([logResponse.data]));
+      const logData = await mlService.downloadLog('training_log.csv');
+      const url = window.URL.createObjectURL(new Blob([logData]));
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', 'training_log.csv');

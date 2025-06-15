@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Swal from "sweetalert2";
+import authService from '../services/authService';
 
 const PasswordResetRequest = () => {
     const navigate = useNavigate();
@@ -19,16 +20,7 @@ const PasswordResetRequest = () => {
         console.log("Login Data Submitted:", formData);
 
         try {
-            // Call the backend API to request a password reset
-            const response = await fetch('http://127.0.0.1:5000/request-password-reset', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ email: formData.identifier }), // Send the email from formData
-            });
-    
-            const result = await response.json();
+            const { response, data } = await authService.requestPasswordReset(formData.identifier);
     
             if (response.ok) {
                 // If the email was sent successfully
@@ -36,8 +28,8 @@ const PasswordResetRequest = () => {
                 Swal.fire("Password reset email sent successfully!", "", "success");
             } else {
                 // If there was an error (e.g., user not found)
-                console.error("Error:", result.error);
-                setError(result.error);
+                console.error("Error:", data.error);
+                setError(data.error);
             }
         } catch (error) {
             // Handle network or other errors

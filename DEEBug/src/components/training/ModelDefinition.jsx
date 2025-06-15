@@ -1,7 +1,7 @@
 import { Editor } from "@monaco-editor/react";
 import { useState, useRef, useEffect } from "react";
 
-import axios from "axios";
+
 import { useParams } from "react-router-dom";
 
 const modelDefinitionTemplate = `# Template for Model Definition

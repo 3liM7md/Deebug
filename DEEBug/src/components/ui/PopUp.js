@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import Popup from "reactjs-popup";
 import "reactjs-popup/dist/index.css";
-import axios from "axios";
 import { useNavigate } from "react-router-dom"; // Import useNavigate for redirection
 import Swal from "sweetalert2";
+import codebaseService from '../../services/codebaseService';
 
 export default function PopupGfg({ open, closePopup, refreshCodebases }) {
     const [title, setTitle] = useState("");
@@ -31,19 +31,17 @@ export default function PopupGfg({ open, closePopup, refreshCodebases }) {
 
         try {
             console.log("Sending request to add codebase:", newCodebase);
-            const response = await axios.post("/api/add_codebase", newCodebase, {
-                headers: { Authorization: `Bearer ${sessionToken}` },
-            });
+            const responseData = await codebaseService.addCodebase(newCodebase);
 
-            console.log("Full response from add_codebase:", response.data);
+            console.log("Full response from add_codebase:", responseData);
 
             // Ensure backend returns `codebaseId`
-            if (!response.data.codebaseId) {
-                console.error("❌ Backend did not return codebaseId! Full response:", response.data);
+            if (!responseData.codebaseId) {
+                console.error("❌ Backend did not return codebaseId! Full response:", responseData);
                 throw new Error("No codebaseId returned from backend");
             }
 
-            const createdCodebaseId = response.data.codebaseId;
+            const createdCodebaseId = responseData.codebaseId;
 
             sessionStorage.setItem("mode", isSupervised ? "supervised" : "unsupervised");
 

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import './AuthenticationCSS.css';
+import '../styles/AuthenticationCSS.css';
+import authService from '../services/authService';
 
 const LoginPage = () => {
   const [formData, setFormData] = useState({
@@ -19,29 +20,14 @@ const LoginPage = () => {
     e.preventDefault();
     console.log("Login Data Submitted:", formData);
     try {
-      const response = await fetch("http://127.0.0.1:5000/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await response.json();
+      const { response, data } = await authService.login(formData);
 
       if (response.ok) {
         console.log(data.message);
-    
-        // ✅ Store session token & userId
-        sessionStorage.setItem("authenticated", "true");
-        sessionStorage.setItem("userId", data.userId);  
-        sessionStorage.setItem("session_token", data.session_token);  // 🔥 Add This
-    
         navigate("/projects");  
-    } else {
+      } else {
         setError(data.error || "Invalid credentials, please try again.");
-    }
-    
+      }
     } catch (error) {
       console.error("Login Error:", error.message);
       setError("An error occurred during login. Please try again.");
