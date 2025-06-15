@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import authService from '../services/authService';
 
 const NewPassword = () => {
     const navigate = useNavigate();
@@ -33,20 +34,7 @@ const NewPassword = () => {
         
         // Logic to send new password to backend
         try {
-            // Call the backend API to reset the password
-            const response = await fetch('http://127.0.0.1:5000/reset-password', {  
-
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    session_token: session_token, // Include the session token from the URL
-                    password: formData.newPassword, // Send the new password
-                }),
-            });
-
-            const result = await response.json();
+            const { response, data } = await authService.resetPassword(session_token, formData.newPassword);
 
             if (response.ok) {
                 // If the password was updated successfully
@@ -55,8 +43,8 @@ const NewPassword = () => {
                 navigate("/login"); // Redirect to the login page
             } else {
                 // If there was an error (e.g., invalid session token)
-                console.error("Error:", result.error);
-                setError(result.error);
+                console.error("Error:", data.error);
+                setError(data.error);
             }
         } catch (error) {
             // Handle network or other errors

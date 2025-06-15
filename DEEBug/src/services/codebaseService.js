@@ -1,0 +1,77 @@
+import { apiClient } from './api';
+
+class CodebaseService {
+  async getUserDetails(userId, sessionToken) {
+    const response = await apiClient.get(`/api/get_user_details/${userId}/${sessionToken}`);
+    return response.data;
+  }
+
+  async getCodebasesForUser(userId, sessionToken) {
+    const response = await apiClient.get(`/api/get_codebases_for_user/${userId}/${sessionToken}`);
+    return response.data;
+  }
+
+  async getCodebase(codebaseId) {
+    const response = await apiClient.get(`/api/get_codebase/${codebaseId}`);
+    return response.data;
+  }
+
+  async addCodebase(codebaseData) {
+    const response = await apiClient.post('/api/add_codebase', codebaseData);
+    return response.data;
+  }
+
+  async deleteCodebase(codebaseId, sessionToken) {
+    const response = await apiClient.delete(`/api/delete_codebase/${codebaseId}/${sessionToken}`);
+    return response.data;
+  }
+
+  async changeCodebaseDetails(formData, codebaseId) {
+    const response = await apiClient.post('/api/change_codebase_details', { 
+      ...formData, 
+      codebase_id: codebaseId 
+    });
+    return response.data;
+  }
+
+  async getCode(userId, codebaseId) {
+    const response = await apiClient.get("/api/get_code", {
+      params: { user_id: userId, codebase_id: codebaseId },
+    });
+    return response.data;
+  }
+
+  async saveCode(userId, codebaseId, code) {
+    const response = await apiClient.post("/api/save_code", {
+      user_id: userId,
+      codebase_id: codebaseId,
+      code: code
+    });
+    return response.data;
+  }
+
+  async runCode(code, userId, codebaseId, type, dataFilePath) {
+    const response = await apiClient.post("/api/run_code", {
+      code,
+      user_id: userId,
+      codebase_id: codebaseId,
+      type,
+      data_file_path: dataFilePath
+    });
+    return response.data;
+  }
+
+  async getPlot(userId, codebaseId) {
+    const response = await apiClient.get("/api/get_plot", {
+      params: { user_id: userId, codebase_id: codebaseId },
+    });
+    return response.data;
+  }
+
+  async getFilepaths() {
+    const response = await apiClient.get("/api/get_filepaths");
+    return response.data;
+  }
+}
+
+export default new CodebaseService(); 

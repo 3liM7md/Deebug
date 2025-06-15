@@ -1,8 +1,8 @@
 // CodebaseDetails.js
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import Swal from "sweetalert2";
+import codebaseService from '../../services/codebaseService';
 
 const CodebaseDetails = () => {
     const { codebaseId } = useParams();
@@ -20,7 +20,7 @@ const CodebaseDetails = () => {
         Swal.fire("Codebase Details Updated!", "", "success");
 
         try {
-            const response = await axios.post('/api/change_codebase_details', { ...formData, codebase_id: codebaseId })
+            await codebaseService.changeCodebaseDetails(formData, codebaseId);
         } catch (error) {
             console.error("Error modifying codebase details:", error);
         }
@@ -29,9 +29,9 @@ const CodebaseDetails = () => {
     useEffect(() => {
         const fetchCodebaseDetails = async () => {
             try {
-                const response = await axios.get(`/api/get_codebase/${codebaseId}`);
-                setCodebaseDetails(response.data);
-                setFormData({ title: response.data.codebase_name, description: response.data.codebase_desc })
+                const codebaseData = await codebaseService.getCodebase(codebaseId);
+                setCodebaseDetails(codebaseData);
+                setFormData({ title: codebaseData.codebase_name, description: codebaseData.codebase_desc })
             } catch (error) {
                 console.error("Error fetching codebase details:", error);
             }
