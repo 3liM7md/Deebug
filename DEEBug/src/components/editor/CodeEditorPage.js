@@ -8,6 +8,7 @@ import QueryBox from "../ui/QueryBox";
 import VerticalProgressBar from "../ui/VerticalProgressBar";
 import { Editor } from "@monaco-editor/react";
 import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "../codebase/CodeTemplates";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import codebaseService from '../../services/codebaseService';
 
 const sections = [
@@ -37,6 +38,17 @@ const CodeEditorPage = () => {
   const lastValidContents = useRef({});
   const editorRefs = useRef({});
   const monacoRefs = useRef({});
+
+  const genAI = new GoogleGenerativeAI(process.env.REACT_APP_GEMINI_API_KEY);
+  const model = genAI.getGenerativeModel({
+    model: "gemini-1.5-flash",
+  });
+
+  const [chatbox, setChatbox] = useState(''); 
+  const [chatboxStatus, setChatboxStatus] = useState(''); 
+  const [geminiChatboxResponse, setGeminiChatboxResponse] = useState('');
+  const [geminiLoading, setGeminiLoading] = useState(false);
+  const [chatHistory, setChatHistory] = useState([]);
 
   useEffect(() => {
     const fetchCode = async () => {
@@ -338,6 +350,43 @@ const CodeEditorPage = () => {
     localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
   }
 
+  // Handles the chatbox
+  const handleChatbox = async () => {
+    if (!chatbox.trim()) {
+      setChatboxStatus('Please provide your query.');
+      return;
+    }
+  
+    try {
+      setGeminiLoading(true)
+      const userMessage = chatbox.trim();
+
+      // Add user's message to chat history
+      setChatHistory(prev => [...prev, { role: "user", text: userMessage }]);
+      
+      const chat = model.startChat({
+        history: chatHistory.map(entry => ({
+          role: entry.role,
+          parts: [{text: entry.text}]
+        }))
+      });
+
+      // Send the Query to Gemini for processing
+      const geminiResponse = await chat.sendMessage(userMessage);
+      const processedQuery = geminiResponse.response.text();
+      
+      setChatHistory(prev => [...prev, { role: "model", text: processedQuery }]);
+      setChatboxStatus('Query processed successfully!');
+      setChatbox(''); 
+    } catch (error) {
+      console.error("Error processing query with Gemini:", error);
+      setChatboxStatus('Error processing query. Please try again.');
+    } finally {
+      setGeminiLoading(false);
+    }
+
+    setTimeout(() => setChatboxStatus(''), 3000);
+  };
 
 
   return (
@@ -384,13 +433,42 @@ const CodeEditorPage = () => {
             {isCodeRunning ? "Running..." : "Run Code"}
           </button>
         </div>
+
+
         <div className="output-container">
-          <h2 className="text-xl font-semibold">Model Output</h2>
-          {codeOutput && (
-            <pre className="output-text">{codeOutput}</pre>
-          )}
-          {img && <img src={img} alt="Visualization" className="mt-4 mx-auto" />}
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Model Output</h2>
+            {codeOutput && (
+              <pre className="p-2 rounded max-h-48 overflow-auto whitespace-pre-wrap text-sm">{codeOutput}</pre>
+            )}
+            {img && <img src={img} alt="Visualization" className="mt-4 mx-auto max-h-40 object-contain" />}
+          </div>
+
+          <div className="feedback-container">
+            <h4 className="feedback-heading">Enter Query</h4>
+            <textarea
+              className="w-full p-2 border rounded"
+              rows="4"
+              value={chatbox}
+              onChange={(e) => setChatbox(e.target.value)}
+              placeholder="Type your query here..."
+            />
+            <button
+              onClick={handleChatbox}
+              className="mt-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded"
+            >
+              Send Query
+            </button>
+            {chatboxStatus && <div className="text-sm mt-2 text-gray-600">{chatboxStatus}</div>}
+          </div>
+
+          {[...chatHistory].reverse().map((msg, idx) => (
+            <div key={idx} className={`my-2 ${msg.role === 'user' ? 'text-blue-600' : 'text-green-700'}`}>
+              <strong>{msg.role === 'user' ? 'You' : 'Gemini'}:</strong> {msg.text}
+            </div>
+          ))}
         </div>
+
       </div>
       <VerticalProgressBar />
       {/* <QueryBox /> */}
