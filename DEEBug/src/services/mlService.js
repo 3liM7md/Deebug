@@ -1,26 +1,6 @@
 import { apiClient } from './api';
 
-class StorageService {
-  // File storage operations
-  async listFiles(prefix = '') {
-    const response = await apiClient.get(`/api/storage/list?prefix=${prefix}`);
-    return response.data;
-  }
-
-  async getFile(fileName) {
-    const response = await apiClient.get(`/api/storage/file?name=${fileName}`);
-    return response.data;
-  }
-
-  async uploadFile(content, fileName) {
-    const response = await apiClient.post('/api/storage/upload', {
-      content,
-      fileName
-    });
-    return response.data;
-  }
-
-  // ML model operations
+class MLService {
   async convertTestFile(fileID) {
     const response = await apiClient.post('/api/convert_test_file', { FileID: fileID });
     return response.data;
@@ -42,12 +22,6 @@ class StorageService {
     return response.data;
   }
 
-  async runCode(code) {
-    const response = await apiClient.post('/api/run_code', { code });
-    return response.data;
-  }
-
-  // Training operations
   async trainWithLogging() {
     const response = await apiClient.post('/api/train_with_logging');
     return response.data;
@@ -59,6 +33,11 @@ class StorageService {
     });
     return response.data;
   }
+
+  async runCode(code) {
+    const response = await apiClient.post('/api/run_code', { code });
+    return response.data;
+  }
 }
 
-export default new StorageService(); 
+export default new MLService(); 

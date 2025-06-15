@@ -10,7 +10,8 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import LoadingAnimation from '../ui/spinner';
 import { Folder, File, Code } from 'lucide-react';
 import '../../styles/fileUpload.css';
-import storageService from '../../services/storageService';
+import fileService from '../../services/fileService';
+import mlService from '../../services/mlService';
 
 // Register the languages
 hljs.registerLanguage('python', python);
@@ -58,7 +59,7 @@ const FileUpload = () => {
   const fetchBucketFiles = async (path) => {
     try {
       setLoading(true);
-      const filesData = await storageService.listFiles(path);
+      const filesData = await fileService.listFiles(path);
       setBucketFiles(filesData.files || []);
       setLoading(false);
     } catch (error) {
@@ -99,7 +100,7 @@ const FileUpload = () => {
   const handleFileSelect = async (fileName) => {
     try {
       setLoading(true);
-      const fileData = await storageService.getFile(fileName);
+      const fileData = await fileService.getFile(fileName);
       const { content, fileType } = fileData;
 
       setFileContent(content);
@@ -112,9 +113,9 @@ const FileUpload = () => {
       // Process with Gemini after loading the file
       try {
         const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
-          storageService.convertTestFile('ann'),
-          storageService.convertTestFile('FNN'),
-          storageService.convertTestFile('rnn')
+          mlService.convertTestFile('ann'),
+          mlService.convertTestFile('FNN'),
+          mlService.convertTestFile('rnn')
         ]);
 
         const geminiResponse = await model.generateContent(
@@ -149,9 +150,9 @@ const FileUpload = () => {
 
         try {
           const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
-            storageService.convertTestFile('ann'),
-            storageService.convertTestFile('FNN'),
-            storageService.convertTestFile('rnn')
+            mlService.convertTestFile('ann'),
+            mlService.convertTestFile('FNN'),
+            mlService.convertTestFile('rnn')
           ]);
 
           const geminiResponse = await model.generateContent(
@@ -198,7 +199,7 @@ const FileUpload = () => {
 
     try {
       setLoading(true);
-      await storageService.uploadFile(
+      await fileService.uploadFile(
         isEditing ? editableCodeRef.current.innerText : fileContent,
         currentFileName
       );
@@ -221,14 +222,14 @@ const FileUpload = () => {
 
   const uploadGemini = async (geminiText, accuracytext) => {
     try {
-      const accuracyData = await storageService.calculateAccuracy(accuracytext, geminiText);
+      const accuracyData = await mlService.calculateAccuracy(accuracytext, geminiText);
       const finalAccuracy = accuracyData.accuracy_percentage;
       if(finalAccuracy == null){
       setAccuracyResults(finalAccuracy);
-        await storageService.uploadGeminiOutput(geminiText, 0);
+        await mlService.uploadGeminiOutput(geminiText, 0);
       } else {
         setAccuracyResults(finalAccuracy);
-        await storageService.uploadGeminiOutput(geminiText, finalAccuracy);
+        await mlService.uploadGeminiOutput(geminiText, finalAccuracy);
       }
     } catch(error) {
       console.error("Error uploading gemini output:", error);
@@ -242,7 +243,7 @@ const FileUpload = () => {
       setCodeOutputs((prev) => ({ ...prev, [sectionKey]: "Loading..." }));
   
       // Run the code and capture the output
-      const runResult = await storageService.runCode(code);
+      const runResult = await mlService.runCode(code);
   
       // Set the output for the specific section
       setCodeOutputs((prev) => ({
@@ -302,10 +303,10 @@ const FileUpload = () => {
   const handleTrainAndLog = async () => {
     setIsTraining(true);
     try {
-      await storageService.trainWithLogging();
+      await mlService.trainWithLogging();
 
       // Download the generated log
-      const logData = await storageService.downloadLog('training_log.csv');
+      const logData = await mlService.downloadLog('training_log.csv');
       const url = window.URL.createObjectURL(new Blob([logData]));
       const link = document.createElement('a');
       link.href = url;
