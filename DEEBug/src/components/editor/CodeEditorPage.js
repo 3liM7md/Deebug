@@ -350,6 +350,21 @@ const CodeEditorPage = () => {
     localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
   }
 
+  //save chathistory
+  useEffect(() => {
+  const saved = localStorage.getItem('chatHistory');
+  if (saved) {
+    setChatHistory(JSON.parse(saved));
+  }
+}, []);
+
+//load chat history
+useEffect(() => {
+  if (chatHistory.length > 0) {
+    localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+  }
+}, [chatHistory]);
+
   // Handles the chatbox
   const handleChatbox = async () => {
     if (!chatbox.trim()) {
@@ -374,7 +389,7 @@ const CodeEditorPage = () => {
       // Send the Query to Gemini for processing
       const geminiResponse = await chat.sendMessage(userMessage);
       const processedQuery = geminiResponse.response.text();
-      
+      // Add model's message to chat history
       setChatHistory(prev => [...prev, { role: "model", text: processedQuery }]);
       setChatboxStatus('Query processed successfully!');
       setChatbox(''); 
