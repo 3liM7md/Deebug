@@ -10,7 +10,6 @@ export const ChatProvider = ({ children }) => {
   const [chatbox, setChatbox] = useState('');
   const [chatboxStatus, setChatboxStatus] = useState('');
   const [geminiLoading, setGeminiLoading] = useState(false);
-  const [geminiChatboxResponse, setGeminiChatboxResponse] = useState('');
   const [chatHistory, setChatHistory] = useState([]);
   const [isOpen, setIsOpen] = useState(false);  // dropdown state
 
