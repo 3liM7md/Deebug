@@ -1,7 +1,15 @@
 import React from 'react'
 import '../../styles/header.css';
+import { ChatContext } from '../editor/ChatContext';
+import { useContext } from 'react';
 
 const Header = () => {
+    const {
+        chatbox, setChatbox, chatboxStatus,
+        chatHistory, handleChatbox, resetChat,
+        geminiLoading, isOpen, setIsOpen
+    } = useContext(ChatContext);
+
     return (
         <>
             <nav className="bg-purple-700 p-4 sticky z-20 top-0">
@@ -14,9 +22,51 @@ const Header = () => {
                         <li><a href="/visual" className="hover:text-gray-300">Visual</a></li>
                         <li><a href="/resources" className="hover:text-gray-300">Resources</a></li>
                         <li><a href="/logOut" id="logOut" className="hover:text-gray-300">Logout</a></li>
+                        <li>
+                            <a onClick={(e) => { 
+                                                    e.preventDefault();
+                                                    setIsOpen(!isOpen);
+                                                 }}
+                                href="#" className="hover:text-gray-300 bg-white text-purple-700 px-3 py-1 rounded transition duration-200">
+                                Chat
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </nav>
+
+            {isOpen && (
+                <div className="absolute right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-purple-200">
+                    <h4 className="font-semibold mb-2 text-purple-700">AI Assistant</h4>
+                    <textarea
+                        className="w-full p-2 border rounded"
+                        rows="3"
+                        value={chatbox}
+                        onChange={(e) => setChatbox(e.target.value)}
+                        placeholder="Type your query here..."
+                    />
+                    <button
+                        onClick={handleChatbox}
+                        className="mt-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-1 rounded"
+                    >
+                        {geminiLoading ? "Sending..." : "Send"}
+                    </button>
+                    <button
+                        onClick={resetChat}
+                        className="mt-2 ml-2 bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700"
+                    >
+                        Reset
+                    </button>
+                    {chatboxStatus && <div className="text-sm mt-1 text-gray-500">{chatboxStatus}</div>}
+                    <div className="max-h-48 overflow-y-auto mt-3 text-sm">
+                        {[...chatHistory].reverse().map((msg, idx) => (
+                            <div key={idx} className={`my-1 ${msg.role === 'user' ? 'text-blue-600' : 'text-green-700'}`}>
+                                <strong>{msg.role === 'user' ? 'You' : 'Gemini'}:</strong> {msg.text}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
         </>
     )
 }
