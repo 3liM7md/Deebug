@@ -36,7 +36,6 @@ const CodeEditorPage = () => {
   const lastValidContents = useRef({});
   const editorRefs = useRef({});
   const monacoRefs = useRef({});
-
   useEffect(() => {
     const fetchCode = async () => {
       try {
@@ -335,7 +334,6 @@ const CodeEditorPage = () => {
   const handleFilepathChange = (e) => {
     localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
   }
-
   return (
     <div>
       <Header />
