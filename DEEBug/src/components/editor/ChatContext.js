@@ -1,10 +1,7 @@
 import React, { createContext, useState, useEffect } from 'react';
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { apiClient } from '../../services/api';
 
 export const ChatContext = createContext();
-
-const genAI = new GoogleGenerativeAI(process.env.REACT_APP_GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
 export const ChatProvider = ({ children }) => {
   const [chatbox, setChatbox] = useState('');
@@ -40,23 +37,32 @@ export const ChatProvider = ({ children }) => {
       setGeminiLoading(true);
       const userMessage = chatbox.trim();
 
+      // Convert to API format and add user message
+      const apiFormatHistory = chatHistory.map(entry => ({
+        role: entry.role,
+        parts: [{ text: entry.text }]
+      }));
+      
+      // Add current user message
       setChatHistory(prev => [...prev, { role: "user", text: userMessage }]);
-
-      const chat = model.startChat({
-        history: chatHistory.map(entry => ({
-          role: entry.role,
-          parts: [{ text: entry.text }]
-        }))
+      apiFormatHistory.push({
+        role: "user",
+        parts: [{ text: userMessage }]
       });
 
-      const geminiResponse = await chat.sendMessage(userMessage);
-      const processedQuery = geminiResponse.response.text();
+      // Send the query to backend instead of directly to Gemini
+      const response = await apiClient.post('/api/chat', {
+        message: userMessage,
+        chat_history: apiFormatHistory
+      });
+      
+      const processedQuery = response.data.response;
 
       setChatHistory(prev => [...prev, { role: "model", text: processedQuery }]);
       setChatboxStatus('Query processed successfully!');
       setChatbox('');
     } catch (error) {
-      console.error("Gemini error:", error);
+      console.error("Error processing query:", error);
       setChatboxStatus('Error processing query.');
     } finally {
       setGeminiLoading(false);
