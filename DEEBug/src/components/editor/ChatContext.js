@@ -42,7 +42,15 @@ export const ChatProvider = ({ children }) => {
         role: entry.role,
         parts: [{ text: entry.text }]
       }));
-      
+      // Add code runtime variable to gemini chatbot context 
+      const runTime = localStorage.getItem('runTime');
+      if (runTime) {
+        console.log('runtime is'+runTime +'ms');
+        apiFormatHistory.push({
+          role: "user",
+          parts: [{ text: `Code runtime: ${runTime} ms` }]
+        });
+      }
       // Add current user message
       setChatHistory(prev => [...prev, { role: "user", text: userMessage }]);
       apiFormatHistory.push({

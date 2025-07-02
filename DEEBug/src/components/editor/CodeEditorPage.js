@@ -297,6 +297,7 @@ const CodeEditorPage = () => {
 
   const runCode = async () => {
     try {
+      const start = Date.now();
       setIsCodeRunning(true);
       setCodeOutput("Running code and generating graph... Please wait.");
 
@@ -318,8 +319,15 @@ const CodeEditorPage = () => {
       setProgress(60);
 
       const plotData = await codebaseService.getPlot(user_id, codebaseId);
-
       setImg(plotData.image);
+      
+      //calculate run time
+      const end = Date.now(); 
+      const duration = end - start; //ms
+      const durationInSec = duration/1000 ; //s
+      console.log(`Code executed in ${duration} ms` + ` or in ${durationInSec} s`);
+      localStorage.setItem('runTime', duration);
+
     } catch (error) {
       console.error("Error running code:", error);
       setCodeOutput("Error running the code.");
