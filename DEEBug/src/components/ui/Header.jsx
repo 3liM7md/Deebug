@@ -7,7 +7,8 @@ const Header = () => {
     const {
         chatbox, setChatbox, chatboxStatus,
         chatHistory, handleChatbox, resetChat,
-        geminiLoading, isOpen, setIsOpen
+        geminiLoading, isOpen, setIsOpen,
+        selectedModel, setSelectedModel, availableModels
     } = useContext(ChatContext);
 
     return (
@@ -38,6 +39,26 @@ const Header = () => {
             {isOpen && (
                 <div className="absolute right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-purple-200">
                     <h4 className="font-semibold mb-2 text-purple-700">AI Assistant</h4>
+                    
+                    <div className="mb-3">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Select Model:</label>
+                        <select
+                            value={selectedModel}
+                            onChange={(e) => setSelectedModel(e.target.value)}
+                            className="w-full p-2 border rounded text-sm"
+                        >
+                            {availableModels.length > 0 ? (
+                                availableModels.map((model) => (
+                                    <option key={model.id} value={model.id}>
+                                        {model.name}
+                                    </option>
+                                ))
+                            ) : (
+                                <option value="">Loading models...</option>
+                            )}
+                        </select>
+                    </div>
+                    
                     <textarea
                         className="w-full p-2 border rounded"
                         rows="3"
@@ -61,7 +82,7 @@ const Header = () => {
                     <div className="max-h-48 overflow-y-auto mt-3 text-sm">
                         {[...chatHistory].reverse().map((msg, idx) => (
                             <div key={idx} className={`my-1 ${msg.role === 'user' ? 'text-blue-600' : 'text-green-700'}`}>
-                                <strong>{msg.role === 'user' ? 'You' : 'Gemini'}:</strong> {msg.text}
+                                <strong>{msg.role === 'user' ? 'You' : 'AI'}:</strong> {msg.content}
                             </div>
                         ))}
                     </div>
