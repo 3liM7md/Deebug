@@ -1,10 +1,10 @@
 #logOut {
-    background-color: rgb(186, 0, 238);
+    background-color: 	#FFC107; /* rgb(186, 0, 238); */
     color: white;
-    padding: 10px 20px;
-    border: 2px solid #4b0082;
+    padding: 6px 12px; 
+    border: 1px solid #003153;
     border-radius: 5px;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: bold;
     transition: background-color 0.3s ease, color 0.3s ease;
 }

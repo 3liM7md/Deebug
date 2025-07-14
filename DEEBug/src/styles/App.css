@@ -23,7 +23,7 @@
   .output-container {
     flex: 1;
     position: fixed;
-    top: 100px;
+    top: 150px;
     right: 20px;
     width: 30%;
     max-height: 80vh;

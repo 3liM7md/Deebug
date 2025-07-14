@@ -20,7 +20,7 @@ const VerticalProgressBar = () => {
   
       <div className="relative h-[80vh] w-2 bg-gray-300 rounded-lg overflow-hidden">
         <div
-          className="absolute top-0 left-0 w-2 bg-purple-600 transition-all duration-300"
+          className="absolute top-0 left-0 w-2 bg-[#003153] transition-all duration-300"
           style={{ height: `${scrollPercentage}%` }} // Now fills correctly
         ></div>
       </div>

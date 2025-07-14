@@ -394,7 +394,7 @@ const CodeEditorPage = () => {
             {codeOutput && (
               <pre className="p-2 rounded max-h-48 overflow-auto whitespace-pre-wrap text-sm">{codeOutput}</pre>
             )}
-            {img && <img src={img} alt="Visualization" className="mt-4 mx-auto max-h-40 object-contain" />}
+            {img && <img src={img} alt="Visualization" className="mt-4 mx-auto max-h-60 w-full object-contain" />}
           </div>
         </div>
 

@@ -12,7 +12,7 @@ const Header = () => {
 
     return (
         <>
-            <nav className="bg-purple-700 p-4 sticky z-20 top-0">
+            <nav className="bg-[#003153] p-4 sticky z-20 top-0">
                 <div className="container mx-auto flex justify-between items-center">
                     <div className="text-white text-2xl font-bold">DEEBug</div>
                     <ul className="flex space-x-5 text-white">
@@ -21,13 +21,13 @@ const Header = () => {
                         <li><a href="/upload" className="hover:text-gray-300">Upload</a></li>
                         <li><a href="/visual" className="hover:text-gray-300">Visual</a></li>
                         <li><a href="/resources" className="hover:text-gray-300">Resources</a></li>
-                        <li><a href="/logOut" id="logOut" className="hover:text-gray-300">Logout</a></li>
+                        <li><a href="/logOut" id="logOut" className="hover:text-gray-300">Logout</a></li>  {/* go to style folder to change color  */}
                         <li>
                             <a onClick={(e) => { 
                                                     e.preventDefault();
                                                     setIsOpen(!isOpen);
                                                  }}
-                                href="#" className="hover:text-gray-300 bg-white text-purple-700 px-3 py-1 rounded transition duration-200">
+                                href="#" className="hover:text-gray-300 bg-white text-[#003153] px-3 py-1 rounded transition duration-200">
                                 Chat
                             </a>
                         </li>
