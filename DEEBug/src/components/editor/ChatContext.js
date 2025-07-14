@@ -9,18 +9,41 @@ export const ChatProvider = ({ children }) => {
   const [geminiLoading, setGeminiLoading] = useState(false);
   const [chatHistory, setChatHistory] = useState([]);
   const [isOpen, setIsOpen] = useState(false);  // dropdown state
+  const [selectedModel, setSelectedModel] = useState('google/gemini-2.0-flash-001');
+  const [availableModels, setAvailableModels] = useState([]);
 
-  // Load chat history on mount
+  // Load chat history and selected model on mount
   useEffect(() => {
     const saved = localStorage.getItem('chatHistory');
     if (saved) setChatHistory(JSON.parse(saved));
+    
+    const savedModel = localStorage.getItem('selectedModel');
+    if (savedModel) setSelectedModel(savedModel);
+    
+    // Fetch available models
+    fetchAvailableModels();
   }, []);
 
-  // Save on update
+  // Save chat history on update
   useEffect(() => {
     if (chatHistory.length > 0)
       localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
   }, [chatHistory]);
+
+  // Save selected model on update
+  useEffect(() => {
+    localStorage.setItem('selectedModel', selectedModel);
+  }, [selectedModel]);
+
+  // Fetch available models from backend
+  const fetchAvailableModels = async () => {
+    try {
+      const response = await apiClient.get('/api/models');
+      setAvailableModels(response.data);
+    } catch (error) {
+      console.error('Error fetching models:', error);
+    }
+  };
 
   const resetChat = () => {
     setChatHistory([]);
@@ -38,35 +61,38 @@ export const ChatProvider = ({ children }) => {
       const userMessage = chatbox.trim();
 
       // Convert to API format and add user message
-      const apiFormatHistory = chatHistory.map(entry => ({
+      const formattedHistory = chatHistory.map(entry => ({
         role: entry.role,
-        parts: [{ text: entry.text }]
+        content: entry.content
       }));
-      // Add code runtime variable to gemini chatbot context 
+
+      // Add code runtime variable to chatbot context 
       const runTime = localStorage.getItem('runTime');
       if (runTime) {
-        console.log('runtime is'+runTime +'ms');
-        apiFormatHistory.push({
+        console.log('runtime is ' + runTime + 'ms');
+        formattedHistory.push({
           role: "user",
-          parts: [{ text: `Code runtime: ${runTime} ms` }]
+          content: `Code runtime: ${runTime} ms`
         });
       }
+
       // Add current user message
-      setChatHistory(prev => [...prev, { role: "user", text: userMessage }]);
-      apiFormatHistory.push({
+      setChatHistory(prev => [...prev, { role: "user", content: userMessage }]);
+      formattedHistory.push({
         role: "user",
-        parts: [{ text: userMessage }]
+        content: userMessage
       });
 
-      // Send the query to backend instead of directly to Gemini
+      // Send the query to backend with selected model
       const response = await apiClient.post('/api/chat', {
         message: userMessage,
-        chat_history: apiFormatHistory
+        chat_history: formattedHistory,
+        selected_model: selectedModel
       });
       
       const processedQuery = response.data.response;
 
-      setChatHistory(prev => [...prev, { role: "model", text: processedQuery }]);
+      setChatHistory(prev => [...prev, { role: "assistant", content: processedQuery }]);
       setChatboxStatus('Query processed successfully!');
       setChatbox('');
     } catch (error) {
@@ -83,7 +109,9 @@ export const ChatProvider = ({ children }) => {
       chatbox, setChatbox, chatboxStatus,
       chatHistory, handleChatbox,
       resetChat, geminiLoading,
-      isOpen, setIsOpen
+      isOpen, setIsOpen,
+      selectedModel, setSelectedModel,
+      availableModels
     }}>
       {children}
     </ChatContext.Provider>
