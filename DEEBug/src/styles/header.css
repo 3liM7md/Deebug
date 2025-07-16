@@ -1,10 +1,10 @@
 #logOut {
-    background-color: rgb(186, 0, 238);
-    color: white;
-    padding: 10px 20px;
-    border: 2px solid #4b0082;
+    background-color: 	#E6ECF2; /* rgb(186, 0, 238); */
+    color: #003153;
+    padding: 6px 12px; 
+    border: 1px solid #003153;
     border-radius: 5px;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: bold;
     transition: background-color 0.3s ease, color 0.3s ease;
 }
@@ -12,14 +12,14 @@
 .navbar-btn {
     color: white;
     padding: 10px 20px;
-    border-left: 2px solid #4b0082;
-    border-right: 2px solid #4b0082;
+    border-left: 2px solid #003153;
+    border-right: 2px solid #003153;
     font-size: 16px;
     font-weight: bold;
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 #logOut:hover, .navbar-btn:hover {
-    background-color: #4b0082;
-    color: #f0e6ff;
+    background-color: #E6F3FF;
+    color: black;
 }

@@ -13,7 +13,7 @@ const Header = () => {
 
     return (
         <>
-            <nav className="bg-purple-700 p-4 sticky z-20 top-0">
+            <nav className="bg-[#003153] p-4 sticky z-20 top-0">
                 <div className="container mx-auto flex justify-between items-center">
                     <div className="text-white text-2xl font-bold">DEEBug</div>
                     <ul className="flex space-x-5 text-white">
@@ -22,13 +22,13 @@ const Header = () => {
                         <li><a href="/upload" className="hover:text-gray-300">Upload</a></li>
                         <li><a href="/visual" className="hover:text-gray-300">Visual</a></li>
                         <li><a href="/resources" className="hover:text-gray-300">Resources</a></li>
-                        <li><a href="/logOut" id="logOut" className="hover:text-gray-300">Logout</a></li>
+                        <li><a href="/logOut" id="logOut" className="hover:text-gray-300">Logout</a></li>  {/* go to style folder to change color  */}
                         <li>
                             <a onClick={(e) => { 
                                                     e.preventDefault();
                                                     setIsOpen(!isOpen);
                                                  }}
-                                href="#" className="hover:text-gray-300 bg-white text-purple-700 px-3 py-1 rounded transition duration-200">
+                                href="#" className="hover:text-black-300 bg-[#E6ECF2] text-[#003153] px-3 py-1 rounded transition duration-200 font-bold hover:bg-[#E6F3FF]">
                                 Chat
                             </a>
                         </li>
@@ -37,8 +37,8 @@ const Header = () => {
             </nav>
 
             {isOpen && (
-                <div className="absolute right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-purple-200">
-                    <h4 className="font-semibold mb-2 text-purple-700">AI Assistant</h4>
+                <div className="fixed top-15 right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-white">
+                    <h4 className="font-semibold mb-2 text-[#003153]">AI Assistant</h4>
                     
                     <div className="mb-3">
                         <label className="block text-sm font-medium text-gray-700 mb-1">Select Model:</label>
@@ -68,7 +68,7 @@ const Header = () => {
                     />
                     <button
                         onClick={handleChatbox}
-                        className="mt-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-1 rounded"
+                        className="mt-2 bg-[#003153] hover:bg-[#a4b1c0] hover:text-black text-white px-4 py-1 rounded"
                     >
                         {geminiLoading ? "Sending..." : "Send"}
                     </button>
@@ -78,6 +78,15 @@ const Header = () => {
                     >
                         Reset
                     </button>
+                    <button
+                          onClick={() => {
+                                          setIsOpen(false);
+                                        }}
+                        className="mt-2 ml-40 bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700 "
+                    >
+                        Close
+                    </button>
+
                     {chatboxStatus && <div className="text-sm mt-1 text-gray-500">{chatboxStatus}</div>}
                     <div className="max-h-48 overflow-y-auto mt-3 text-sm">
                         {[...chatHistory].reverse().map((msg, idx) => (

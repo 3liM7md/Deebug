@@ -53,7 +53,9 @@ function Homepage() {
     // Once authenticated, render the homepage
     return (
         <>
+        <div className="min-h-screen flex flex-col">
             <Header />
+            <main className="flex-1">
             <Routes>
                 <Route path="/upload" element={<FileUpload />} />
                 <Route path="/visual" element={<LineChart chartData={data} />} />
@@ -64,7 +66,9 @@ function Homepage() {
                 <Route path="/codebase/:codebaseId" element={<CodebaseDetails />} />
                 <Route path="/resources" element={<Resources />} />
             </Routes>
+            </main>
             <Footer />
+        </div>
         </>
     );
 }

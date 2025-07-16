@@ -222,11 +222,11 @@ const Codebase = () => {
 </div>
 
 
-            <div className="flex flex-wrap mt-4 ml-24 space-x-6">
+            <div className="flex flex-wrap mt-3 ml-3 space-x-6">
             {codebases.map((codebase) => (
                     <div 
                         key={codebase.id} 
-                        className="bg-purple-400 p-4 shadow-lg rounded-3xl mb-3"
+                        className="bg-[#E6ECF2] p-4 shadow-lg rounded-3xl mb-3"
                     >
                         {/*
 
@@ -278,7 +278,7 @@ const Codebase = () => {
                             // TODO: Finish Implementing the Edit Button,below code is for the Edit button
                             
                             <button 
-                                className="bg-purple-700 text-white w-30px p-2 rounded-lg hover:bg-purple-900"
+                                className="bg-[#003153] text-white w-30px p-2 rounded-lg hover:bg-[#2746d6] hover:text-black "
                                 onClick={() => EditCodebase(codebase.id)}  >
                                     Edit
                             </button>}
