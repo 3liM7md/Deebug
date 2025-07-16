@@ -78,6 +78,15 @@ const Header = () => {
                     >
                         Reset
                     </button>
+                    <button
+                          onClick={() => {
+                                          setIsOpen(false);
+                                        }}
+                        className="mt-2 ml-40 bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700 "
+                    >
+                        Close
+                    </button>
+
                     {chatboxStatus && <div className="text-sm mt-1 text-gray-500">{chatboxStatus}</div>}
                     <div className="max-h-48 overflow-y-auto mt-3 text-sm">
                         {[...chatHistory].reverse().map((msg, idx) => (
