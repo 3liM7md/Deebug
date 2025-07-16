@@ -83,7 +83,7 @@ const CodebaseDetails = () => {
                             </select>
                         </div>
 
-                        <input onClick={changeCodebaseDetails} className='w-full text-white font-semibold rounded-lg py-2 bg-purple-600 hover:bg-purple-500 transition-all duration-300 cursor-pointer' type="submit" value="Submit Changes" />
+                        <input onClick={changeCodebaseDetails} className='w-full text-white font-semibold rounded-lg py-2 bg-[#003153] hover:bg-purple-500 transition-all duration-300 cursor-pointer' type="submit" value="Submit Changes" />
                     </form>
                 </div>
 

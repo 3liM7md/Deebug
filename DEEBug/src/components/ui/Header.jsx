@@ -28,7 +28,7 @@ const Header = () => {
                                                     e.preventDefault();
                                                     setIsOpen(!isOpen);
                                                  }}
-                                href="#" className="hover:text-gray-300 bg-white text-[#003153] px-3 py-1 rounded transition duration-200">
+                                href="#" className="hover:text-gray-300 bg-[#E6ECF2] text-[#003153] px-3 py-1 rounded transition duration-200 font-bold hover:bg-[#A4B3F5]">
                                 Chat
                             </a>
                         </li>

@@ -349,7 +349,7 @@ const CodeEditorPage = () => {
       <div className="container mx-auto max-w-[60%] ml-20 p-6">
 
         <h1 className="text-center font-bold text-4xl pb-10">Code Editor</h1>
-        <select onChange={handleFilepathChange} className="bg-purple-500 text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-purple-700">
+        <select onChange={handleFilepathChange} className="bg-[#A4B3F5] text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-[#A4B3F5]">
           <option value="-- Select a Filepath --" disabled selected>-- Select a Filepath --</option>
           {filepaths.map((filepath, index) => {
             return (

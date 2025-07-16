@@ -278,7 +278,7 @@ const Codebase = () => {
                             // TODO: Finish Implementing the Edit Button,below code is for the Edit button
                             
                             <button 
-                                className="bg-[#003153] text-white w-30px p-2 rounded-lg hover:bg-purple-900"
+                                className="bg-[#003153] text-white w-30px p-2 rounded-lg hover:bg-[#2746d6] hover:text-black "
                                 onClick={() => EditCodebase(codebase.id)}  >
                                     Edit
                             </button>}
