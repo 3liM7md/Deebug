@@ -23,9 +23,41 @@ from email.mime.text import MIMEText
 from base64 import urlsafe_b64encode
 from Auth import createToken
 from Auth import compareTokens
+from openai import OpenAI
+import re
 
 # Load environment variables
 load_dotenv()
+
+# Define LLM models for model selection
+LLM_MODELS = [
+    {
+        'name': 'Gemini 2.0 Flash',
+        'id': 'google/gemini-2.0-flash-001'
+    },
+    {
+        'name': 'Gemini 2.0 Flash Lite',
+        'id': 'google/gemini-2.0-flash-lite-001',
+    },
+    {
+        'name': 'DeepSeek R1 0528',
+        'id': 'deepseek/deepseek-r1-0528:free'
+    },
+    {
+        'name': 'Qwen 3 32B',
+        'id': 'qwen/qwen3-32b:free'
+    },
+    {
+        'name': 'Mistral Small 3.2 24B',
+        'id': 'mistralai/mistral-small-3.2-24b-instruct:free'
+    }
+]
+
+# OpenRouter client configuration
+client = OpenAI(
+  base_url="https://openrouter.ai/api/v1",
+  api_key=os.getenv('OPENROUTER_API_KEY'),
+)
 
 # Import storage routes after setting environment variables
 
@@ -87,16 +119,18 @@ def submit_feedback():
     if not feedback or not initial_output:
         return jsonify({'message': 'Feedback and initial output are required'}), 400
 
-    # Send feedback to Gemini and initial improved code
+    # Send feedback to OpenRouter and initial improved code
     try:
-        gemini_response = gemini.generateContent(
-            f"Here is the current improved code:\n{initial_output}\n\nBased on the following feedback, please improve the code:\n{feedback}"
+        prompt = f"Here is the current improved code:\n{initial_output}\n\nBased on the following feedback, please improve the code:\n{feedback}"
+        completion = client.chat.completions.create(
+            model="google/gemini-2.0-flash-001",
+            messages=[{"role": "user", "content": prompt}]
         )
-        refined_code = gemini_response.response.text()
+        refined_code = completion.choices[0].message.content
         return jsonify({'refined_output': refined_code}), 200
     except Exception as e:
-        print("Error processing feedback with Gemini:", e)
-        return jsonify({'message': 'Error processing feedback with Gemini'}), 500
+        print("Error processing feedback with OpenRouter:", e)
+        return jsonify({'message': 'Error processing feedback with OpenRouter'}), 500
 
 
 @app.route('/api/calculate_accuracy', methods=['POST'])
@@ -133,6 +167,123 @@ def upload_gemini():
         return jsonify({'message': 'Output saved successfully!'}), 201
     return jsonify({'message': 'Output text is required!'}), 400
 
+
+# Endpoint for chat functionality
+@app.route('/api/chat', methods=['POST'])
+def chat_with_gemini():
+    data = request.json
+    message = data.get('message')
+    chat_history = data.get('chat_history', [])
+    selected_model = data.get('selected_model', "google/gemini-2.0-flash-001")
+
+    if not message:
+        return jsonify({'message': 'Message is required'}), 400
+
+    # Validate selected model against LLM models
+    allowed_model_ids = [model['id'] for model in LLM_MODELS]
+    if selected_model not in allowed_model_ids:
+        return jsonify({'message': 'Invalid model selected'}), 400
+
+    try:
+        # Get response
+        completion = client.chat.completions.create(
+            model=selected_model,
+            messages=chat_history
+        )
+        response = completion.choices[0].message.content
+        
+        return jsonify({
+            'response': response,
+            'status': 'success'
+        }), 200
+    except Exception as e:
+        print("Error processing chat with Gemini:", e)
+        return jsonify({'message': 'Error processing chat with Gemini'}), 500
+
+
+# Endpoint for processing uploaded files with Gemini
+@app.route('/api/process_file', methods=['POST'])
+def process_file_with_gemini():
+    data = request.json
+    file_content = data.get('file_content')
+
+    if not file_content:
+        return jsonify({'message': 'File content is required'}), 400
+
+    try:
+        # Read example files for few-shot learning
+        with open("testfilesForGemini/ann_66389707_correct.py", 'r') as f:
+            ann_example = f.read()
+        with open("testfilesForGemini/FNN_31556268_correct.py", 'r') as f:
+            fnn_example = f.read()
+        with open("testfilesForGemini/rnn_51971180_correct.py", 'r') as f:
+            rnn_example = f.read()
+        
+        # Create prompt with examples
+        prompt = f"""Provide a fix to this deep learning model:
+                    {file_content}
+
+                    The following examples are corrected models:
+                    <EXAMPLE>{ann_example}</EXAMPLE>
+                    <EXAMPLE>{fnn_example}</EXAMPLE>
+                    <EXAMPLE>{rnn_example}</EXAMPLE>
+                    """
+        
+        # Generate response
+        completion = client.chat.completions.create(
+            model="google/gemini-2.0-flash-001",
+            messages=[{"role": "user", "content": prompt}]
+        )
+        gemini_text = completion.choices[0].message.content
+        
+        # Extract code and feedback
+        code_regex = r'```python\n([\s\S]*?)```'
+        code_match = re.search(code_regex, gemini_text)
+        
+        if code_match:
+            code_only = code_match.group(1).strip()
+            feedback = re.sub(code_regex, '', gemini_text).strip()
+        else:
+            code_only = gemini_text
+            feedback = ''
+        
+        return jsonify({
+            'gemini_text': gemini_text,
+            'code_only': code_only,
+            'feedback': feedback,
+            'status': 'success'
+        }), 200
+    except Exception as e:
+        print("Error processing file with OpenRouter:", e)
+        return jsonify({'message': 'Error processing file with OpenRouter'}), 500
+
+
+# Endpoint for processing feedback on improved code
+@app.route('/api/process_feedback', methods=['POST'])
+def process_feedback_with_gemini():
+    data = request.json
+    feedback = data.get('feedback')
+    gemini_output = data.get('gemini_output')
+
+    if not feedback or not gemini_output:
+        return jsonify({'message': 'Feedback and gemini output are required'}), 400
+
+    try:
+        prompt = f"Here is the revised version of the code:\n{gemini_output}\n\nBased on the following feedback, please make further improvements:\n{feedback}"
+        completion = client.chat.completions.create(
+            model="google/gemini-2.0-flash-001",
+            messages=[{"role": "user", "content": prompt}]
+        )
+        processed_feedback = completion.choices[0].message.content
+        
+        return jsonify({
+            'processed_feedback': processed_feedback,
+            'status': 'success'
+        }), 200
+    except Exception as e:
+        print("Error processing feedback with OpenRouter:", e)
+        return jsonify({'message': 'Error processing feedback with OpenRouter'}), 500
+
 # Route to fetch user details by userId
 
 
@@ -159,6 +310,12 @@ def get_user_details(userId, session_token):
     }
 
     return jsonify(user_data), 200
+
+# Route to fetch all LLM models
+@app.route('/api/models', methods=['GET'])
+def get_models():
+    return jsonify(LLM_MODELS), 200
+
 
 # Route to fetch all codebases linked to a specific user
 

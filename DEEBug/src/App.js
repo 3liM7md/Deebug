@@ -9,22 +9,25 @@ import CodeEditorPage from "./components/editor/CodeEditorPage";
 import ViewCodebase from "./components/codebase/ViewCodebase";
 import PasswordResetRequest from './pages/PasswordResetRequest.js';
 import NewPassword from './pages/NewPassword.js';
+import { ChatProvider } from './components/editor/ChatContext.js';
 
 function App() {
-    return( 
-      <Router>
-        <Routes>
-          <Route path="/signup" element={<AuthoPage />} />
-          <Route path="/login" element={<LoginPage/>} />
-          <Route path="/reset-password-request" element={<PasswordResetRequest />} />
-          <Route path="/reset-password" element={<NewPassword />} />
-          <Route path="/*" element={<Homepage/>} />
-          <Route path="/codebase/new" element={<NewCodebase />} />
-          <Route path="/codebase/new/:section" element={<CodeEditorPage />} />
-          <Route path="/codebase/edit/:codebaseId/:section" element={<CodeEditorPage/>} />
-          <Route path="/codebase/view/:id" element={<ViewCodebase />} />
-        </Routes>
-      </Router>
+    return(
+      <ChatProvider>
+        <Router>
+          <Routes>
+            <Route path="/signup" element={<AuthoPage />} />
+            <Route path="/login" element={<LoginPage/>} />
+            <Route path="/reset-password-request" element={<PasswordResetRequest />} />
+            <Route path="/reset-password" element={<NewPassword />} />
+            <Route path="/*" element={<Homepage/>} />
+            <Route path="/codebase/new" element={<NewCodebase />} />
+            <Route path="/codebase/new/:section" element={<CodeEditorPage />} />
+            <Route path="/codebase/edit/:codebaseId/:section" element={<CodeEditorPage/>} />
+            <Route path="/codebase/view/:id" element={<ViewCodebase />} />
+          </Routes>
+        </Router>
+      </ChatProvider>
     );
 }
 

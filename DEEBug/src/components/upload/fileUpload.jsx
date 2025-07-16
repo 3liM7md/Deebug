@@ -6,23 +6,18 @@ import python from 'highlight.js/lib/languages/python';
 import javascript from 'highlight.js/lib/languages/javascript';
 import css from 'highlight.js/lib/languages/css';
 import json from 'highlight.js/lib/languages/json';
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import LoadingAnimation from '../ui/spinner';
 import { Folder, File, Code } from 'lucide-react';
 import '../../styles/fileUpload.css';
 import fileService from '../../services/fileService';
 import mlService from '../../services/mlService';
+import { apiClient } from '../../services/api';
 
 // Register the languages
 hljs.registerLanguage('python', python);
 hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('css', css);
 hljs.registerLanguage('json', json);
-
-const genAI = new GoogleGenerativeAI(process.env.REACT_APP_GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({
-  model: "gemini-1.5-flash",
-});
 
 const FileUpload = () => {
   const [fileContent, setFileContent] = useState('');
@@ -77,17 +72,19 @@ const FileUpload = () => {
   
     try {
       setGeminiLoading(true)
-      // Send the feedback prompt to Gemini for processing
-      const geminiResponse = await model.generateContent(
-        `Here is the revised version of the code:\n${geminiOutput}\n\nBased on the following feedback, please make further improvements:\n${feedback}`
-      );
-      const processedFeedback = geminiResponse.response.text();
+      // Send the feedback to backend for processing
+      const response = await apiClient.post('/api/process_feedback', {
+        feedback: feedback,
+        gemini_output: geminiOutput
+      });
+      
+      const processedFeedback = response.data.processed_feedback;
       
       setGeminiFeedbackResponse(processedFeedback);
       setFeedbackStatus('Feedback processed successfully!');
       setFeedback(''); 
     } catch (error) {
-      console.error("Error processing feedback with Gemini:", error);
+      console.error("Error processing feedback:", error);
       setFeedbackStatus('Error processing feedback. Please try again.');
     } finally {
       setGeminiLoading(false);
@@ -110,26 +107,26 @@ const FileUpload = () => {
       setShowFileDialog(false);
       setLoading(false);
 
-      // Process with Gemini after loading the file
+      // Process with backend after loading the file
       try {
-        const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
-          mlService.convertTestFile('ann'),
-          mlService.convertTestFile('FNN'),
-          mlService.convertTestFile('rnn')
-        ]);
-
-        const geminiResponse = await model.generateContent(
-          `Provide a fix to this deep learning model:\n ${content} The following examples are corrected models
-          <EXAMPLE>${annResponse.content}</EXAMPLE>
-          <EXAMPLE>${fnnResponse.content}</EXAMPLE>
-          <EXAMPLE>${rnnResponse.content}</EXAMPLE>`
-        );
-        const geminiText = geminiResponse.response.text();
+        const response = await apiClient.post('/api/process_file', {
+          file_content: content
+        });
         
+        const { gemini_text, code_only, feedback } = response.data;
         
-        await uploadGemini(geminiText, fileName);
+        // Set the outputs based on response
+        if (code_only) {
+          setGeminiOutput(code_only);
+          setTextFeedback(feedback);
+        } else {
+          setGeminiOutput(gemini_text);
+          setTextFeedback('');
+        }
+        
+        await uploadGemini(gemini_text, fileName);
       } catch (error) {
-        console.error("Error retrieving gemini response:", error);
+        console.error("Error processing file:", error);
       }
     } catch (error) {
       console.error('Error retrieving file:', error);
@@ -149,39 +146,25 @@ const FileUpload = () => {
         setLoading(true);
 
         try {
-          const [annResponse, fnnResponse, rnnResponse] = await Promise.all([
-            mlService.convertTestFile('ann'),
-            mlService.convertTestFile('FNN'),
-            mlService.convertTestFile('rnn')
-          ]);
-
-          const geminiResponse = await model.generateContent(
-            `Provide a fix to this deep learning model:\n ${e.target.result} The following examples are corrected models
-            <EXAMPLE>${annResponse.content}</EXAMPLE>
-            <EXAMPLE>${fnnResponse.content}</EXAMPLE>
-            <EXAMPLE>${rnnResponse.content}</EXAMPLE>`
-          );
-          const geminiText = geminiResponse.response.text();
+          const response = await apiClient.post('/api/process_file', {
+            file_content: e.target.result
+          });
           
-          // Separate code and feedback from geminiText
-          const codeRegex = /```python\n([\s\S]*?)```/;
-          const codeMatch = geminiText.match(codeRegex);
+          const { gemini_text, code_only, feedback } = response.data;
           
-          if (codeMatch) {
-            const codeOnly = codeMatch[1].trim();
-            setGeminiOutput(codeOnly);
-            // Extract feedback by removing the code block
-            const feedback = geminiText.replace(codeRegex, '').trim();
+          // Set the outputs based on response
+          if (code_only) {
+            setGeminiOutput(code_only);
             setTextFeedback(feedback);
           } else {
-            setGeminiOutput(geminiText);
+            setGeminiOutput(gemini_text);
             setTextFeedback('');
           }
           
-          await uploadGemini(geminiText, file.name);
+          await uploadGemini(gemini_text, file.name);
           setLoading(false);
         } catch (error) {
-          console.error("Error retrieving gemini response:", error);
+          console.error("Error processing file:", error);
           setLoading(false);
         }
       };
