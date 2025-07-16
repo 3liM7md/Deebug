@@ -1,6 +1,9 @@
 from google.cloud import storage
 from flask import Blueprint, jsonify, request
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Create a Blueprint for organizing storage-related routes in Flask
 storage_routes = Blueprint('storage', __name__, url_prefix='/api/storage')
