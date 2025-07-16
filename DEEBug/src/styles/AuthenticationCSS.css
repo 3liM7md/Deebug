@@ -34,11 +34,16 @@
 
 .auth-container .button {
   padding: 10px;
-  background-color: #9370DB;
+  background-color: #003153;
   color: white;
   border: none;
   border-radius: 5px;
   cursor: pointer;
+  transition: background-color 300ms ease-in-out 50ms;
+}
+
+.auth-container .button:hover {
+  background-color: #4c1d95;
 }
 
 .auth-container .login-button {
