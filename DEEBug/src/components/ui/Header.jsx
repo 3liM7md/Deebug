@@ -37,8 +37,8 @@ const Header = () => {
             </nav>
 
             {isOpen && (
-                <div className="absolute right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-purple-200">
-                    <h4 className="font-semibold mb-2 text-purple-700">AI Assistant</h4>
+                <div className="fixed top-15 right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-white">
+                    <h4 className="font-semibold mb-2 text-[#003153]">AI Assistant</h4>
                     
                     <div className="mb-3">
                         <label className="block text-sm font-medium text-gray-700 mb-1">Select Model:</label>
@@ -68,7 +68,7 @@ const Header = () => {
                     />
                     <button
                         onClick={handleChatbox}
-                        className="mt-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-1 rounded"
+                        className="mt-2 bg-[#003153] hover:bg-[#a4b1c0] hover:text-black text-white px-4 py-1 rounded"
                     >
                         {geminiLoading ? "Sending..." : "Send"}
                     </button>
