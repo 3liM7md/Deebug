@@ -346,9 +346,10 @@ const CodeEditorPage = () => {
     <div>
       <Header />
       <NavBar currentStep={0} />
-      <div className="container mx-auto max-w-[60%] ml-20 p-6">
 
-        <h1 className="text-center font-bold text-4xl pb-10">Code Editor</h1>
+    <h1 className="text-center font-bold text-4xl pb-10">Code Editor</h1>
+    <div className="flex w-full px-6 gap-4" >
+      <div className="w-3/5 p-6 ml-8">
         <select onChange={handleFilepathChange} className="bg-[#003153] text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-[#003153]">
           <option value="-- Select a Filepath --" disabled selected>-- Select a Filepath --</option>
           {filepaths.map((filepath, index) => {
@@ -386,19 +387,22 @@ const CodeEditorPage = () => {
             {isCodeRunning ? "Running..." : "Run Code"}
           </button>
         </div>
-
-
+    </div>
+    
+    <div className="w-2/5 p-6 ">
         <div className="output-container">
+          <h2 className="text-xl font-semibold mb-2">Model Output</h2>
           <div>
-            <h2 className="text-xl font-semibold mb-2">Model Output</h2>
             {codeOutput && (
-              <pre className="p-2 rounded max-h-48 overflow-auto whitespace-pre-wrap text-sm">{codeOutput}</pre>
+              <pre className="p-2 rounded max-h-[350px] overflow-auto whitespace-pre-wrap text-sm">{codeOutput}</pre>
             )}
-            {img && <img src={img} alt="Visualization" className="mt-4 mx-auto max-h-60 w-full object-contain" />}
           </div>
+            {img && <img src={img} alt="Visualization" className="mt-4 mx-auto max-h-70 w-full object-contain" />}
         </div>
+    </div>
 
-      </div>
+</div>
+
       <VerticalProgressBar />
       <Footer />
     </div>
