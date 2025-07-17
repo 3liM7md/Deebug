@@ -14,22 +14,23 @@ const WelcomePage = () => {
 
     return (
         <div className="min-h-screen flex flex-col">
-            <nav className="bg-[#003153]">
-                <div className="flex flex-col sm:flex-row justify-between items-center px-4 sm:px-8 py-4 gap-4 sm:gap-0">
-                    <div className="font-bold text-white text-xl sm:text-2xl text-center order-1 sm:order-1">
-                        <h1>DEEBug</h1>
-                    </div>
-                    <div className="bg-[#003153] p-2 sm:p-5 order-2 sm:order-2">
-                        <h1 className="text-white font-bold text-center text-2xl sm:text-3xl md:text-4xl lg:text-5xl">Welcome to DEEBug!</h1>
-                    </div>
-                    <div className="order-3 sm:order-3">
-                        <button className="bg-[#E6ECF2] rounded-md p-2 px-4 font-bold text-[#003153] text-sm sm:text-base border border-[#003153] hover:bg-[#E6F3FF] transition delay-050 duration-300 ease-in-out" onClick={redirectToLogin}>Login</button>
+            <nav className="bg-[#003153] p-4 sticky z-20 top-0">
+                <div className="container mx-auto flex justify-between items-center">
+                    <div className="text-white text-2xl font-bold">DEEBug</div>
+                    <div>
+                        <button className="bg-[#E6ECF2] text-[#003153] px-3 py-1 rounded transition duration-200 font-bold hover:bg-[#E6F3FF]" onClick={redirectToLogin}>Login</button>
                     </div>
                 </div>
             </nav>
             
+            <div className="py-6">
+                <div className="container mx-auto text-center">
+                    <h1 className="text-[#003153] font-bold text-3xl sm:text-4xl md:text-5xl lg:text-6xl">Welcome to DEEBug!</h1>
+                </div>
+            </div>
+            
             <main className="flex-1 flex items-center">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 p-4 sm:p-6 lg:p-8 w-full h-full">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 px-4 sm:px-6 lg:px-8 pt-0 pb-4 sm:pb-6 lg:pb-8 w-full h-full">
                     <div className="flex gap-4 sm:gap-6 lg:gap-8 flex-col h-full">
                         <div className="bg-[#E6F3FF] border border-[#003153] rounded-md flex-1 flex flex-col min-h-[200px]">
                             <p className="p-3 sm:p-4 text-lg sm:text-xl lg:text-2xl text-[#003153] font-bold flex justify-center border-b border-[#003153]">About DEEBug</p>
