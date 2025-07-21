@@ -35,32 +35,59 @@ const Resources = () => {
                 <h1 className="text-3xl font-bold text-[#003153] mb-6">Introduction</h1>
 
                 <section className="space-y-8">
-                    <div id="overview">
+                    <div id="overview" className="scroll-mt-20">
                         <h2 className="text-xl font-semibold text-[#003153] mb-4">Overview</h2>
                         <p className="text-gray-600">
-                            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed sed ante eros.
-                            Nulla augue ornare ligula, dictum elementum lectus augue in justo.
+                            DEEBug is an AI-driven tool designed to evaluate machine learning models and enhance their 
+                            performance by analyzing model outputs, identifying weaknesses, and providing targeted improvements. 
+                            The goal is to make model refinement more efficient and data-driven, reducing the need for manual 
+                            trial and error in machine learning development.
                         </p>
                     </div>
 
-                    <div id="features">
+                    <div id="features" className="scroll-mt-20">
                         <h2 className="text-xl font-semibold text-[#003153] mb-4">Key Features</h2>
-                        <p className="text-gray-600">
-                            Fusce vehicula dolor eu est dapibus, a blandit nulla tempor.
-                            Praesent rutrum tellus non purus tempus, id aliquam magna consequat.
-                        </p>
+                        <div className="text-gray-600 space-y-3">
+                            <p><strong>• Code Editor:</strong> Online code editor for machine learning model development with templates for supervised and unsupervised learning models</p>
+                            <p><strong>• Custom Callback Function:</strong> Get additional insights on model performance with custom callback system</p>
+                            <p><strong>• Codebase Management:</strong> Save model code to designated project directories with secure session token authentication</p>
+                            <p><strong>• Password Reset:</strong> Secure password management system for user accounts</p>
+                            <p><strong>• Dataset Support:</strong> Upload and work with datasets for your machine learning projects</p>
+                            <p><strong>• Gemini AI Integration:</strong> Chat with AI using model outputs and deep learning bug documentation for enhanced debugging assistance</p>
+                            <p><strong>• Multiple LLM Support:</strong> Select from different Large Language Models within the chatbox for varied AI assistance</p>
+                        </div>
                     </div>
 
-                    <div id="getting-started">
+                    <div id="getting-started" className="scroll-mt-20">
                         <h2 className="text-xl font-semibold text-[#003153] mb-4">Getting Started</h2>
-                        <p className="text-gray-600">
-                            Cras quis nulla commodo, aliquam lectus consectetur, lobortis augue.
-                            Integer id quam sit amet magna accumsan tristique.
-                        </p>
+                        <div className="text-gray-600 space-y-4">
+                            <p><strong>Quick Start:</strong></p>
+                            <ol className="ml-6 space-y-1">
+                                <li>1. Create an account and log in to DEEBug</li>
+                                <li>2. Navigate to the Code Editor section</li>
+                                <li>3. Choose from supervised or unsupervised learning templates</li>
+                                <li>4. Upload your dataset</li>
+                                <li>5. Customize your model using structured templates</li>
+                                <li>6. Run your model and analyze results with custom callbacks</li>
+                                <li>7. Open the AI chatbox and select your preferred Large Language Model</li>
+                                <li>8. Chat with the AI to discuss model outputs and get debugging suggestions</li>
+                            </ol>
+                        </div>
                     </div>
-                    <div id="api-docs">
+                    <div id="tech-stack" className="scroll-mt-20">
+                        <h2 className="text-xl font-semibold text-[#003153] mb-4">Tech Stack</h2>
+                        <div className="text-gray-600 space-y-3">
+                            <p><strong>Frontend:</strong> React.js</p>
+                            <p><strong>Backend:</strong> Python Flask</p>
+                            <p><strong>Database:</strong> MySQL</p>
+                            <p><strong>Machine Learning:</strong> TensorFlow 2.8.0</p>
+                            <p><strong>Cloud Storage:</strong> Google Cloud</p>
+                        </div>
+                    </div>
+
+                    <div id="api-docs" className="scroll-mt-20">
                         <h2 className="text-xl font-semibold text-[#003153] mb-4">API Documentation</h2>
-                        <p className="text-gray-600">Tensor Flow Documentation:    <u><a href="https://www.tensorflow.org/api_docs" className="text-[#003153] hover:text-[#004471]">Link To Documentation Page</a></u></p>   
+                        <p className="text-gray-600">TensorFlow Documentation:    <u><a href="https://www.tensorflow.org/api_docs" className="text-[#003153] hover:text-[#004471]">Link To Documentation Page</a></u></p>   
                     </div>
 
                 </section>
@@ -84,6 +111,16 @@ const Resources = () => {
                         <li>
                             <a href="#getting-started" className="block text-sm text-[#003153] hover:underline">
                                 Getting Started
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#tech-stack" className="block text-sm text-[#003153] hover:underline">
+                                Tech Stack
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#api-docs" className="block text-sm text-[#003153] hover:underline">
+                                API Documentation
                             </a>
                         </li>
                     </ul>
