@@ -66,26 +66,29 @@ const Header = () => {
                         onChange={(e) => setChatbox(e.target.value)}
                         placeholder="Type your query here..."
                     />
-                    <button
-                        onClick={handleChatbox}
-                        className="mt-2 bg-[#003153] hover:bg-[#a4b1c0] hover:text-black text-white px-4 py-1 rounded"
-                    >
-                        {geminiLoading ? "Sending..." : "Send"}
-                    </button>
-                    <button
-                        onClick={resetChat}
-                        className="mt-2 ml-2 bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700"
-                    >
-                        Reset
-                    </button>
-                    <button
-                          onClick={() => {
-                                          setIsOpen(false);
-                                        }}
-                        className="mt-2 ml-40 bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700 "
-                    >
-                        Close
-                    </button>
+                    
+                    <div className="flex justify-between items-center mt-2">
+                        <div className="flex space-x-2">
+                            <button
+                                onClick={handleChatbox}
+                                className="bg-[#003153] hover:bg-[#a4b1c0] hover:text-black text-white px-4 py-1 rounded"
+                            >
+                                {geminiLoading ? "Sending..." : "Send"}
+                            </button>
+                            <button
+                                onClick={resetChat}
+                                className="bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700"
+                            >
+                                Reset
+                            </button>
+                        </div>
+                        <button
+                            onClick={() => setIsOpen(false)}
+                            className="bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700"
+                        >
+                            Close
+                        </button>
+                    </div>
 
                     {chatboxStatus && <div className="text-sm mt-1 text-gray-500">{chatboxStatus}</div>}
                     <div className="max-h-48 overflow-y-auto mt-3 text-sm">
@@ -100,6 +103,5 @@ const Header = () => {
         </>
     )
 }
-
 
 export default Header
