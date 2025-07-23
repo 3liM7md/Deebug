@@ -37,7 +37,7 @@ const Header = () => {
             </nav>
 
             {isOpen && (
-                <div className="fixed top-15 right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-white">
+                <div className="fixed top-16 right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-white">
                     <h4 className="font-semibold mb-2 text-[#003153]">AI Assistant</h4>
                     
                     <div className="mb-3">
