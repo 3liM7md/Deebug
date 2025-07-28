@@ -12,17 +12,14 @@ DB_PORT = int(os.getenv('DATABASE_PORT', 3306))
 DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
 DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
 
-# Connect to database
-db = mysql.connector.connect(
-    host=DB_HOSTNAME,
-    user=DB_NAME,
-    passwd=DB_PASSWORD,
-    db=DB_NAME,
-    autocommit=True
-)
-
-# Create cursor
-cur = db.cursor()
+def get_db_connection():
+    return mysql.connector.connect(
+        host=DB_HOSTNAME,
+        user=DB_NAME,
+        passwd=DB_PASSWORD,
+        db=DB_NAME,
+        autocommit=True
+    )
 
 def hash_token(token):
     """ Hashes the token using SHA-256 for security """
@@ -34,10 +31,14 @@ def createToken(userId):
     hashed_token = hash_token(token)  # Hash the token
 
     try:
+        db = get_db_connection()
+        cur = db.cursor()
         cur.execute(
             "UPDATE user SET session_token=%s, session_timeout=NOW() + INTERVAL 1 DAY WHERE userId=%s",
             (hashed_token, userId)
         )
+        cur.close()
+        db.close()
         return token  # Return the unhashed token for the client
     except Exception as e:
         print("Error creating token:", e)
@@ -48,11 +49,15 @@ def compareTokens(userId, token):
     hashed_token = hash_token(token)  # Hash the received token
 
     try:
+        db = get_db_connection()
+        cur = db.cursor()
         cur.execute(
             "SELECT session_token FROM user WHERE userId=%s AND session_timeout > NOW()",
             (userId,)
         )
         result = cur.fetchone()
+        cur.close()
+        db.close()
         
         if result is None:
             return False  # No valid session found
