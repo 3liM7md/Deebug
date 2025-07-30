@@ -2,6 +2,7 @@ import React from 'react'
 import '../../styles/header.css';
 import { ChatContext } from '../editor/ChatContext';
 import { useContext } from 'react';
+import ReactMarkdown from 'react-markdown';
 
 const Header = () => {
     const {
@@ -93,8 +94,13 @@ const Header = () => {
                     {chatboxStatus && <div className="text-sm mt-1 text-gray-500">{chatboxStatus}</div>}
                     <div className="max-h-48 overflow-y-auto mt-3 text-sm">
                         {[...chatHistory].reverse().map((msg, idx) => (
-                            <div key={idx} className={`my-1 ${msg.role === 'user' ? 'text-blue-600' : 'text-green-700'}`}>
-                                <strong>{msg.role === 'user' ? 'You' : 'AI'}:</strong> {msg.content}
+                            <div key={idx} className="my-1">
+                                <strong className={msg.role === 'user' ? 'text-blue-600' : 'text-green-700'}>
+                                    {msg.role === 'user' ? 'You' : 'AI'}:
+                                </strong> 
+                                <div className="mt-1 text-black">
+                                    <ReactMarkdown>{msg.content}</ReactMarkdown>
+                                </div>
                             </div>
                         ))}
                     </div>
