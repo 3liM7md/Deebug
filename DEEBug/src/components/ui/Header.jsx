@@ -2,6 +2,7 @@ import React from 'react'
 import '../../styles/header.css';
 import { ChatContext } from '../editor/ChatContext';
 import { useContext } from 'react';
+import ReactMarkdown from 'react-markdown';
 
 const Header = () => {
     const {
@@ -37,7 +38,7 @@ const Header = () => {
             </nav>
 
             {isOpen && (
-                <div className="fixed top-15 right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-white">
+                <div className="fixed top-16 right-6 mt-2 w-96 bg-white shadow-lg rounded-lg z-50 p-4 border border-white">
                     <h4 className="font-semibold mb-2 text-[#003153]">AI Assistant</h4>
                     
                     <div className="mb-3">
@@ -66,32 +67,40 @@ const Header = () => {
                         onChange={(e) => setChatbox(e.target.value)}
                         placeholder="Type your query here..."
                     />
-                    <button
-                        onClick={handleChatbox}
-                        className="mt-2 bg-[#003153] hover:bg-[#a4b1c0] hover:text-black text-white px-4 py-1 rounded"
-                    >
-                        {geminiLoading ? "Sending..." : "Send"}
-                    </button>
-                    <button
-                        onClick={resetChat}
-                        className="mt-2 ml-2 bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700"
-                    >
-                        Reset
-                    </button>
-                    <button
-                          onClick={() => {
-                                          setIsOpen(false);
-                                        }}
-                        className="mt-2 ml-40 bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700 "
-                    >
-                        Close
-                    </button>
+                    
+                    <div className="flex justify-between items-center mt-2">
+                        <div className="flex space-x-2">
+                            <button
+                                onClick={handleChatbox}
+                                className="bg-[#003153] hover:bg-[#a4b1c0] hover:text-black text-white px-4 py-1 rounded"
+                            >
+                                {geminiLoading ? "Sending..." : "Send"}
+                            </button>
+                            <button
+                                onClick={resetChat}
+                                className="bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700"
+                            >
+                                Reset
+                            </button>
+                        </div>
+                        <button
+                            onClick={() => setIsOpen(false)}
+                            className="bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1 rounded text-gray-700"
+                        >
+                            Close
+                        </button>
+                    </div>
 
                     {chatboxStatus && <div className="text-sm mt-1 text-gray-500">{chatboxStatus}</div>}
                     <div className="max-h-48 overflow-y-auto mt-3 text-sm">
                         {[...chatHistory].reverse().map((msg, idx) => (
-                            <div key={idx} className={`my-1 ${msg.role === 'user' ? 'text-blue-600' : 'text-green-700'}`}>
-                                <strong>{msg.role === 'user' ? 'You' : 'AI'}:</strong> {msg.content}
+                            <div key={idx} className="my-1">
+                                <strong className={msg.role === 'user' ? 'text-blue-600' : 'text-green-700'}>
+                                    {msg.role === 'user' ? 'You' : 'AI'}:
+                                </strong> 
+                                <div className="mt-1 text-black">
+                                    <ReactMarkdown>{msg.content}</ReactMarkdown>
+                                </div>
                             </div>
                         ))}
                     </div>
@@ -100,6 +109,5 @@ const Header = () => {
         </>
     )
 }
-
 
 export default Header
