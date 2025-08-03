@@ -8,14 +8,16 @@ load_dotenv()
 
 # Load database credentials
 DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
-DB_PORT = int(os.getenv('DATABASE_PORT', 3306))
+DB_PORT = int(os.getenv('DATABASE_PORT'))
 DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
 DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
+DB_USER = os.getenv('DATABASE_USER')
 
 def get_db_connection():
     return mysql.connector.connect(
         host=DB_HOSTNAME,
-        user=DB_NAME,
+        port=DB_PORT,
+        user=DB_USER,
         passwd=DB_PASSWORD,
         db=DB_NAME,
         autocommit=True

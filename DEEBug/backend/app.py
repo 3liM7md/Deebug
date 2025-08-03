@@ -94,12 +94,13 @@ def convertTestFileToText():
 
 # Load environment variables for database configuration
 DB_HOSTNAME = os.getenv('DATABASE_HOSTNAME')
-DB_PORT = int(os.getenv('DATABASE_PORT', 3306))
+DB_PORT = int(os.getenv('DATABASE_PORT'))
 DB_NAME = os.getenv('DATABASE_CONNECTIONNAME')
 DB_PASSWORD = os.getenv('DATABASE_PASSWORD')
+DB_USER = os.getenv('DATABASE_USER')
 
 # Database configuration
-app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_NAME}:{DB_PASSWORD}@{DB_HOSTNAME}/{DB_NAME}'
+app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOSTNAME}:{DB_PORT}/{DB_NAME}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # Initialize database
