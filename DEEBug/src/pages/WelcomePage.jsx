@@ -21,16 +21,24 @@ const WelcomePage = () => {
       {/* GLASS HEADER */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/50 border-b border-[#AFC9DA] shadow-[0_2px_10px_rgba(0,0,0,0.08)]">
         <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
-          <h1 className="text-2xl font-semibold text-[#003153] tracking-wide">DEEBug</h1>
 
-          <button
+            <h1
+            onClick={() => navigate("/")}
+            className="text-2xl font-semibold text-[#003153] tracking-wide cursor-pointer hover:opacity-80 transition"
+            >
+            DEEBug
+            </h1>
+
+            <button
             onClick={redirectToLogin}
             className="px-6 py-2 rounded-lg font-medium border border-[#003153] text-[#003153] hover:bg-[#003153] hover:text-white transition-all duration-200 shadow-sm hover:shadow-md hover:scale-[1.03]"
-          >
+            >
             Login / Register
-          </button>
+            </button>
+
         </div>
       </header>
+
 
       {/* HERO */}
       <section className="text-center py-16 px-6">
