@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import authService from "../services/authService";
-import Footer from "../components/ui/Footer";
 
 const AuthoPage = () => {
   const [formData, setFormData] = useState({
@@ -11,6 +10,7 @@ const AuthoPage = () => {
   });
 
   const navigate = useNavigate();
+  const currentYear = new Date().getFullYear();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -21,130 +21,166 @@ const AuthoPage = () => {
     e.preventDefault();
     try {
       const { response, data } = await authService.register(formData);
-
-      if (!response.ok) {
-        throw new Error(data.error || "Registration failed");
-      }
-
+      if (!response.ok) throw new Error(data.error || "Registration failed");
       navigate("/login");
     } catch (error) {
       alert(error.message);
     }
   };
 
-  const handleHome = () => navigate("/");
-  const handleLogin = () => navigate("/login");
-
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#eef6fb] to-[#cfe4f5] text-gray-800">
-      {/* GLASS HEADER */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/50 border-b border-[#AFC9DA] shadow-[0_2px_10px_rgba(0,0,0,0.08)]">
+    <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">
+      {/* HEADER */}
+      <header className="sticky top-0 z-50 bg-white border-b border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
-          <h1
+          {/* Logo */}
+          <div
+            className="flex items-center gap-2 cursor-pointer"
             onClick={() => navigate("/")}
-            className="text-2xl font-semibold text-[#003153] tracking-wide cursor-pointer hover:opacity-80 transition"
           >
-            DEEBug
-          </h1>
+            <img
+              src="/deebug-logo-light.png"
+              alt="DEE­Bug logo"
+              className="h-16 w-auto"
+            />
+          </div>
 
-          <button
-            onClick={handleHome}
-            className="px-6 py-2 rounded-lg font-medium border border-[#003153] text-[#003153] hover:bg-[#003153] hover:text-white transition-all duration-200 shadow-sm hover:shadow-md hover:scale-[1.03]"
-          >
-            Home
-          </button>
+          {/* Nav */}
+          <nav className="hidden md:flex items-center gap-8 text-lg font-medium text-[#334155]">
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Docs
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Pricing
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              GitHub
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Contact
+            </a>
+          </nav>
+
+          {/* Auth Buttons */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/login")}
+              className="text-[#0F172A] font-semibold hover:text-[#0284C7] transition"
+            >
+              Sign in
+            </button>
+            <button
+              onClick={() => navigate("/signup")}
+              className="border border-[#0EA5E9] text-[#0EA5E9] px-4 py-2 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+            >
+              Sign up
+            </button>
+          </div>
         </div>
       </header>
 
       {/* MAIN SIGN-UP CARD */}
-      <main className="flex-1 flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
-          <div className="bg-white/70 backdrop-blur-xl border border-[#B3CFE8] shadow-md rounded-2xl p-8 hover:shadow-xl transition-all duration-200">
-            <h2 className="text-3xl font-extrabold text-[#003153] text-center mb-8">
-              Create an Account
-            </h2>
+      <main className="flex-1 flex items-center justify-center px-6 py-16">
+        <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-10">
+          <h2 className="text-3xl font-extrabold text-[#0F172A] text-center mb-8">
+            Create your DEE Bug account
+          </h2>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-medium text-[#003153] mb-2"
-                >
-                  Email
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003153]/80 focus:border-[#003153] transition-all duration-200"
-                  required
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="username"
-                  className="block text-sm font-medium text-[#003153] mb-2"
-                >
-                  Username
-                </label>
-                <input
-                  type="text"
-                  id="username"
-                  name="username"
-                  value={formData.username}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003153]/80 focus:border-[#003153] transition-all duration-200"
-                  required
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-medium text-[#003153] mb-2"
-                >
-                  Password
-                </label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003153]/80 focus:border-[#003153] transition-all duration-200"
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full bg-[#003153] text-white py-2.5 px-4 rounded-lg font-medium hover:bg-[#014a80] hover:scale-[1.02] transition-all duration-200 shadow-md"
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-base font-medium text-[#0F172A] mb-2"
               >
-                Sign Up
-              </button>
-            </form>
-
-            <div className="mt-8 text-center">
-              <p className="text-gray-600">
-                Already have an account?{" "}
-                <button
-                  onClick={handleLogin}
-                  className="text-[#003153] font-medium hover:underline"
-                >
-                  Log In
-                </button>
-              </p>
+                Email
+              </label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/80 focus:border-[#0EA5E9] transition"
+                required
+              />
             </div>
+
+            <div>
+              <label
+                htmlFor="username"
+                className="block text-base font-medium text-[#0F172A] mb-2"
+              >
+                Username
+              </label>
+              <input
+                type="text"
+                id="username"
+                name="username"
+                value={formData.username}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/80 focus:border-[#0EA5E9] transition"
+                required
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-base font-medium text-[#0F172A] mb-2"
+              >
+                Password
+              </label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/80 focus:border-[#0EA5E9] transition"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-[#0EA5E9] text-white py-2.5 rounded-md font-semibold hover:bg-[#0284C7] transition disabled:opacity-80"
+            >
+              Sign Up
+            </button>
+          </form>
+
+          <div className="mt-8 text-center">
+            <p className="text-[#334155]">
+              Already have an account?{" "}
+              <button
+                onClick={() => navigate("/login")}
+                className="text-[#0EA5E9] font-medium hover:underline"
+              >
+                Log In
+              </button>
+            </p>
           </div>
         </div>
       </main>
 
-      {/* GLASS FOOTER */}
-      <footer className="mt-auto py-6 backdrop-blur-xl bg-white/40 border-t border-[#AFC9DA] shadow-[0_-2px_8px_rgba(0,0,0,0.05)] text-center text-sm text-gray-600">
-        <p>© 2025 DEEBug — Built at Dalhousie University</p>
+      {/* FOOTER */}
+      <footer className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between px-6 gap-4 text-[#475569] text-base">
+          <p>© {currentYear} DEE Bug™. All rights reserved.</p>
+          <div className="flex flex-wrap justify-center gap-6">
+            {["Privacy", "Terms", "Security", "Docs", "GitHub", "Contact"].map(
+              (link) => (
+                <a
+                  key={link}
+                  href="#"
+                  className="hover:text-[#0EA5E9] transition"
+                >
+                  {link}
+                </a>
+              )
+            )}
+          </div>
+        </div>
       </footer>
     </div>
   );
