@@ -28,21 +28,25 @@ const LoginPage = () => {
     <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">
       {/* HEADER */}
       <header className="sticky top-0 z-50 bg-white border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
-          {/* Logo */}
+        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
+          
+          {/* Logo + Tagline (clickable as one) */}
           <div
-            className="flex items-center gap-2 cursor-pointer"
+            className="flex items-center gap-3 cursor-pointer"
             onClick={() => navigate("/")}
           >
             <img
               src="/deebug-logo-light.png"
-              alt="DEE Bug logo"
+              alt="DEE­Bug logo"
               className="h-16 w-auto"
             />
+            <span className="text-lg font-semibold text-[#334155] tracking-wide hover:text-[#0EA5E9] transition">
+              Detect. Explain. Enhance.
+            </span>
           </div>
 
           {/* Nav */}
-          <nav className="hidden md:flex items-center gap-8 text-lg font-medium text-[#334155]">
+          <nav className="hidden md:flex items-center gap-10 text-lg font-semibold text-[#334155]">
             <a href="#" className="hover:text-[#0EA5E9] transition">
               Docs
             </a>
@@ -61,13 +65,13 @@ const LoginPage = () => {
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/login")}
-              className="text-[#0F172A] font-semibold hover:text-[#0284C7] transition"
+              className="text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
             >
               Sign in
             </button>
             <button
               onClick={() => navigate("/signup")}
-              className="border border-[#0EA5E9] text-[#0EA5E9] px-4 py-2 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+              className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-5 py-2.5 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
             >
               Sign up
             </button>
@@ -154,17 +158,19 @@ const LoginPage = () => {
         </div>
       </main>
 
-      {/* FOOTER */}
-      <footer className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between px-6 gap-4 text-[#475569] text-base">
-          <p>© {currentYear} DEE Bug™. All rights reserved.</p>
-          <div className="flex flex-wrap justify-center gap-6">
+      {/* FOOTER (Unified with WelcomePage) */}
+      <footer className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-8">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between px-6 gap-4 text-[#475569] text-base font-[Manrope]">
+          <p className="font-medium">
+            © {currentYear} DEE­Bug™. All rights reserved.
+          </p>
+          <div className="flex flex-wrap justify-center gap-8">
             {["Privacy", "Terms", "Security", "Docs", "GitHub", "Contact"].map(
               (link) => (
                 <a
                   key={link}
                   href="#"
-                  className="hover:text-[#0EA5E9] transition"
+                  className="hover:text-[#0EA5E9] transition-colors duration-150 font-medium"
                 >
                   {link}
                 </a>
