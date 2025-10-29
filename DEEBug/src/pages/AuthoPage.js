@@ -28,12 +28,22 @@ const AuthoPage = () => {
     }
   };
 
+  // ✅ Check login status and navigate appropriately
+  const handleCodeEditorClick = () => {
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (token) {
+      navigate("/codebase");
+    } else {
+      navigate("/login");
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">
       {/* HEADER */}
       <header className="sticky top-0 z-50 bg-white border-b border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
-
           {/* Logo + Tagline (clickable as one) */}
           <div
             className="flex items-center gap-3 cursor-pointer"
@@ -63,6 +73,13 @@ const AuthoPage = () => {
             <a href="#" className="hover:text-[#0EA5E9] transition">
               Contact
             </a>
+            {/* ✅ New Code Editor button */}
+            <button
+              onClick={handleCodeEditorClick}
+              className="text-[#0EA5E9] font-semibold hover:text-[#0284C7] transition"
+            >
+              Code Editor
+            </button>
           </nav>
 
           {/* Auth Buttons */}
