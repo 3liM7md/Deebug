@@ -1,0 +1,13 @@
+runtime: python310
+
+entrypoint: gunicorn -b :$PORT app:app
+
+instance_class: F4
+
+env_variables:
+  GOOGLE_CLOUD_PROJECT_ID: "driven-tenure-437521-j7"
+  GOOGLE_CLOUD_BUCKET_NAME: "driven-tenure-437521-j7.appspot.com"
+
+handlers:
+  - url: /.*
+    script: auto
