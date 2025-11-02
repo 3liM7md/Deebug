@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import authService from '../services/authService';
-import Footer from '../components/ui/Footer';
+import authService from "../services/authService";
 
 const AuthoPage = () => {
   const [formData, setFormData] = useState({
@@ -10,7 +9,8 @@ const AuthoPage = () => {
     password: "",
   });
 
-  const navigate = useNavigate(); 
+  const navigate = useNavigate();
+  const currentYear = new Date().getFullYear();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -19,101 +19,192 @@ const AuthoPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Form Data Submitted:", formData);
-
     try {
       const { response, data } = await authService.register(formData);
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Registration failed');
-      }
-
-      console.log(data.message);
+      if (!response.ok) throw new Error(data.error || "Registration failed");
       navigate("/login");
     } catch (error) {
-      console.error("Registration Error:", error.message);
-      alert(error.message); 
+      alert(error.message);
     }
   };
 
-  const handleHome = () => {
-    navigate("/"); 
-  };
-
-  const handleLogin = () => {
-    navigate("/login"); 
+  // ✅ Check login status and navigate appropriately
+  const handleCodeEditorClick = () => {
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (token) {
+      navigate("/codebase");
+    } else {
+      navigate("/login");
+    }
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <nav className="bg-[#003153] p-4 sticky z-20 top-0">
-        <div className="container mx-auto flex justify-between items-center">
-          <div className="text-white text-2xl font-bold">DEEBug</div>
-          <div>
-            <button className="bg-[#E6ECF2] text-[#003153] px-3 py-1 rounded transition duration-200 font-bold hover:bg-[#E6F3FF]" onClick={handleHome}>Home</button>
+    <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">
+      {/* HEADER */}
+      <header className="sticky top-0 z-50 bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
+          {/* Logo + Tagline (clickable as one) */}
+          <div
+            className="flex items-center gap-3 cursor-pointer"
+            onClick={() => navigate("/")}
+          >
+            <img
+              src="/deebug-logo-light.png"
+              alt="DEE­Bug logo"
+              className="h-16 w-auto"
+            />
+            <span className="text-lg font-semibold text-[#334155] tracking-wide hover:text-[#0EA5E9] transition">
+              Detect. Explain. Enhance.
+            </span>
+          </div>
+
+          {/* Nav */}
+          <nav className="hidden md:flex items-center gap-10 text-lg font-semibold text-[#334155]">
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Docs
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Pricing
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              GitHub
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Contact
+            </a>
+            {/* ✅ New Code Editor button */}
+            <button
+              onClick={handleCodeEditorClick}
+              className="text-[#0EA5E9] font-semibold hover:text-[#0284C7] transition"
+            >
+              Code Editor
+            </button>
+          </nav>
+
+          {/* Auth Buttons */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/login")}
+              className="text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
+            >
+              Sign in
+            </button>
+            <button
+              onClick={() => navigate("/signup")}
+              className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-5 py-2.5 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+            >
+              Sign up
+            </button>
           </div>
         </div>
-      </nav>
-      
-      <main className="flex-1 flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
-          <div className="bg-[#E6F3FF] border border-[#003153] rounded-md p-6 sm:p-8">
-            <h2 className="text-2xl font-bold text-[#003153] text-center mb-6">Sign Up</h2>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-[#003153] mb-2">Email:</label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#003153] focus:border-[#003153]"
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="username" className="block text-sm font-medium text-[#003153] mb-2">Username:</label>
-                <input
-                  type="text"
-                  id="username"
-                  name="username"
-                  value={formData.username}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#003153] focus:border-[#003153]"
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-[#003153] mb-2">Password:</label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#003153] focus:border-[#003153]"
-                  required
-                />
-              </div>
-              <button type="submit" className="w-full bg-[#003153] text-white py-2 px-4 rounded-md hover:bg-[#004471] transition duration-200 font-medium">
-                Sign Up
-              </button>
-            </form>
-            
-            <div className="mt-6 text-center">
-              <p className="text-gray-600">
-                Already have an account?{" "}
-                <button onClick={handleLogin} className="text-[#003153] font-medium hover:underline">
-                  Log In
-                </button>
-              </p>
+      </header>
+
+      {/* MAIN SIGN-UP CARD */}
+      <main className="flex-1 flex items-center justify-center px-6 py-16">
+        <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-10">
+          <h2 className="text-3xl font-extrabold text-[#0F172A] text-center mb-8">
+            Create your DEE­Bug account
+          </h2>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-base font-medium text-[#0F172A] mb-2"
+              >
+                Email
+              </label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/80 focus:border-[#0EA5E9] transition"
+                required
+              />
             </div>
+
+            <div>
+              <label
+                htmlFor="username"
+                className="block text-base font-medium text-[#0F172A] mb-2"
+              >
+                Username
+              </label>
+              <input
+                type="text"
+                id="username"
+                name="username"
+                value={formData.username}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/80 focus:border-[#0EA5E9] transition"
+                required
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-base font-medium text-[#0F172A] mb-2"
+              >
+                Password
+              </label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/80 focus:border-[#0EA5E9] transition"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-[#0EA5E9] text-white py-2.5 rounded-md font-semibold hover:bg-[#0284C7] transition disabled:opacity-80"
+            >
+              Sign Up
+            </button>
+          </form>
+
+          <div className="mt-8 text-center">
+            <p className="text-[#334155]">
+              Already have an account?{" "}
+              <button
+                onClick={() => navigate("/login")}
+                className="text-[#0EA5E9] font-medium hover:underline"
+              >
+                Log In
+              </button>
+            </p>
           </div>
         </div>
       </main>
-      
-      <Footer />
+
+      {/* FOOTER (Unified Design) */}
+      <footer className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-8">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between px-6 gap-4 text-[#475569] text-base font-[Manrope]">
+          <p className="font-medium">
+            © {currentYear} DEE­Bug™. All rights reserved.
+          </p>
+          <div className="flex flex-wrap justify-center gap-8">
+            {["Privacy", "Terms", "Security", "Docs", "GitHub", "Contact"].map(
+              (link) => (
+                <a
+                  key={link}
+                  href="#"
+                  className="hover:text-[#0EA5E9] transition-colors duration-150 font-medium"
+                >
+                  {link}
+                </a>
+              )
+            )}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };

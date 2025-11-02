@@ -1,98 +1,169 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
-import authService from '../services/authService';
-import Footer from '../components/ui/Footer';
+import authService from "../services/authService";
 
 const PasswordResetRequest = () => {
-    const navigate = useNavigate();
-    const [error, setError] = useState("");
-    const [formData, setFormData] = useState({
-        identifier: "",
-      });
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [formData, setFormData] = useState({ identifier: "" });
+  const currentYear = new Date().getFullYear();
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData({ ...formData, [name]: value });
-    };
-    
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        console.log("Login Data Submitted:", formData);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+  };
 
-        try {
-            const { response, data } = await authService.requestPasswordReset(formData.identifier);
-    
-            if (response.ok) {
-                // If the email was sent successfully
-                console.log("Password reset email sent successfully!");
-                Swal.fire("Password reset email sent successfully!", "", "success");
-            } else {
-                // If there was an error (e.g., user not found)
-                console.error("Error:", data.error);
-                setError(data.error);
-            }
-        } catch (error) {
-            // Handle network or other errors
-            console.error("Failed to send password reset request:", error);
-            setError("Failed to send password reset request. Please try again.");
-        }
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-    const handleHome = () => {
-        navigate("/"); 
-    };
+    try {
+      const { response, data } = await authService.requestPasswordReset(
+        formData.identifier
+      );
 
-    return (
-        <div className="min-h-screen flex flex-col">
-            <nav className="bg-[#003153] p-4 sticky z-20 top-0">
-                <div className="container mx-auto flex justify-between items-center">
-                    <div className="text-white text-2xl font-bold">DEEBug</div>
-                    <div>
-                        <button className="bg-[#E6ECF2] text-[#003153] px-3 py-1 rounded transition duration-200 font-bold hover:bg-[#E6F3FF]" onClick={handleHome}>Home</button>
-                    </div>
-                </div>
-            </nav>
-            
-            <main className="flex-1 flex items-center justify-center px-4">
-                <div className="w-full max-w-md">
-                    <div className="bg-[#E6F3FF] border border-[#003153] rounded-md p-6 sm:p-8">
-                        <h2 className="text-2xl font-bold text-[#003153] text-center mb-6">Reset Password</h2>
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            <div>
-                                <label htmlFor="identifier" className="block text-sm font-medium text-[#003153] mb-2">Enter your Email Address:</label>
-                                <input
-                                    type="text"
-                                    id="identifier"
-                                    name="identifier"
-                                    value={formData.identifier}
-                                    onChange={handleChange}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#003153] focus:border-[#003153]"
-                                    required
-                                />
-                            </div>
-                            
-                            <button type="submit" className="w-full bg-[#003153] text-white py-2 px-4 rounded-md hover:bg-[#004471] transition duration-200 font-medium">
-                                Send Reset Email
-                            </button>
-                            {error && <p className="text-red-600 text-sm text-center mt-2">{error}</p>} 
-                        </form>
-                        
-                        <div className="mt-6 text-center">
-                            <p className="text-gray-600">
-                                Go back to{" "}
-                                <button onClick={() => navigate("/login")} className="text-[#003153] font-medium hover:underline">
-                                    log in
-                                </button>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </main>
-            
-            <Footer />
+      if (response.ok) {
+        Swal.fire("Password reset email sent successfully!", "", "success");
+        setFormData({ identifier: "" });
+        setError("");
+      } else {
+        setError(data.error || "User not found. Please try again.");
+      }
+    } catch {
+      setError("Failed to send password reset request. Please try again.");
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">
+      {/* HEADER */}
+      <header className="sticky top-0 z-50 bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
+          
+          {/* Logo + Tagline (clickable as one) */}
+          <div
+            className="flex items-center gap-3 cursor-pointer"
+            onClick={() => navigate("/")}
+          >
+            <img
+              src="/deebug-logo-light.png"
+              alt="DEE­Bug logo"
+              className="h-16 w-auto"
+            />
+            <span className="text-lg font-semibold text-[#334155] tracking-wide hover:text-[#0EA5E9] transition">
+              Detect. Explain. Enhance.
+            </span>
+          </div>
+
+          {/* Nav */}
+          <nav className="hidden md:flex items-center gap-10 text-lg font-semibold text-[#334155]">
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Docs
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Pricing
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              GitHub
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Contact
+            </a>
+          </nav>
+
+          {/* Auth Buttons */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/login")}
+              className="text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
+            >
+              Sign in
+            </button>
+            <button
+              onClick={() => navigate("/signup")}
+              className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-5 py-2.5 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+            >
+              Sign up
+            </button>
+          </div>
         </div>
-    );
+      </header>
+
+      {/* MAIN */}
+      <main className="flex-1 flex items-center justify-center px-6 py-16">
+        <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-10">
+          <h2 className="text-3xl font-extrabold text-[#0F172A] text-center mb-8">
+            Reset your password
+          </h2>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label
+                htmlFor="identifier"
+                className="block text-base font-medium text-[#0F172A] mb-2"
+              >
+                Email address
+              </label>
+              <input
+                type="email"
+                id="identifier"
+                name="identifier"
+                value={formData.identifier}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/80 focus:border-[#0EA5E9] transition"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-[#0EA5E9] text-white py-2.5 rounded-md font-semibold hover:bg-[#0284C7] transition disabled:opacity-80"
+            >
+              Send Reset Email
+            </button>
+
+            {error && (
+              <p className="text-[#EF4444] text-base text-center mt-3">{error}</p>
+            )}
+          </form>
+
+          <div className="mt-8 text-center">
+            <p className="text-[#334155]">
+              Remembered your password?{" "}
+              <button
+                onClick={() => navigate("/login")}
+                className="text-[#0EA5E9] font-medium hover:underline"
+              >
+                Log In
+              </button>
+            </p>
+          </div>
+        </div>
+      </main>
+
+      {/* FOOTER (Unified with Welcome/Login pages) */}
+      <footer className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-8">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between px-6 gap-4 text-[#475569] text-base font-[Manrope]">
+          <p className="font-medium">
+            © {currentYear} DEE­Bug™. All rights reserved.
+          </p>
+          <div className="flex flex-wrap justify-center gap-8">
+            {["Privacy", "Terms", "Security", "Docs", "GitHub", "Contact"].map(
+              (link) => (
+                <a
+                  key={link}
+                  href="#"
+                  className="hover:text-[#0EA5E9] transition-colors duration-150 font-medium"
+                >
+                  {link}
+                </a>
+              )
+            )}
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
 };
 
 export default PasswordResetRequest;

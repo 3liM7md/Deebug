@@ -1,62 +1,152 @@
-import React from 'react'
-import { useNavigate } from 'react-router-dom'; // Import useNavigate
-
-const aboutText = "DEEBug is an AI-driven tool designed to evaluate machine learning models and enhance their performance by analyzing model outputs, identifying weaknesses, and providing targeted improvements. The goal is to make model refinement more efficient and data-driven, reducing the need for manual trial and error in machine learning development.";
-
-const historyText = "DEEBug has been developed by talented students from Dalhousie University's Faculty of Computer Science across multiple development phases. The platform includes comprehensive functionality such as an online code editor for machine learning models, password reset features, custom callback functions, enhanced security with session tokens, Gemini AI chat integration, and multiple LLM support.";
-
-const gettingStartedText = "Get started with DEEBug by creating an account and accessing the intuitive code editor. Choose from supervised and unsupervised learning model templates, upload your datasets, and leverage custom callback functions to gain deeper insights into your model's performance. Use the integrated Gemini AI chat for enhanced debugging assistance. You can select from different Large Language Models within the chatbox to discuss your model outputs.";
+import React from "react";
+import { useNavigate } from "react-router-dom";
 
 const WelcomePage = () => {
+  const navigate = useNavigate();
+  const currentYear = new Date().getFullYear();
 
-    const navigate = useNavigate();  // Initialize useNavigate inside the component
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">
+      {/* HEADER */}
+      <header className="sticky top-0 z-50 bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
+          
+          {/* Left: Logo + Tagline (clickable as one unit) */}
+          <div
+            className="flex items-center gap-3 cursor-pointer"
+            onClick={() => navigate("/")}
+          >
+            <img
+              src="/deebug-logo-light.png"
+              alt="DEE­Bug logo"
+              className="h-16 w-auto"
+            />
+            <span className="text-lg font-semibold text-[#334155] tracking-wide hover:text-[#0EA5E9] transition">
+              Detect. Explain. Enhance.
+            </span>
+          </div>
 
-    const redirectToLogin = () => {
-        navigate("/login");  // Navigate to the login page
-    };
+          {/* Center Nav */}
+          <nav className="hidden md:flex items-center gap-10 text-lg font-semibold text-[#334155]">
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Docs
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Pricing
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              GitHub
+            </a>
+            <a href="#" className="hover:text-[#0EA5E9] transition">
+              Contact
+            </a>
+          </nav>
 
-    return (
-        <div className="min-h-screen flex flex-col">
-            <nav className="bg-[#003153] p-4 sticky z-20 top-0">
-                <div className="container mx-auto flex justify-between items-center">
-                    <div className="text-white text-2xl font-bold">DEEBug</div>
-                    <div>
-                        <button className="bg-[#E6ECF2] text-[#003153] px-3 py-1 rounded transition duration-200 font-bold hover:bg-[#E6F3FF]" onClick={redirectToLogin}>Login</button>
-                    </div>
-                </div>
-            </nav>
-            
-            <div className="py-6">
-                <div className="container mx-auto text-center">
-                    <h1 className="text-[#003153] font-bold text-3xl sm:text-4xl md:text-5xl lg:text-6xl">Welcome to DEEBug!</h1>
-                </div>
-            </div>
-            
-            <main className="flex-1 flex items-center justify-center">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-4 sm:pb-6 lg:pb-8 w-full">
-                    <div className="flex gap-4 sm:gap-6 lg:gap-8 flex-col">
-                        <div className="bg-[#E6F3FF] border border-[#003153] rounded-md flex flex-col min-h-[200px]">
-                            <p className="p-3 sm:p-4 text-lg sm:text-xl lg:text-2xl text-[#003153] font-bold flex justify-center border-b border-[#003153]">About DEEBug</p>
-                            <p className="p-4 sm:p-5 lg:p-6 text-sm sm:text-base lg:text-lg text-gray-700 text-center flex-1 flex items-center justify-center">{aboutText}</p>
-                        </div>
-
-                        <div className="bg-[#E6F3FF] border border-[#003153] rounded-md flex flex-col min-h-[200px]">
-                            <p className="p-3 sm:p-4 text-lg sm:text-xl lg:text-2xl text-[#003153] font-bold flex justify-center border-b border-[#003153]">History Of DEEBug</p>
-                            <p className="p-4 sm:p-5 lg:p-6 text-sm sm:text-base lg:text-lg text-gray-700 text-center flex-1 flex items-center justify-center">{historyText}</p>
-                        </div>
-
-                        <div className="bg-[#E6F3FF] border border-[#003153] rounded-md flex flex-col min-h-[200px]">
-                            <p className="p-3 sm:p-4 text-lg sm:text-xl lg:text-2xl text-[#003153] font-bold flex justify-center border-b border-[#003153]">Getting Started</p>
-                            <p className="p-4 sm:p-5 lg:p-6 text-sm sm:text-base lg:text-lg text-gray-700 text-center flex-1 flex items-center justify-center">{gettingStartedText}</p>
-                        </div>
-                    </div>
-                </div>
-            </main> 
-            <footer className="bg-[#003153] p-2 text-center mt-auto">
-                <p className="p-2 text-white text-l">© 2025 DEEBug. All rights reserved.</p>
-            </footer>
+          {/* Right: Auth Buttons */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/login")}
+              className="text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
+            >
+              Sign in
+            </button>
+            <button
+              onClick={() => navigate("/signup")}
+              className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-5 py-2.5 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+            >
+              Sign up
+            </button>
+          </div>
         </div>
-    )
-}
+      </header>
 
-export default WelcomePage
+      {/* MAIN CONTENT */}
+      <main className="flex-1">
+        {/* HERO */}
+        <section className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between py-20 px-6 gap-10">
+          {/* Left Text */}
+          <div className="max-w-xl text-center md:text-left space-y-6">
+            <h1 className="text-5xl font-extrabold leading-tight text-[#0F172A]">
+              Find and fix AI failures fast.
+            </h1>
+            <p className="text-lg text-[#334155]">
+              Analyze outputs, trace root causes, and apply targeted fixes with
+              AI guidance.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start mt-6">
+              <button className="bg-[#0EA5E9] text-white font-semibold px-6 py-3 rounded-md hover:bg-[#0284C7] transition">
+                Try the demo
+              </button>
+              <button className="border border-[#0EA5E9] text-[#0EA5E9] font-semibold px-6 py-3 rounded-md hover:bg-[#E0F2FE] transition">
+                View docs
+              </button>
+            </div>
+          </div>
+
+          {/* Product Screenshot */}
+          <div className="w-full md:w-[50%]">
+            <img
+              src="/demo-pic.png"
+              alt="DEE­Bug editor and diagnosis panel"
+              className="w-full rounded-lg shadow-md"
+            />
+          </div>
+        </section>
+
+        {/* VALUE BLOCKS */}
+        <section className="max-w-6xl mx-auto px-6 pb-20 grid sm:grid-cols-3 gap-8 text-center">
+          <OutcomeCard
+            title="Analyze"
+            text="Run evaluations and spot failure patterns."
+            iconSrc="/Analyze Icon 1.png"
+          />
+          <OutcomeCard
+            title="Diagnose"
+            text="Surface likely root causes with explainable signals."
+            iconSrc="/Diagnose Icon.png"
+          />
+          <OutcomeCard
+            title="Fix"
+            text="Apply targeted changes and verify gains."
+            iconSrc="/Fix Icon.png"
+          />
+        </section>
+      </main>
+
+      {/* FOOTER */}
+      <footer className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-8">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between px-6 gap-4 text-[#475569] text-base">
+          <p className="font-medium">
+            © {currentYear} DEE­Bug™. All rights reserved.
+          </p>
+          <div className="flex flex-wrap justify-center gap-8">
+            {["Privacy", "Terms", "Security", "Docs", "GitHub", "Contact"].map(
+              (link) => (
+                <a
+                  key={link}
+                  href="#"
+                  className="hover:text-[#0EA5E9] transition-colors duration-150 font-medium"
+                >
+                  {link}
+                </a>
+              )
+            )}
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+// OUTCOME CARD COMPONENT
+const OutcomeCard = ({ title, text, iconSrc }) => (
+  <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 shadow-sm hover:shadow-md transition">
+    <div className="flex justify-center mb-4">
+      <img src={iconSrc} alt={`${title} icon`} className="h-14 w-auto" />
+    </div>
+    <h3 className="text-xl font-semibold mb-2 text-[#0F172A]">{title}</h3>
+    <p className="text-[#334155]">{text}</p>
+  </div>
+);
+
+export default WelcomePage;
