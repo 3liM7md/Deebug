@@ -45,7 +45,7 @@ const Header = () => {
           {/* Middle: Navigation */}
           <ul className="hidden md:flex items-center gap-8 text-[#334155] text-lg font-semibold">
             <li>
-              <Link to="/" className="hover:text-[#0EA5E9] transition">
+              <Link to="/projects" className="hover:text-[#0EA5E9] transition">
                 Home
               </Link>
             </li>
