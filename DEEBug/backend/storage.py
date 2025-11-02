@@ -16,7 +16,7 @@ try:
     PROJECT_ID = os.getenv('GOOGLE_CLOUD_PROJECT_ID')
 
     # Create storage client using service account credentials
-    storage_client = storage.Client.from_service_account_json(CREDENTIALS_PATH)
+    storage_client = storage.Client()
     # Select the specific bucket to interact with
     bucket = storage_client.bucket(BUCKET_NAME)
 
