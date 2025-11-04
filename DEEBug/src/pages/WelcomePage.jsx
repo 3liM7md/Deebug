@@ -143,13 +143,13 @@ const WelcomePage = () => {
 
 // OUTCOME CARD COMPONENT
 const OutcomeCard = ({ title, text, iconSrc }) => (
-  <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 shadow-sm hover:shadow-md transition">
-    <div className="flex justify-center mb-4">
-      <img src={iconSrc} alt={`${title} icon`} className="h-14 w-auto" />
+    <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 shadow-sm hover:shadow-md transition">
+      <div className="flex justify-center mb-2">
+        <img src={iconSrc} alt={`${title} icon`} className="h-14 w-auto" />
+      </div>
+      <h3 className="text-xl font-semibold mb-2 text-[#0F172A]">{title}</h3>
+      <p className="text-[#334155]">{text}</p>
     </div>
-    <h3 className="text-xl font-semibold mb-2 text-[#0F172A]">{title}</h3>
-    <p className="text-[#334155]">{text}</p>
-  </div>
-);
+  );
 
 export default WelcomePage;
