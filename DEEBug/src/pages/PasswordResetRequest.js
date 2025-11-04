@@ -63,23 +63,17 @@ const PasswordResetRequest = () => {
         </div>
 
         {/* Center Nav */}
-        <nav className="hidden md:flex items-center gap-10 text-lg font-semibold text-[#334155]">
+        <nav className="hidden md:flex items-center gap-8 text-lg font-semibold text-[#334155]">
         <a href="#" className="hover:text-[#0EA5E9] transition">
-            Docs
+            Documentation
         </a>
         <a href="#" className="hover:text-[#0EA5E9] transition">
-            Pricing
-        </a>
-        <a href="#" className="hover:text-[#0EA5E9] transition">
-            GitHub
-        </a>
-        <a href="#" className="hover:text-[#0EA5E9] transition">
-            Contact
+            Resources
         </a>
         </nav>
 
         {/* Right: Auth Buttons */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
         <button
             onClick={() => navigate("/login")}
             className="text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
@@ -88,13 +82,14 @@ const PasswordResetRequest = () => {
         </button>
         <button
             onClick={() => navigate("/signup")}
-            className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-5 py-2.5 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+            className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-4 py-2 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
         >
             Sign up
         </button>
         </div>
     </div>
     </header>
+
 
 
       {/* MAIN */}
