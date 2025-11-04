@@ -10,40 +10,41 @@ const WelcomePage = () => {
       {/* HEADER */}
       <header className="sticky top-0 z-50 bg-white border-b border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
-          
-          {/* Left: Logo + Tagline (clickable as one unit) */}
+          {/* Left: Logo + Name + Tagline */}
           <div
             className="flex items-center gap-3 cursor-pointer"
             onClick={() => navigate("/")}
           >
             <img
               src="/deebug-logo-light.png"
-              alt="DEE­Bug logo"
+              alt="DEEBug logo"
               className="h-16 w-auto"
             />
-            <span className="text-lg font-semibold text-[#334155] tracking-wide hover:text-[#0EA5E9] transition">
-              Detect. Explain. Enhance.
-            </span>
+            <div className="flex flex-col leading-tight">
+              {/* Brand Name */}
+              <span className="text-2xl font-extrabold text-[#0EA5E9] tracking-wide">
+                DEEBug
+              </span>
+              {/* Tagline */}
+              <span className="text-sm text-[#334155] font-medium">
+                <strong>D</strong>etect.<strong>E</strong>xplain.
+                <strong>E</strong>nhance.<strong>B</strong>ug
+              </span>
+            </div>
           </div>
 
           {/* Center Nav */}
-          <nav className="hidden md:flex items-center gap-10 text-lg font-semibold text-[#334155]">
+          <nav className="hidden md:flex items-center gap-8 text-lg font-semibold text-[#334155]">
             <a href="#" className="hover:text-[#0EA5E9] transition">
-              Docs
+              Documentation
             </a>
             <a href="#" className="hover:text-[#0EA5E9] transition">
-              Pricing
-            </a>
-            <a href="#" className="hover:text-[#0EA5E9] transition">
-              GitHub
-            </a>
-            <a href="#" className="hover:text-[#0EA5E9] transition">
-              Contact
+              Resources
             </a>
           </nav>
 
           {/* Right: Auth Buttons */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => navigate("/login")}
               className="text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
@@ -52,7 +53,7 @@ const WelcomePage = () => {
             </button>
             <button
               onClick={() => navigate("/signup")}
-              className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-5 py-2.5 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+              className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-4 py-2 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
             >
               Sign up
             </button>
@@ -77,7 +78,7 @@ const WelcomePage = () => {
               <button className="bg-[#0EA5E9] text-white font-semibold px-6 py-3 rounded-md hover:bg-[#0284C7] transition">
                 Try the demo
               </button>
-              <button className="border border-[#0EA5E9] text-[#0EA5E9] font-semibold px-6 py-3 rounded-md hover:bg-[#E0F2FE] transition">
+              <button className="border border-[#0EA5E9] text-[#0EA5E9] font-semibold px-6 py-3 rounded-md hover:bg-[#E0F2FE] transition h-[48px] flex items-center justify-center">
                 View docs
               </button>
             </div>
@@ -120,17 +121,15 @@ const WelcomePage = () => {
             © {currentYear} DEE­Bug™. All rights reserved.
           </p>
           <div className="flex flex-wrap justify-center gap-8">
-            {["Privacy", "Terms", "Security", "Docs", "GitHub", "Contact"].map(
-              (link) => (
-                <a
-                  key={link}
-                  href="#"
-                  className="hover:text-[#0EA5E9] transition-colors duration-150 font-medium"
-                >
-                  {link}
-                </a>
-              )
-            )}
+            {["Privacy", "Terms", "Security", "Contact"].map((link) => (
+              <a
+                key={link}
+                href="#"
+                className="hover:text-[#0EA5E9] transition-colors duration-150 font-medium"
+              >
+                {link}
+              </a>
+            ))}
           </div>
         </div>
       </footer>
@@ -141,7 +140,7 @@ const WelcomePage = () => {
 // OUTCOME CARD COMPONENT
 const OutcomeCard = ({ title, text, iconSrc }) => (
   <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 shadow-sm hover:shadow-md transition">
-    <div className="flex justify-center mb-4">
+    <div className="flex justify-center mb-2">
       <img src={iconSrc} alt={`${title} icon`} className="h-14 w-auto" />
     </div>
     <h3 className="text-xl font-semibold mb-2 text-[#0F172A]">{title}</h3>
