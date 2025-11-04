@@ -44,22 +44,30 @@ const AuthoPage = () => {
       {/* HEADER */}
       <header className="sticky top-0 z-50 bg-white border-b border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
-          {/* Logo + Tagline (clickable as one) */}
+          
+          {/* Left: Logo + Name + Tagline */}
           <div
             className="flex items-center gap-3 cursor-pointer"
             onClick={() => navigate("/")}
           >
             <img
               src="/deebug-logo-light.png"
-              alt="DEE­Bug logo"
+              alt="DEEBug logo"
               className="h-16 w-auto"
             />
-            <span className="text-lg font-semibold text-[#334155] tracking-wide hover:text-[#0EA5E9] transition">
-              Detect. Explain. Enhance.
-            </span>
+            <div className="flex flex-col leading-tight">
+              {/* Brand Name */}
+              <span className="text-2xl font-extrabold text-[#0EA5E9] tracking-wide">
+                DEEBug
+              </span>
+              {/* Tagline */}
+              <span className="text-sm text-[#334155] font-medium">
+                <strong>D</strong>etect.<strong>E</strong>xplain.<strong>E</strong>nhance.<strong>B</strong>ug
+              </span>
+            </div>
           </div>
 
-          {/* Nav */}
+          {/* Center Nav */}
           <nav className="hidden md:flex items-center gap-10 text-lg font-semibold text-[#334155]">
             <a href="#" className="hover:text-[#0EA5E9] transition">
               Docs
@@ -73,16 +81,9 @@ const AuthoPage = () => {
             <a href="#" className="hover:text-[#0EA5E9] transition">
               Contact
             </a>
-            {/* ✅ New Code Editor button */}
-            <button
-              onClick={handleCodeEditorClick}
-              className="text-[#0EA5E9] font-semibold hover:text-[#0284C7] transition"
-            >
-              Code Editor
-            </button>
           </nav>
 
-          {/* Auth Buttons */}
+          {/* Right: Auth Buttons */}
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/login")}
@@ -99,6 +100,7 @@ const AuthoPage = () => {
           </div>
         </div>
       </header>
+
 
       {/* MAIN SIGN-UP CARD */}
       <main className="flex-1 flex items-center justify-center px-6 py-16">
