@@ -10,6 +10,7 @@ import ViewCodebase from "./components/codebase/ViewCodebase";
 import PasswordResetRequest from './pages/PasswordResetRequest.js';
 import NewPassword from './pages/NewPassword.js';
 import { ChatProvider } from './components/editor/ChatContext.js';
+import ProfilePage from "./components/profile/ProfilePage.jsx";
 
 function App() {
     return(
@@ -25,6 +26,7 @@ function App() {
             <Route path="/codebase/new/:section" element={<CodeEditorPage />} />
             <Route path="/codebase/edit/:codebaseId/:section" element={<CodeEditorPage/>} />
             <Route path="/codebase/view/:id" element={<ViewCodebase />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Routes>
         </Router>
       </ChatProvider>
