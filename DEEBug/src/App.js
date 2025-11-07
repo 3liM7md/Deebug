@@ -11,6 +11,7 @@ import PasswordResetRequest from './pages/PasswordResetRequest.js';
 import NewPassword from './pages/NewPassword.js';
 import { ChatProvider } from './components/editor/ChatContext.js';
 import ProfilePage from "./components/profile/ProfilePage.jsx";
+import ContactPage from "./components/contact/ContactPage.jsx"; 
 
 function App() {
     return(
@@ -21,12 +22,19 @@ function App() {
             <Route path="/login" element={<LoginPage/>} />
             <Route path="/reset-password-request" element={<PasswordResetRequest />} />
             <Route path="/reset-password" element={<NewPassword />} />
-            <Route path="/*" element={<Homepage/>} />
+            
+            <Route path="/" element={<Homepage/>} />  {/* Home route */}
+            <Route path="/contact" element={<ContactPage />} /> {/* NEW CONTACT ROUTE */}
+
             <Route path="/codebase/new" element={<NewCodebase />} />
             <Route path="/codebase/new/:section" element={<CodeEditorPage />} />
             <Route path="/codebase/edit/:codebaseId/:section" element={<CodeEditorPage/>} />
             <Route path="/codebase/view/:id" element={<ViewCodebase />} />
+
             <Route path="/profile" element={<ProfilePage />} />
+
+            {/* Catch-all fallback (optional) */}
+            <Route path="/*" element={<Homepage/>} />
           </Routes>
         </Router>
       </ChatProvider>

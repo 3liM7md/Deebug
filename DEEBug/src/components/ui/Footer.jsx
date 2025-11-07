@@ -1,7 +1,15 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
+
+  const links = [
+    { label: "Privacy", path: "/privacy" },
+    { label: "Terms", path: "/terms" },
+    { label: "Security", path: "/security" },
+    { label: "Contact", path: "/contact" }, // <-- your new page
+  ];
 
   return (
     <footer className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-8">
@@ -10,21 +18,19 @@ const Footer = () => {
           © {currentYear} DEE­Bug™. All rights reserved.
         </p>
         <div className="flex flex-wrap justify-center gap-8">
-          {["Privacy", "Terms", "Security", "Contact"].map((link) => (
-            <a
-              key={link}
-              href="#"
+          {links.map(({ label, path }) => (
+            <Link
+              key={label}
+              to={path}
               className="hover:text-[#0EA5E9] transition-colors duration-150 font-medium"
             >
-              {link}
-            </a>
+              {label}
+            </Link>
           ))}
         </div>
       </div>
     </footer>
   );
 };
-
-<Footer />
 
 export default Footer;

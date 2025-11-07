@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 const WelcomePage = () => {
   const navigate = useNavigate();
@@ -21,11 +21,9 @@ const WelcomePage = () => {
               className="h-16 w-auto"
             />
             <div className="flex flex-col leading-tight">
-              {/* Brand Name */}
               <span className="text-2xl font-extrabold text-[#0EA5E9] tracking-wide">
                 DEEBug
               </span>
-              {/* Tagline */}
               <span className="text-sm text-[#334155] font-medium">
                 <strong>D</strong>etect.<strong>E</strong>xplain.
                 <strong>E</strong>nhance.<strong>B</strong>ug
@@ -65,7 +63,6 @@ const WelcomePage = () => {
       <main className="flex-1">
         {/* HERO */}
         <section className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between py-20 px-6 gap-10">
-          {/* Left Text */}
           <div className="max-w-xl text-center md:text-left space-y-6">
             <h1 className="text-5xl font-extrabold leading-tight text-[#0F172A]">
               Find and fix AI failures fast.
@@ -84,7 +81,6 @@ const WelcomePage = () => {
             </div>
           </div>
 
-          {/* Product Screenshot */}
           <div className="w-full md:w-[50%]">
             <img
               src="/demo-pic.png"
@@ -114,22 +110,26 @@ const WelcomePage = () => {
         </section>
       </main>
 
-      {/* FOOTER */}
+      {/* FOOTER (UPDATED WITH ROUTER LINKS) */}
       <footer className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-8">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between px-6 gap-4 text-[#475569] text-base">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between px-6 gap-4 text-[#475569] text-base font-[Manrope]">
           <p className="font-medium">
             © {currentYear} DEE­Bug™. All rights reserved.
           </p>
+
           <div className="flex flex-wrap justify-center gap-8">
-            {["Privacy", "Terms", "Security", "Contact"].map((link) => (
-              <a
-                key={link}
-                href="#"
-                className="hover:text-[#0EA5E9] transition-colors duration-150 font-medium"
-              >
-                {link}
-              </a>
-            ))}
+            <Link to="/privacy" className="hover:text-[#0EA5E9] transition font-medium">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-[#0EA5E9] transition font-medium">
+              Terms
+            </Link>
+            <Link to="/security" className="hover:text-[#0EA5E9] transition font-medium">
+              Security
+            </Link>
+            <Link to="/contact" className="hover:text-[#0EA5E9] transition font-medium">
+              Contact
+            </Link>
           </div>
         </div>
       </footer>
