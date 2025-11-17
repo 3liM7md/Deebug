@@ -6,6 +6,7 @@ import NavBar from "../ui/NavBar";
 import Swal from "sweetalert2";
 import VerticalProgressBar from "../ui/VerticalProgressBar";
 import { Editor } from "@monaco-editor/react";
+import { Play } from "lucide-react";
 import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "../codebase/CodeTemplates";
 import codebaseService from '../../services/codebaseService';
 
@@ -87,7 +88,7 @@ const CodeEditorPage = () => {
           }
         }
 
-    setContent(storedCode);
+        setContent(storedCode);
 
         // Additional check to sync with backend (original code)
         const syncCodeData = await codebaseService.getCode(user_id, codebaseId);
@@ -320,11 +321,11 @@ const CodeEditorPage = () => {
 
       const plotData = await codebaseService.getPlot(user_id, codebaseId);
       setImg(plotData.image);
-      
+
       //calculate run time
-      const end = Date.now(); 
+      const end = Date.now();
       const duration = end - start; //ms
-      const durationInSec = duration/1000 ; //s
+      const durationInSec = duration / 1000; //s
       console.log(`Code executed in ${duration} ms` + ` or in ${durationInSec} s`);
       localStorage.setItem('runTime', duration);
 
@@ -343,70 +344,191 @@ const CodeEditorPage = () => {
     localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
   }
   return (
-    <div>
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800">
       <Header />
       <NavBar currentStep={0} />
+      <div className="flex w-full px-10 gap-6 mt-10">
+        <div className="w-4/5">
+          <div className="bg-white rounded-2xl shadow-sm border p-8">
+            <div className="flex items-start justify-between mb-8">
+              <div>
+                <span className="block text-slate-500 text-sm font-semibold uppercase tracking-wide mb-1">
+                  Workspace
+                </span>
+                <div className="text-3xl font-bold text-slate-900">Code Editor</div>
+                <p className="text-slate-500 text-sm mt-2">
+                  Execute code, inspect diagnostics, and push fixes across the DEEbug pipeline.
+                </p>
+              </div>
 
-    <h1 className="text-center font-bold text-4xl pb-10">Code Editor</h1>
-    <div className="flex w-full px-6 gap-4" >
-      <div className="w-3/5 p-6 ml-8">
-        <select onChange={handleFilepathChange} className="bg-[#003153] text-white font-medium rounded-md w-full p-2 focus:outline-none focus:ring-2 focus:ring-[#003153]">
-          <option value="-- Select a Filepath --" disabled selected>-- Select a Filepath --</option>
-          {filepaths.map((filepath, index) => {
-            return (
-              <option key={index} value={filepath}>{filepath}</option>
-            )
-          })}
-        </select>
-        {Object.keys(currentTemplates).map((section) => (
-          <div key={section} className="mb-6">
-            <h2 id={section} className="scroll-mt-32 font-bold text-2xl pb-4 capitalize">
-              {section.replace("-", " ")}
-            </h2>
-            <Editor
-              height="300px"
-              defaultLanguage="python"
-              theme="vs-dark"
-              value={content[section] || currentTemplates[section]}
-              onMount={(editor, monaco) => handleEditorMount(editor, monaco, section)}
-              options={{
-                fontSize: 14, automaticLayout: true, readOnly: false, wordWrap: "on",
-                minimap: { enabled: false },
-                scrollbar: { vertical: "auto" },
-                renderWhitespace: "all",
-              }}
-            />
+              {/* RUN BUTTON */}
+              <button
+                onClick={runCode}
+                disabled={isCodeRunning}
+                className="flex items-center gap-2 bg-teal-500 hover:bg-teal-600 text-white font-semibold px-6 py-3 rounded-full shadow transition"
+              >
+                <Play size={18} />
+                {isCodeRunning ? "Running..." : "Run Notebook"}
+              </button>
+            </div>
+
+            {/* DASHBOARD STATS CARDS */}
+            <div className="grid grid-cols-4 gap-6 mt-10 text-xs">
+              <StatCard
+                icon={
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                    className="w-6 h-6"
+                  >
+                    <path d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.656l-6.828-6.828a4 4 0 010-5.656z" />
+                  </svg>
+                }
+                title="Model Health"
+                main="Overfitting Risk"
+                badge="High"
+                badgeColor="bg-red-100 text-red-600"
+                sub="Gap 21.2%"
+              />
+              <StatCard
+                icon={
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                    className="w-6 h-6"
+                  >
+                    <path d="M5 2a1 1 0 011-1h2a1 1 0 011 1v2h2V2a1 1 0 011-1h2a1 1 0 011 1v2h1.5a.5.5 0 01.5.5V7h-15V4.5a.5.5 0 01.5-.5H5V2zm-3 6h16v10H2V8zm4 2a1 1 0 000 2h8a1 1 0 100-2H6z" />
+                  </svg>
+                }
+                title="Training Epochs"
+                main="200"
+                badge="Intense"
+                badgeColor="bg-yellow-100 text-yellow-700"
+                sub="Batch 32"
+              />
+              <StatCard
+                icon={
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="currentColor"
+                    viewBox="0 0 10 10"
+                    className="w-6 h-6"
+                  >
+                    <path d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-12.25a.75.75 0 00-1.5 0v4a.75.75 0 00.356.638l2.5 1.5a.75.75 0 10.748-1.296L10.75 9.28V5.75z" />
+                  </svg>
+                }
+                title="Last Run"
+                main="2 minutes ago"
+                badge="Live"
+                badgeColor="bg-green-100 text-green-700"
+                sub="Pipeline v1.3"
+              />
+              <StatCard
+                icon={
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                    className="w-6 h-6"
+                  >
+                    <path d="M4 4a2 2 0 012-2h8a2 2 0 012 2v1H4V4zm-1 3h14v2H3V7zm0 4h14v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3z" />
+                  </svg>
+                }
+                title="Data Volume"
+                main="60k rows"
+                badge="Clean"
+                badgeColor="bg-emerald-100 text-emerald-700"
+                sub="24 features"
+              />
+            </div>
+            {Object.keys(currentTemplates).map((section) => (
+              <div key={section} className="mb-10 mt-6">
+                <div className="flex items-center justify-between mb-2">
+                  <h2 className="font-semibold text-lg text-slate-700 capitalize">
+                    {section.replace("-", " ")}
+                  </h2>
+                  <button className="text-sm text-sky-600 hover:underline">
+                    Hide code
+                  </button>
+                </div>
+                <div className="bg-sky-50 border border-sky-100 rounded-xl p-4 shadow-sm">
+                  <Editor
+                    height="300px"
+                    defaultLanguage="python"
+                    theme="vs-light"
+                    value={content[section] || currentTemplates[section]}
+                    onMount={(editor, monaco) =>
+                      handleEditorMount(editor, monaco, section)
+                    }
+                    options={{
+                      fontSize: 13,
+                      automaticLayout: true,
+                      wordWrap: "on",
+                      minimap: { enabled: false },
+                      scrollbar: { vertical: "auto" },
+                      lineNumbers: "on",
+                      renderLineHighlight: "none"
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-        <div className="text-center mt-6">
-          <button
-            onClick={runCode}
-            disabled={isCodeRunning}
-            className="bg-blue-500 text-white px-6 py-2 rounded hover:bg-blue-600 transition"
-          >
-            {isCodeRunning ? "Running..." : "Run Code"}
-          </button>
         </div>
-    </div>
-    
-    <div className="w-2/5 p-6 ">
-        <div className="output-container">
-          <h2 className="text-xl font-semibold mb-2">Model Output</h2>
-          <div>
+
+        {/* RIGHT — MODEL OUTPUT */}
+        <div className="w-2/5">
+          <div className="bg-white rounded-2xl shadow-sm border p-8">
+            <h2 className="text-xl font-bold text-slate-800 mb-4">
+              Model Output
+            </h2>
+
             {codeOutput && (
-              <pre className="p-2 rounded max-h-[350px] overflow-auto whitespace-pre-wrap text-sm">{codeOutput}</pre>
+              <pre className="p-3 rounded bg-slate-100 max-h-[350px] overflow-auto whitespace-pre-wrap text-sm">
+                {codeOutput}
+              </pre>
+            )}
+
+            {img && (
+              <img
+                src={img}
+                alt="Visualization"
+                className="mt-4 mx-auto w-full max-h-[350px] object-contain rounded"
+              />
             )}
           </div>
-            {img && <img src={img} alt="Visualization" className="mt-4 mx-auto max-h-70 w-full object-contain" />}
         </div>
-    </div>
-
-</div>
+      </div>
 
       <VerticalProgressBar />
       <Footer />
     </div>
+
   );
-};
+}
+
+function StatCard({ icon, title, main, badge, badgeColor, sub }) {
+  return (
+    <div className="bg-white border rounded-2xl p-6 shadow-sm hover:shadow-md transition">
+      <div className="flex items-center justify-between">
+        <div className="text-2xl">{icon}</div>
+      </div>
+      <p className="text-slate-500 text-sm mt-3 uppercase font-semibold tracking-wide">
+        {title}
+      </p>
+      <h3 className="text-2xl font-bold text-slate-800 mt-1">{main}</h3>
+      <div className="flex items-center gap-2 mt-2">
+        <span
+          className={`px-3 py-0.5 text-xs font-medium rounded-full ${badgeColor}`}
+        >
+          {badge}
+        </span>
+        <span className="text-slate-500 text-xs">{sub}</span>
+      </div>
+    </div>
+  )
+}
 
 export default CodeEditorPage;
