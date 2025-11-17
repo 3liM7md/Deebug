@@ -5,9 +5,13 @@ entrypoint: gunicorn -b :$PORT app:app
 instance_class: F4
 
 env_variables:
+  # Google environment
   GOOGLE_CLOUD_PROJECT_ID: "driven-tenure-437521-j7"
   GOOGLE_CLOUD_BUCKET_NAME: "driven-tenure-437521-j7.appspot.com"
 
-handlers:
-  - url: /.*
-    script: auto
+  # Railway DB environment (use public proxy values)
+  DATABASE_HOSTNAME: "centerbeam.proxy.rlwy.net"
+  DATABASE_PORT: "12821"
+  DATABASE_USER: "root"
+  DATABASE_PASSWORD: "keCIaXDVRpSiGDAVZCWbopUmNcVtTBOJ"
+  DATABASE_CONNECTIONNAME: "railway"
