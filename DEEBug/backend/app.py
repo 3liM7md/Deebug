@@ -76,26 +76,6 @@ def test():
 # Function to convert test files to text for few-shot learning method with gemini
 
 
-from sqlalchemy import text
-
-@app.route('/db_test', methods=['GET'])
-def db_test():
-    try:
-        # Attempt a simple query, to test if DB connection is established
-        with db.engine.connect() as connection:
-            result = connection.execute(text("SELECT NOW();"))
-            current_time = list(result)[0][0]
-        return jsonify({
-            "status": "Connected to Railway MySQL successfully!",
-            "time": str(current_time)
-        }), 200
-    except Exception as e:
-        return jsonify({
-            "status": "Database connection failed",
-            "error": str(e)
-        }), 500
-
-
 
 @app.route('/api/convert_test_file', methods=['POST'])
 def convertTestFileToText():
