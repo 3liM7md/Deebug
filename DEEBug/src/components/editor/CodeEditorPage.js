@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useContext } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Header from "../ui/Header";
 import Footer from "../ui/Footer";
@@ -13,6 +13,9 @@ import {
   getEditableRanges,
 } from "../codebase/CodeTemplates";
 import codebaseService from "../../services/codebaseService";
+import { ChatContext } from "../editor/ChatContext";
+import ReactMarkdown from "react-markdown";
+
 
 const sections = [
   "data-preparation",
@@ -44,6 +47,19 @@ const CodeEditorPage = () => {
   const lastValidContents = useRef({});
   const editorRefs = useRef({});
   const monacoRefs = useRef({});
+
+  const {
+    chatbox,
+    setChatbox,
+    chatboxStatus,
+    chatHistory,
+    handleChatbox,
+    resetChat,
+    geminiLoading,
+    selectedModel,
+    setSelectedModel,
+    availableModels,
+  } = useContext(ChatContext);
 
   useEffect(() => {
     const fetchCode = async () => {
@@ -559,8 +575,86 @@ const CodeEditorPage = () => {
           </div>
         </div>
 
-        {/* RIGHT — MODEL OUTPUT */}
-        <div className="w-full lg:w-2/5 mt-2 lg:mt-0">
+        {/* RIGHT — AI ASSISTANT + MODEL OUTPUT */}
+        <div className="w-full lg:w-2/5 mt-2 lg:mt-0 flex flex-col gap-4 sm:gap-6">
+          {/* AI Assistant (always visible) */}
+          <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 lg:p-8">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-800 mb-3 sm:mb-4">
+              AI Assistant
+            </h2>
+
+            {/* Model selector */}
+            <div className="mb-3">
+              <label className="block text-sm font-medium text-[#334155] mb-1">
+                Select Model:
+              </label>
+              <select
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value)}
+                className="w-full p-2 border border-[#E2E8F0] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/60"
+              >
+                {availableModels.length > 0 ? (
+                  availableModels.map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {model.name}
+                    </option>
+                  ))
+                ) : (
+                  <option value="">Loading models...</option>
+                )}
+              </select>
+            </div>
+
+            {/* Input box */}
+            <textarea
+              className="w-full p-2 border border-[#E2E8F0] rounded focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/60 text-sm"
+              rows="3"
+              value={chatbox}
+              onChange={(e) => setChatbox(e.target.value)}
+              placeholder="Ask the assistant about your code, training, or results..."
+            />
+
+            {/* Controls */}
+            <div className="flex justify-between items-center mt-3">
+              <div className="flex space-x-2">
+                <button
+                  onClick={handleChatbox}
+                  className="bg-[#0EA5E9] hover:bg-[#0284C7] text-white px-4 py-1.5 rounded font-medium text-sm transition"
+                >
+                  {geminiLoading ? "Sending..." : "Send"}
+                </button>
+                <button
+                  onClick={resetChat}
+                  className="bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1.5 rounded text-gray-700 transition"
+                >
+                  Reset
+                </button>
+              </div>
+              {chatboxStatus && (
+                <span className="text-xs text-[#475569]">{chatboxStatus}</span>
+              )}
+            </div>
+
+            {/* Chat history */}
+            <div className="max-h-64 overflow-y-auto mt-3 text-sm">
+              {[...chatHistory].reverse().map((msg, idx) => (
+                <div key={idx} className="my-2">
+                  <strong
+                    className={
+                      msg.role === "user" ? "text-[#0EA5E9]" : "text-[#22C55E]"
+                    }
+                  >
+                    {msg.role === "user" ? "You" : "AI"}:
+                  </strong>
+                  <div className="mt-1 text-[#0F172A]">
+                    <ReactMarkdown>{msg.content}</ReactMarkdown>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Model Output */}
           <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 lg:p-8">
             <h2 className="text-lg sm:text-xl font-bold text-slate-800 mb-3 sm:mb-4">
               Model Output
