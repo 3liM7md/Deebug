@@ -265,6 +265,13 @@ const FileUpload = () => {
         return 'css';
       case 'json':
         return 'json';
+      case 'png':
+        return 'plaintext';
+      case 'csv':
+        return 'csv';
+      case 'xls':
+      case 'xlsx':
+        return 'plaintext'; 
       default:
         return 'plaintext';
     }
@@ -350,7 +357,7 @@ const FileUpload = () => {
       <div className="button-container">
         <input
           type="file"
-          accept=".py,.js,.jsx,.css,.csv,.json,.txt"
+          accept=".csv,.py,.js,.jsx,.css,.json,.txt,.png,.xls,.xlsx"
           onChange={handleFileChange}
           className="file-upload-input"
         />
