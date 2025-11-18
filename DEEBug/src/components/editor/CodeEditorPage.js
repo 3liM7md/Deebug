@@ -16,7 +16,6 @@ import codebaseService from "../../services/codebaseService";
 import { ChatContext } from "../editor/ChatContext";
 import ReactMarkdown from "react-markdown";
 
-
 const sections = [
   "data-preparation",
   "model-definition",
@@ -43,6 +42,8 @@ const CodeEditorPage = () => {
   const currentTemplates =
     mode === "supervised" ? supervisedTemplates : unsupervisedTemplates;
   const [progress, setProgress] = useState(0);
+
+  const [collapsedSections, setCollapsedSections] = useState({});
 
   const lastValidContents = useRef({});
   const editorRefs = useRef({});
@@ -537,40 +538,58 @@ const CodeEditorPage = () => {
 
             {/* EDITOR SECTIONS */}
             <div className="mt-6 sm:mt-8">
-              {Object.keys(currentTemplates).map((section) => (
-                <div key={section} className="mb-8 sm:mb-10">
-                  <div className="flex items-center justify-between mb-2">
-                    <h2 className="font-semibold text-base sm:text-lg text-slate-700 capitalize">
-                      {section.replace("-", " ")}
-                    </h2>
-                    <button className="text-xs sm:text-sm text-sky-600 hover:underline">
-                      Hide code
-                    </button>
-                  </div>
-                  <div className="bg-sky-50 border border-sky-100 rounded-xl p-3 sm:p-4 shadow-sm overflow-hidden">
-                    <div className="min-w-0 overflow-x-auto">
-                      <Editor
-                        height="260px"
-                        defaultLanguage="python"
-                        theme="vs-light"
-                        value={content[section] || currentTemplates[section]}
-                        onMount={(editor, monaco) =>
-                          handleEditorMount(editor, monaco, section)
+              {Object.keys(currentTemplates).map((sectionKey) => {
+                const isCollapsed = collapsedSections[sectionKey] ?? false;
+
+                return (
+                  <div key={sectionKey} className="mb-8 sm:mb-10">
+                    <div className="flex items-center justify-between mb-2">
+                      <h2 className="font-semibold text-base sm:text-lg text-slate-700 capitalize">
+                        {sectionKey.replace("-", " ")}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCollapsedSections((prev) => ({
+                            ...prev,
+                            [sectionKey]: !prev[sectionKey],
+                          }))
                         }
-                        options={{
-                          fontSize: 13,
-                          automaticLayout: true,
-                          wordWrap: "on",
-                          minimap: { enabled: false },
-                          scrollbar: { vertical: "auto" },
-                          lineNumbers: "on",
-                          renderLineHighlight: "none",
-                        }}
-                      />
+                        className="text-xs sm:text-sm text-sky-600 hover:underline"
+                      >
+                        {isCollapsed ? "Show code" : "Hide code"}
+                      </button>
                     </div>
+
+                    {!isCollapsed && (
+                      <div className="bg-sky-50 border border-sky-100 rounded-xl p-3 sm:p-4 shadow-sm overflow-hidden">
+                        <div className="min-w-0 overflow-x-auto">
+                          <Editor
+                            height="260px"
+                            defaultLanguage="python"
+                            theme="vs-light"
+                            value={
+                              content[sectionKey] || currentTemplates[sectionKey]
+                            }
+                            onMount={(editor, monaco) =>
+                              handleEditorMount(editor, monaco, sectionKey)
+                            }
+                            options={{
+                              fontSize: 13,
+                              automaticLayout: true,
+                              wordWrap: "on",
+                              minimap: { enabled: false },
+                              scrollbar: { vertical: "auto" },
+                              lineNumbers: "on",
+                              renderLineHighlight: "none",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
