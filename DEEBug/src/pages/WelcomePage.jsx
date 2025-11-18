@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 
 const WelcomePage = () => {
   const navigate = useNavigate();
   const currentYear = new Date().getFullYear();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">
@@ -31,7 +32,7 @@ const WelcomePage = () => {
             </div>
           </div>
 
-          {/* Center Nav */}
+          {/* Center Nav - Desktop */}
           <nav className="hidden md:flex items-center gap-8 text-lg font-semibold text-[#334155]">
             <a href="#" className="hover:text-[#0EA5E9] transition">
               Documentation
@@ -41,22 +42,91 @@ const WelcomePage = () => {
             </a>
           </nav>
 
-          {/* Right: Auth Buttons */}
+          {/* Right: Auth Buttons + Mobile Menu Toggle */}
           <div className="flex items-center gap-2">
+            {/* Auth buttons (hidden on very small screens, shown from sm+) */}
+            <div className="hidden sm:flex items-center gap-2">
+              <button
+                onClick={() => navigate("/login")}
+                className="text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
+              >
+                Sign in
+              </button>
+              <button
+                onClick={() => navigate("/signup")}
+                className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-4 py-2 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+              >
+                Sign up
+              </button>
+            </div>
+
+            {/* Mobile menu button */}
             <button
-              onClick={() => navigate("/login")}
-              className="text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
+              className="inline-flex items-center justify-center md:hidden p-2 rounded-md border border-[#E2E8F0] hover:bg-[#F1F5F9] focus:outline-none"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
             >
-              Sign in
-            </button>
-            <button
-              onClick={() => navigate("/signup")}
-              className="border border-[#0EA5E9] text-[#0EA5E9] text-base px-4 py-2 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
-            >
-              Sign up
+              <svg
+                className="h-6 w-6 text-[#0F172A]"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                {isMobileMenuOpen ? (
+                  <path
+                    strokeLinecap="round"
+                    strokeWidth="1.8"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                ) : (
+                  <path
+                    strokeLinecap="round"
+                    strokeWidth="1.8"
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
+                )}
+              </svg>
             </button>
           </div>
         </div>
+
+        {/* Mobile dropdown menu */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t border-[#E2E8F0] bg-white">
+            <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
+              <nav className="flex flex-col gap-2 text-base font-semibold text-[#334155]">
+                <a href="#" className="hover:text-[#0EA5E9] transition">
+                  Documentation
+                </a>
+                <a href="#" className="hover:text-[#0EA5E9] transition">
+                  Resources
+                </a>
+              </nav>
+
+              <div className="flex flex-col gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  onClick={() => {
+                    navigate("/login");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full text-left text-[#0F172A] font-semibold text-base hover:text-[#0284C7] transition"
+                >
+                  Sign in
+                </button>
+                <button
+                  onClick={() => {
+                    navigate("/signup");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full border border-[#0EA5E9] text-[#0EA5E9] text-base px-4 py-2 rounded-md font-semibold hover:bg-[#E0F2FE] transition"
+                >
+                  Sign up
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* MAIN CONTENT */}
@@ -118,16 +188,28 @@ const WelcomePage = () => {
           </p>
 
           <div className="flex flex-wrap justify-center gap-8">
-            <Link to="/privacy" className="hover:text-[#0EA5E9] transition font-medium">
+            <Link
+              to="/privacy"
+              className="hover:text-[#0EA5E9] transition font-medium"
+            >
               Privacy
             </Link>
-            <Link to="/terms" className="hover:text-[#0EA5E9] transition font-medium">
+            <Link
+              to="/terms"
+              className="hover:text-[#0EA5E9] transition font-medium"
+            >
               Terms
             </Link>
-            <Link to="/security" className="hover:text-[#0EA5E9] transition font-medium">
+            <Link
+              to="/security"
+              className="hover:text-[#0EA5E9] transition font-medium"
+            >
               Security
             </Link>
-            <Link to="/contact" className="hover:text-[#0EA5E9] transition font-medium">
+            <Link
+              to="/contact"
+              className="hover:text-[#0EA5E9] transition font-medium"
+            >
               Contact
             </Link>
           </div>

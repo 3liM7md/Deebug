@@ -16,6 +16,7 @@
     "cryptography": "^1.2.3",
     "diff": "^7.0.0",
     "dotenv": "^16.4.5",
+    "emailjs-com": "^3.2.0",
     "framer-motion": "^11.11.9",
     "highlight.js": "^11.10.0",
     "lucide-react": "^0.453.0",
