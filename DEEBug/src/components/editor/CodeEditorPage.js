@@ -7,8 +7,12 @@ import Swal from "sweetalert2";
 import VerticalProgressBar from "../ui/VerticalProgressBar";
 import { Editor } from "@monaco-editor/react";
 import { Play } from "lucide-react";
-import { supervisedTemplates, unsupervisedTemplates, getEditableRanges } from "../codebase/CodeTemplates";
-import codebaseService from '../../services/codebaseService';
+import {
+  supervisedTemplates,
+  unsupervisedTemplates,
+  getEditableRanges,
+} from "../codebase/CodeTemplates";
+import codebaseService from "../../services/codebaseService";
 
 const sections = [
   "data-preparation",
@@ -16,7 +20,7 @@ const sections = [
   "training-configuration",
   "evaluation",
   "visualization",
-  "output"
+  "output",
 ];
 
 const CodeEditorPage = () => {
@@ -26,17 +30,21 @@ const CodeEditorPage = () => {
   const [content, setContent] = useState({});
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
-  const [img, setImg] = useState("")
+  const [img, setImg] = useState("");
   const [dropdownValues, setDropdownValues] = useState({});
   const [filepaths, setFilepaths] = useState([]);
   const user_id = sessionStorage.getItem("userId");
-  const [mode, setMode] = useState(state?.mode || sessionStorage.getItem("mode") || "supervised");
-  const currentTemplates = mode === "supervised" ? supervisedTemplates : unsupervisedTemplates;
+  const [mode, setMode] = useState(
+    state?.mode || sessionStorage.getItem("mode") || "supervised"
+  );
+  const currentTemplates =
+    mode === "supervised" ? supervisedTemplates : unsupervisedTemplates;
   const [progress, setProgress] = useState(0);
 
   const lastValidContents = useRef({});
   const editorRefs = useRef({});
   const monacoRefs = useRef({});
+
   useEffect(() => {
     const fetchCode = async () => {
       try {
@@ -45,46 +53,67 @@ const CodeEditorPage = () => {
           return;
         }
 
-        let storedCode = JSON.parse(localStorage.getItem(`codebase_${codebaseId}`) || '{}');
+        let storedCode = JSON.parse(
+          localStorage.getItem(`codebase_${codebaseId}`) || "{}"
+        );
 
         // First try to get code from backend if localStorage is empty
         if (Object.keys(storedCode).length === 0) {
           const codeData = await codebaseService.getCode(user_id, codebaseId);
 
-          if (codeData.code && typeof codeData.code === "string" &&
-            codeData.code !== "# New Codebase\n\n# Start coding here...") {
+          if (
+            codeData.code &&
+            typeof codeData.code === "string" &&
+            codeData.code !== "# New Codebase\n\n# Start coding here..."
+          ) {
             try {
               // Parse the backend code into sections
               const backendCode = codeData.code;
-              const sections = backendCode.split('# Section: ');
+              const sections = backendCode.split("# Section: ");
               const parsedCode = {};
 
-              sections.forEach(section => {
+              sections.forEach((section) => {
                 if (section.trim()) {
-                  const sectionNameEnd = section.indexOf('\n');
-                  const sectionName = section.substring(0, sectionNameEnd).trim();
-                  const sectionContent = section.substring(sectionNameEnd).trim();
+                  const sectionNameEnd = section.indexOf("\n");
+                  const sectionName = section
+                    .substring(0, sectionNameEnd)
+                    .trim();
+                  const sectionContent = section
+                    .substring(sectionNameEnd)
+                    .trim();
                   parsedCode[sectionName] = sectionContent;
                 }
               });
 
               if (Object.keys(parsedCode).length > 0) {
                 storedCode = parsedCode;
-                localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(parsedCode));
+                localStorage.setItem(
+                  `codebase_${codebaseId}`,
+                  JSON.stringify(parsedCode)
+                );
               } else {
                 // Fallback to templates if parsing fails
                 storedCode = { ...currentTemplates };
-                localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(storedCode));
+                localStorage.setItem(
+                  `codebase_${codebaseId}`,
+                  JSON.stringify(storedCode)
+                );
               }
             } catch (error) {
               console.error("Error parsing backend code:", error);
               storedCode = { ...currentTemplates };
-              localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(storedCode));
+              localStorage.setItem(
+                `codebase_${codebaseId}`,
+                JSON.stringify(storedCode)
+              );
             }
           } else {
             // Initialize with templates if no backend code exists
             storedCode = { ...currentTemplates };
-            localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(storedCode));
+            localStorage.setItem(
+              `codebase_${codebaseId}`,
+              JSON.stringify(storedCode)
+            );
           }
         }
 
@@ -93,13 +122,19 @@ const CodeEditorPage = () => {
         // Additional check to sync with backend (original code)
         const syncCodeData = await codebaseService.getCode(user_id, codebaseId);
 
-        if (syncCodeData.code && typeof syncCodeData.code === "string" &&
-          syncCodeData.code !== "# New Codebase\n\n# Start coding here...") {
+        if (
+          syncCodeData.code &&
+          typeof syncCodeData.code === "string" &&
+          syncCodeData.code !== "# New Codebase\n\n# Start coding here..."
+        ) {
           try {
             const parsedCode = parseBackendCode(syncCodeData.code);
             if (Object.keys(parsedCode).length > 0) {
               setContent(parsedCode);
-              localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(parsedCode));
+              localStorage.setItem(
+                `codebase_${codebaseId}`,
+                JSON.stringify(parsedCode)
+              );
             }
           } catch (error) {
             console.error("Error parsing saved code:", error);
@@ -112,12 +147,12 @@ const CodeEditorPage = () => {
 
     // Helper function to parse backend code into sections
     const parseBackendCode = (code) => {
-      const sections = code.split('# Section: ');
+      const sections = code.split("# Section: ");
       const parsedCode = {};
 
-      sections.forEach(section => {
+      sections.forEach((section) => {
         if (section.trim()) {
-          const sectionNameEnd = section.indexOf('\n');
+          const sectionNameEnd = section.indexOf("\n");
           const sectionName = section.substring(0, sectionNameEnd).trim();
           const sectionContent = section.substring(sectionNameEnd).trim();
           parsedCode[sectionName] = sectionContent;
@@ -130,14 +165,13 @@ const CodeEditorPage = () => {
     const fetchFilepaths = async () => {
       try {
         const filepathsData = await codebaseService.getFilepaths();
-        console.log(filepathsData)
-        setFilepaths(filepathsData)
+        console.log(filepathsData);
+        setFilepaths(filepathsData);
       } catch (error) {
-        console.log(error.message)
+        console.log(error.message);
       }
-    }
-    fetchFilepaths()
-
+    };
+    fetchFilepaths();
 
     fetchCode();
   }, [codebaseId]);
@@ -155,32 +189,40 @@ const CodeEditorPage = () => {
     switch (section) {
       case "data-preparation":
         if (mode === "supervised") {
-          isValid = newValue.includes("X = df[") &&
+          isValid =
+            newValue.includes("X = df[") &&
             newValue.includes("Y = df['Label']") &&
             newValue.includes("train_test_split");
-        } else { // Unsupervised
-          isValid = newValue.includes("X = ") &&
+        } else {
+          // Unsupervised
+          isValid =
+            newValue.includes("X = ") &&
             newValue.includes("Y = None") &&
             newValue.includes("train_test_split");
         }
         break;
 
       case "model-definition":
-        isValid = newValue.includes("Sequential([") &&
-          newValue.includes("Dense(");
+        isValid =
+          newValue.includes("Sequential([") && newValue.includes("Dense(");
         if (mode === "unsupervised") {
-          isValid = isValid && newValue.match(/Dense\(.*input_dim=2.*\)/) &&
-            newValue.match(/Dense\(2.*activation=['\"]sigmoid['\"]\)/);
+          isValid =
+            isValid &&
+            newValue.match(/Dense\(.*input_dim=2.*\)/) &&
+            newValue.match(/Dense\(2.*activation=['"]sigmoid['"]\)/);
         }
         break;
 
       case "training-configuration":
         if (mode === "supervised") {
-          isValid = newValue.includes("model.compile") &&
+          isValid =
+            newValue.includes("model.compile") &&
             newValue.includes("binary_crossentropy") &&
             newValue.includes("model.fit");
-        } else { // Unsupervised
-          isValid = newValue.includes("model.compile") &&
+        } else {
+          // Unsupervised
+          isValid =
+            newValue.includes("model.compile") &&
             newValue.includes("'mse'") &&
             newValue.includes("model.fit");
         }
@@ -188,11 +230,14 @@ const CodeEditorPage = () => {
 
       case "evaluation":
         if (mode === "supervised") {
-          isValid = newValue.includes("loss") &&
+          isValid =
+            newValue.includes("loss") &&
             newValue.includes("accuracy") &&
             newValue.includes("confusion_matrix");
-        } else { // Unsupervised
-          isValid = newValue.includes("mean_squared_error") &&
+        } else {
+          // Unsupervised
+          isValid =
+            newValue.includes("mean_squared_error") &&
             newValue.includes("mean_absolute_error") &&
             newValue.includes("explained_variance_ratio");
         }
@@ -200,11 +245,14 @@ const CodeEditorPage = () => {
 
       case "visualization":
         if (mode === "supervised") {
-          isValid = newValue.includes("plt.plot") &&
+          isValid =
+            newValue.includes("plt.plot") &&
             newValue.includes("accuracy") &&
             newValue.includes("loss");
-        } else { // Unsupervised
-          isValid = newValue.includes("plt.subplot") &&
+        } else {
+          // Unsupervised
+          isValid =
+            newValue.includes("plt.subplot") &&
             newValue.includes("MSE") &&
             newValue.includes("Loss");
         }
@@ -215,25 +263,30 @@ const CodeEditorPage = () => {
     }
 
     if (!isValid) {
-      Swal.fire("Error", "You cannot remove essential parts of this section!", "error");
+      Swal.fire(
+        "Error",
+        "You cannot remove essential parts of this section!",
+        "error"
+      );
       return;
     }
-
 
     const updatedContent = { ...content, [section]: newValue };
     setContent(updatedContent);
 
-
-    const storedCode = JSON.parse(localStorage.getItem(`codebase_${codebaseId}`) || '{}');
-
+    const storedCode = JSON.parse(
+      localStorage.getItem(`codebase_${codebaseId}`) || "{}"
+    );
 
     const newStoredCode = {
       ...storedCode,
-      [section]: newValue
+      [section]: newValue,
     };
 
-
-    localStorage.setItem(`codebase_${codebaseId}`, JSON.stringify(newStoredCode));
+    localStorage.setItem(
+      `codebase_${codebaseId}`,
+      JSON.stringify(newStoredCode)
+    );
     console.log(`Section ${section} saved to localStorage`);
   };
 
@@ -243,7 +296,10 @@ const CodeEditorPage = () => {
       await codebaseService.saveCode(
         user_id,
         codebaseId,
-        JSON.stringify({ ...content, [section]: `# Selected Option: ${value}\n` + content[section] })
+        JSON.stringify({
+          ...content,
+          [section]: `# Selected Option: ${value}\n` + content[section],
+        })
       );
       console.log("Dropdown selection saved");
     } catch (error) {
@@ -256,23 +312,32 @@ const CodeEditorPage = () => {
     monacoRefs.current[section] = monaco;
 
     // Initialize last valid content
-    lastValidContents.current[section] = content[section] || currentTemplates[section];
+    lastValidContents.current[section] =
+      content[section] || currentTemplates[section];
 
     // Set up change listener
     editor.onDidChangeModelContent((event) => {
       // Dynamically calculate editable ranges based on the current content
-      const editableRanges = getEditableRanges(content[section] || currentTemplates[section]);
+      const editableRanges = getEditableRanges(
+        content[section] || currentTemplates[section]
+      );
 
       if (!editableRanges[mode][section]) return;
 
       const changes = event.changes;
       const currentValue = editor.getValue();
-      const sectionRanges = editableRanges[mode][section].map(range =>
-        new monaco.Range(range.startLine, range.startCol, range.endLine, range.endCol)
+      const sectionRanges = editableRanges[mode][section].map(
+        (range) =>
+          new monaco.Range(
+            range.startLine,
+            range.startCol,
+            range.endLine,
+            range.endCol
+          )
       );
 
       // Check if any change is outside editable ranges
-      const invalidChange = changes.some(change => {
+      const invalidChange = changes.some((change) => {
         const changeRange = new monaco.Range(
           change.range.startLineNumber,
           change.range.startColumn + 1,
@@ -280,7 +345,7 @@ const CodeEditorPage = () => {
           change.range.endColumn
         );
 
-        return !sectionRanges.some(editableRange =>
+        return !sectionRanges.some((editableRange) =>
           monaco.Range.areIntersecting(changeRange, editableRange)
         );
       });
@@ -302,11 +367,12 @@ const CodeEditorPage = () => {
       setIsCodeRunning(true);
       setCodeOutput("Running code and generating graph... Please wait.");
 
-      const storedCode = JSON.parse(localStorage.getItem(`codebase_${codebaseId}`) || '{}');
+      const storedCode = JSON.parse(
+        localStorage.getItem(`codebase_${codebaseId}`) || "{}"
+      );
       const fullCode = Object.keys(storedCode)
-        .map(section => `# Section: ${section}\n${storedCode[section]}`)
+        .map((section) => `# Section: ${section}\n${storedCode[section]}`)
         .join("\n\n");
-
 
       const runResult = await codebaseService.runCode(
         fullCode,
@@ -326,9 +392,10 @@ const CodeEditorPage = () => {
       const end = Date.now();
       const duration = end - start; //ms
       const durationInSec = duration / 1000; //s
-      console.log(`Code executed in ${duration} ms` + ` or in ${durationInSec} s`);
-      localStorage.setItem('runTime', duration);
-
+      console.log(
+        `Code executed in ${duration} ms` + ` or in ${durationInSec} s`
+      );
+      localStorage.setItem("runTime", duration);
     } catch (error) {
       console.error("Error running code:", error);
       setCodeOutput("Error running the code.");
@@ -341,23 +408,31 @@ const CodeEditorPage = () => {
   };
 
   const handleFilepathChange = (e) => {
-    localStorage.setItem(`filepath_${codebaseId}`, e.target.value)
-  }
+    localStorage.setItem(`filepath_${codebaseId}`, e.target.value);
+  };
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800">
       <Header />
       <NavBar currentStep={0} />
-      <div className="flex w-full px-10 gap-6 mt-10">
-        <div className="w-4/5">
-          <div className="bg-white rounded-2xl shadow-sm border p-8">
-            <div className="flex items-start justify-between mb-8">
+
+      {/* MAIN LAYOUT */}
+      <div className="flex flex-col lg:flex-row w-full px-4 lg:px-10 gap-6 mt-6 lg:mt-10">
+        {/* LEFT — EDITOR & STATS */}
+        <div className="w-full lg:w-4/5">
+          <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 lg:p-8">
+            {/* HEADER + RUN BUTTON */}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6 sm:mb-8">
               <div>
-                <span className="block text-slate-500 text-sm font-semibold uppercase tracking-wide mb-1">
+                <span className="block text-slate-500 text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1">
                   Workspace
                 </span>
-                <div className="text-3xl font-bold text-slate-900">Code Editor</div>
-                <p className="text-slate-500 text-sm mt-2">
-                  Execute code, inspect diagnostics, and push fixes across the DEEbug pipeline.
+                <div className="text-2xl sm:text-3xl font-bold text-slate-900">
+                  Code Editor
+                </div>
+                <p className="text-slate-500 text-xs sm:text-sm mt-2 max-w-xl">
+                  Execute code, inspect diagnostics, and push fixes across the
+                  DEEbug pipeline.
                 </p>
               </div>
 
@@ -365,7 +440,7 @@ const CodeEditorPage = () => {
               <button
                 onClick={runCode}
                 disabled={isCodeRunning}
-                className="flex items-center gap-2 bg-teal-500 hover:bg-teal-600 text-white font-semibold px-6 py-3 rounded-full shadow transition"
+                className="flex items-center justify-center gap-2 bg-teal-500 hover:bg-teal-600 text-white font-semibold px-4 py-2.5 sm:px-6 sm:py-3 rounded-full shadow transition w-full sm:w-auto"
               >
                 <Play size={18} />
                 {isCodeRunning ? "Running..." : "Run Notebook"}
@@ -373,7 +448,7 @@ const CodeEditorPage = () => {
             </div>
 
             {/* DASHBOARD STATS CARDS */}
-            <div className="grid grid-cols-4 gap-6 mt-10 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 mt-6 sm:mt-8 text-xs">
               <StatCard
                 icon={
                   <svg
@@ -443,50 +518,56 @@ const CodeEditorPage = () => {
                 sub="24 features"
               />
             </div>
-            {Object.keys(currentTemplates).map((section) => (
-              <div key={section} className="mb-10 mt-6">
-                <div className="flex items-center justify-between mb-2">
-                  <h2 className="font-semibold text-lg text-slate-700 capitalize">
-                    {section.replace("-", " ")}
-                  </h2>
-                  <button className="text-sm text-sky-600 hover:underline">
-                    Hide code
-                  </button>
+
+            {/* EDITOR SECTIONS */}
+            <div className="mt-6 sm:mt-8">
+              {Object.keys(currentTemplates).map((section) => (
+                <div key={section} className="mb-8 sm:mb-10">
+                  <div className="flex items-center justify-between mb-2">
+                    <h2 className="font-semibold text-base sm:text-lg text-slate-700 capitalize">
+                      {section.replace("-", " ")}
+                    </h2>
+                    <button className="text-xs sm:text-sm text-sky-600 hover:underline">
+                      Hide code
+                    </button>
+                  </div>
+                  <div className="bg-sky-50 border border-sky-100 rounded-xl p-3 sm:p-4 shadow-sm overflow-hidden">
+                    <div className="min-w-0 overflow-x-auto">
+                      <Editor
+                        height="260px"
+                        defaultLanguage="python"
+                        theme="vs-light"
+                        value={content[section] || currentTemplates[section]}
+                        onMount={(editor, monaco) =>
+                          handleEditorMount(editor, monaco, section)
+                        }
+                        options={{
+                          fontSize: 13,
+                          automaticLayout: true,
+                          wordWrap: "on",
+                          minimap: { enabled: false },
+                          scrollbar: { vertical: "auto" },
+                          lineNumbers: "on",
+                          renderLineHighlight: "none",
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="bg-sky-50 border border-sky-100 rounded-xl p-4 shadow-sm">
-                  <Editor
-                    height="300px"
-                    defaultLanguage="python"
-                    theme="vs-light"
-                    value={content[section] || currentTemplates[section]}
-                    onMount={(editor, monaco) =>
-                      handleEditorMount(editor, monaco, section)
-                    }
-                    options={{
-                      fontSize: 13,
-                      automaticLayout: true,
-                      wordWrap: "on",
-                      minimap: { enabled: false },
-                      scrollbar: { vertical: "auto" },
-                      lineNumbers: "on",
-                      renderLineHighlight: "none"
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
         {/* RIGHT — MODEL OUTPUT */}
-        <div className="w-2/5">
-          <div className="bg-white rounded-2xl shadow-sm border p-8">
-            <h2 className="text-xl font-bold text-slate-800 mb-4">
+        <div className="w-full lg:w-2/5 mt-2 lg:mt-0">
+          <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 lg:p-8">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-800 mb-3 sm:mb-4">
               Model Output
             </h2>
 
             {codeOutput && (
-              <pre className="p-3 rounded bg-slate-100 max-h-[350px] overflow-auto whitespace-pre-wrap text-sm">
+              <pre className="p-3 rounded bg-slate-100 max-h-[300px] sm:max-h-[350px] overflow-auto whitespace-pre-wrap text-xs sm:text-sm">
                 {codeOutput}
               </pre>
             )}
@@ -495,7 +576,7 @@ const CodeEditorPage = () => {
               <img
                 src={img}
                 alt="Visualization"
-                className="mt-4 mx-auto w-full max-h-[350px] object-contain rounded"
+                className="mt-4 mx-auto w-full max-h-[260px] sm:max-h-[350px] object-contain rounded"
               />
             )}
           </div>
@@ -505,21 +586,22 @@ const CodeEditorPage = () => {
       <VerticalProgressBar />
       <Footer />
     </div>
-
   );
-}
+};
 
 function StatCard({ icon, title, main, badge, badgeColor, sub }) {
   return (
-    <div className="bg-white border rounded-2xl p-6 shadow-sm hover:shadow-md transition">
+    <div className="bg-white border rounded-2xl p-4 sm:p-6 shadow-sm hover:shadow-md transition">
       <div className="flex items-center justify-between">
         <div className="text-2xl">{icon}</div>
       </div>
-      <p className="text-slate-500 text-sm mt-3 uppercase font-semibold tracking-wide">
+      <p className="text-slate-500 text-xs sm:text-sm mt-3 uppercase font-semibold tracking-wide">
         {title}
       </p>
-      <h3 className="text-2xl font-bold text-slate-800 mt-1">{main}</h3>
-      <div className="flex items-center gap-2 mt-2">
+      <h3 className="text-xl sm:text-2xl font-bold text-slate-800 mt-1">
+        {main}
+      </h3>
+      <div className="flex items-center flex-wrap gap-2 mt-2">
         <span
           className={`px-3 py-0.5 text-xs font-medium rounded-full ${badgeColor}`}
         >
@@ -528,7 +610,7 @@ function StatCard({ icon, title, main, badge, badgeColor, sub }) {
         <span className="text-slate-500 text-xs">{sub}</span>
       </div>
     </div>
-  )
+  );
 }
 
 export default CodeEditorPage;
