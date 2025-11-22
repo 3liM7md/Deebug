@@ -2,8 +2,9 @@ import LineChart from "../components/visualization/LineChart.js";
 import '../styles/App.css';
 import React, { useEffect, useState } from 'react';
 import '../styles/App.css';
-import Footer from '../components/ui/Footer'; 
+import Footer from '../components/ui/Footer';
 import Header from '../components/ui/Header';
+import LandingPage from './LandingPage.jsx';
 import WelcomePage from './WelcomePage.jsx';
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import FileUpload from "../components/upload/fileUpload";
@@ -42,10 +43,10 @@ function Homepage() {
     }
 
     // If not authenticated, don't render anything (redundant since we redirect in useEffect)
-    if (!authenticated) {    
+    if (!authenticated) {
         return (
             <>
-                <WelcomePage/> 
+                <WelcomePage />
             </>
         );
     }
@@ -53,22 +54,23 @@ function Homepage() {
     // Once authenticated, render the homepage
     return (
         <>
-        <div className="min-h-screen flex flex-col">
-            <Header />
-            <main className="flex-1">
-            <Routes>
-                <Route path="/upload" element={<FileUpload />} />
-                <Route path="/visual" element={<LineChart chartData={data} />} />
-                <Route path="/logout" element={<LogOut />} />
-                <Route path="/upload" element={<div><FileUpload /></div>} />
-                <Route path="/visual" element={<div> <LineChart chartData={data} /></div>} />
-                <Route path="/projects" element={<div><Codebase/></div>}/>
-                <Route path="/codebase/:codebaseId" element={<CodebaseDetails />} />
-                <Route path="/resources" element={<Resources />} />
-            </Routes>
-            </main>
-            <Footer />
-        </div>
+            <div className="min-h-screen flex flex-col">
+                <Header />
+                <main className="flex-1">
+                    <Routes>
+                        <Route path="/" element={<LandingPage />} />
+                        <Route path="/upload" element={<FileUpload />} />
+                        <Route path="/visual" element={<LineChart chartData={data} />} />
+                        <Route path="/logout" element={<LogOut />} />
+                        <Route path="/upload" element={<div><FileUpload /></div>} />
+                        <Route path="/visual" element={<div> <LineChart chartData={data} /></div>} />
+                        <Route path="/projects" element={<div><Codebase /></div>} />
+                        <Route path="/codebase/:codebaseId" element={<CodebaseDetails />} />
+                        <Route path="/resources" element={<Resources />} />
+                    </Routes>
+                </main>
+                <Footer />
+            </div>
         </>
     );
 }

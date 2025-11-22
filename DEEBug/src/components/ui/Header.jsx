@@ -17,7 +17,7 @@ const Header = () => {
           {/* --- Left: Logo + Name + Tagline --- */}
           <div
             className="flex items-center gap-3 cursor-pointer"
-            onClick={() => navigate("/projects")}
+            onClick={() => navigate("/")}
           >
             <img
               src="/deebug-logo-light.png"
