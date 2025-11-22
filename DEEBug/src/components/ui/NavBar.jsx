@@ -1,10 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { Menu, X } from "lucide-react";
 
-const NavBar = ({ currentStep, progress }) => {
-  // const [currentStep, setCurrentStep] = useState(1);
+const NavBar = ({ currentStep }) => {
+  const location = useLocation();
+  const { hash } = location;
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState(hash.replace('#', '') || '');
 
-  const { hash } = useLocation();
+  const steps = [
+    { id: "data-preparation", label: "Data Preparation" },
+    { id: "model-definition", label: "Model Definition" },
+    { id: "training-configuration", label: "Training Config" },
+    { id: "evaluation", label: "Evaluation" },
+    { id: "visualization", label: "Visualization" },
+  ];
 
   useEffect(() => {
     if (hash) {
@@ -12,42 +22,116 @@ const NavBar = ({ currentStep, progress }) => {
       if (element) {
         element.scrollIntoView({ behavior: "smooth" });
       }
+      setActiveSection(hash.replace('#', ''));
     }
-    console.log("effect")
-  }, [hash])
+  }, [hash]);
 
-  const progressPercentage = currentStep * 20 || progress;
+  useEffect(() => {
+    const handleScroll = () => {
+      const sections = steps.map(step => ({
+        id: step.id,
+        element: document.getElementById(step.id)
+      }));
+
+      // Check if we're at the bottom of the page
+      const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 10;
+      
+      if (isAtBottom) {
+        // If at bottom, highlight the last section
+        setActiveSection(steps[steps.length - 1].id);
+        return;
+      }
+
+      const currentSection = sections.find(section => {
+        if (section.element) {
+          const rect = section.element.getBoundingClientRect();
+          return rect.top <= 200 && rect.bottom >= 200;
+        }
+        return false;
+      });
+
+      if (currentSection) {
+        setActiveSection(currentSection.id);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleLinkClick = () => {
+    setIsOpen(false);
+  };
+
+  const handleNavClick = (e, stepId) => {
+    e.preventDefault();
+    const element = document.getElementById(stepId);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+      setActiveSection(stepId);
+      window.history.pushState(null, '', `${location.pathname}#${stepId}`);
+    }
+    setIsOpen(false);
+  };
 
   return (
-    <div className="flex flex-col items-center w-full  pb-4">
-      {/* Labels Above */}
-      <div className="flex justify-between w-full max-w-7xl mb-2">
-        <div className="flex justify-between w-full max-w-7xl mb-2">
-          <Link
-            to="#data-preparation"
-            className={`w-1/5 text-center navbar-btn ${currentStep === 0 ? 'bg-[#003153]' : 'bg-[#003153]'}`}>
-            <button className="">Data Preparation</button>
-          </Link>
-          <Link
-            to={'#model-definition'}
-            className={`w-1/5 text-center navbar-btn ${currentStep === 1 ? 'bg-[#003153]' : 'bg-[#003153]'}`}>
-            <button className="">Model Definition</button>
-          </Link>
-          <Link
-            to={'#training-configuration'}
-            className={`w-1/5 text-center navbar-btn ${currentStep === 2 ? 'bg-[#003153]' : 'bg-[#003153]'}`}>
-            <button className="">Training Config</button>
-          </Link>
-          <Link
-            to={'#evaluation'}
-            className={`w-1/5 text-center navbar-btn ${currentStep === 3 ? 'bg-[#003153]' : 'bg-[#003153]'}`}>
-            <button className="">Evaluation</button>
-          </Link>
-          <Link
-            to={'#visualization'}
-            className={`w-1/5 text-center navbar-btn ${currentStep === 4 ? 'bg-[#4b0082]' : 'bg-[#003153]'}`}>
-            <button className="">Visualization</button>
-          </Link>
+    <div className="sticky top-20 left-0 right-0 z-40 w-full flex justify-center bg-white/95 backdrop-blur-sm shadow-md py-4 px-4">
+      <div className="w-full max-w-5xl">
+        {/* Desktop Navigation */}
+        <div className="hidden md:flex w-full bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden">
+          {steps.map((step, index) => (
+            <Link
+              key={step.id}
+              to={`${location.pathname}#${step.id}`}
+              onClick={(e) => handleNavClick(e, step.id)}
+              className={`flex-1 text-center py-3 text-sm font-semibold transition 
+                ${
+                  activeSection === step.id
+                    ? "bg-[#0EA5E9] text-white shadow-inner"
+                    : "text-[#334155] hover:bg-[#E0F2FE]"
+                }`}
+            >
+              {step.label}
+            </Link>
+          ))}
+        </div>
+
+        {/* Mobile Navigation */}
+        <div className="md:hidden">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="w-full flex items-center justify-between bg-white border border-[#E2E8F0] shadow-sm rounded-xl px-4 py-3"
+          >
+            <span className="text-sm font-semibold text-[#334155]">
+              {steps.find(s => s.id === activeSection)?.label || "Navigation"}
+            </span>
+            {isOpen ? (
+              <X className="w-5 h-5 text-[#334155]" />
+            ) : (
+              <Menu className="w-5 h-5 text-[#334155]" />
+            )}
+          </button>
+
+          {isOpen && (
+            <div className="mt-2 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden">
+              {steps.map((step, index) => (
+                <Link
+                  key={step.id}
+                  to={`${location.pathname}#${step.id}`}
+                  onClick={handleLinkClick}
+                  className={`block px-4 py-3 text-sm font-semibold transition border-b border-[#E2E8F0] last:border-b-0
+                    ${
+                      activeSection === step.id
+                        ? "bg-[#0EA5E9] text-white"
+                        : "text-[#334155] hover:bg-[#E0F2FE]"
+                    }`}
+                >
+                  {step.label}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

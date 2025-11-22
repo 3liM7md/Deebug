@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useParams, useLocation } from "react-router-dom";
 import Header from "../ui/Header";
 import Footer from "../ui/Footer";
 import NavBar from "../ui/NavBar";
@@ -16,24 +16,14 @@ import codebaseService from "../../services/codebaseService";
 import { ChatContext } from "../editor/ChatContext";
 import ReactMarkdown from "react-markdown";
 
-const sections = [
-  "data-preparation",
-  "model-definition",
-  "training-configuration",
-  "evaluation",
-  "visualization",
-  "output",
-];
-
 const CodeEditorPage = () => {
-  const { codebaseId, section } = useParams();
+  const { codebaseId } = useParams();
   const { state } = useLocation();
-  const navigate = useNavigate();
+
   const [content, setContent] = useState({});
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
   const [img, setImg] = useState("");
-  const [dropdownValues, setDropdownValues] = useState({});
   const [filepaths, setFilepaths] = useState([]);
   const user_id = sessionStorage.getItem("userId");
   const [mode, setMode] = useState(
@@ -136,7 +126,7 @@ const CodeEditorPage = () => {
 
         setContent(storedCode);
 
-        // Additional check to sync with backend (original code)
+        // Additional check to sync with backend
         const syncCodeData = await codebaseService.getCode(user_id, codebaseId);
 
         if (
@@ -188,10 +178,10 @@ const CodeEditorPage = () => {
         console.log(error.message);
       }
     };
-    fetchFilepaths();
 
+    fetchFilepaths();
     fetchCode();
-  }, [codebaseId]);
+  }, [codebaseId, currentTemplates, user_id]);
 
   useEffect(() => {
     // Update refs when content changes
@@ -307,23 +297,6 @@ const CodeEditorPage = () => {
     console.log(`Section ${section} saved to localStorage`);
   };
 
-  const handleDropdownChange = async (section, value) => {
-    setDropdownValues((prev) => ({ ...prev, [section]: value }));
-    try {
-      await codebaseService.saveCode(
-        user_id,
-        codebaseId,
-        JSON.stringify({
-          ...content,
-          [section]: `# Selected Option: ${value}\n` + content[section],
-        })
-      );
-      console.log("Dropdown selection saved");
-    } catch (error) {
-      console.error("Error saving dropdown selection:", error);
-    }
-  };
-
   const handleEditorMount = (editor, monaco, section) => {
     editorRefs.current[section] = editor;
     monacoRefs.current[section] = monaco;
@@ -387,6 +360,7 @@ const CodeEditorPage = () => {
       const storedCode = JSON.parse(
         localStorage.getItem(`codebase_${codebaseId}`) || "{}"
       );
+
       const fullCode = Object.keys(storedCode)
         .map((section) => `# Section: ${section}\n${storedCode[section]}`)
         .join("\n\n");
@@ -405,10 +379,9 @@ const CodeEditorPage = () => {
       const plotData = await codebaseService.getPlot(user_id, codebaseId);
       setImg(plotData.image);
 
-      //calculate run time
       const end = Date.now();
-      const duration = end - start; //ms
-      const durationInSec = duration / 1000; //s
+      const duration = end - start; // ms
+      const durationInSec = duration / 1000; // s
       console.log(
         `Code executed in ${duration} ms` + ` or in ${durationInSec} s`
       );
@@ -542,7 +515,11 @@ const CodeEditorPage = () => {
                 const isCollapsed = collapsedSections[sectionKey] ?? false;
 
                 return (
-                  <div key={sectionKey} className="mb-8 sm:mb-10">
+                  <div
+                    key={sectionKey}
+                    id={sectionKey}
+                    className="mb-8 sm:mb-10 scroll-mt-40"
+                  >
                     <div className="flex items-center justify-between mb-2">
                       <h2 className="font-semibold text-base sm:text-lg text-slate-700 capitalize">
                         {sectionKey.replace("-", " ")}
@@ -596,7 +573,7 @@ const CodeEditorPage = () => {
 
         {/* RIGHT — AI ASSISTANT + MODEL OUTPUT */}
         <div className="w-full lg:w-2/5 mt-2 lg:mt-0 flex flex-col gap-4 sm:gap-6">
-          {/* AI Assistant (always visible) */}
+          {/* AI Assistant */}
           <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 lg:p-8">
             <h2 className="text-lg sm:text-xl font-bold text-slate-800 mb-3 sm:mb-4">
               AI Assistant
