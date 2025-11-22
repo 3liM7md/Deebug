@@ -43,6 +43,11 @@ const Header = () => {
               </Link>
             </li>
             <li>
+              <Link to="/codebase" className="hover:text-[#0EA5E9] transition">
+                Code Editor
+              </Link>
+            </li>
+            <li>
               <Link
                 to="/documentation"
                 className="hover:text-[#0EA5E9] transition"
@@ -140,6 +145,13 @@ const Header = () => {
                 onClick={() => setMobileNavOpen(false)}
               >
                 Projects
+              </Link>
+              <Link
+                to="/code-editor"
+                className="hover:text-[#0EA5E9] transition"
+                onClick={() => setMobileNavOpen(false)}
+              >
+                Code Editor
               </Link>
               <Link
                 to="/documentation"
