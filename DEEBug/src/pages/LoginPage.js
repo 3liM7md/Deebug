@@ -18,7 +18,7 @@ const LoginPage = () => {
     e.preventDefault();
     try {
       const { response, data } = await authService.login(formData);
-      if (response.ok) navigate("/projects");
+      if (response.ok) navigate("/");
       else setError(data.error || "Invalid credentials, please try again.");
     } catch {
       setError("An error occurred during login. Please try again.");
