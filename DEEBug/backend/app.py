@@ -457,7 +457,7 @@ def save_code():
         return jsonify({"error": "Missing required fields"}), 400
 
     # Define file path
-    user_scripts_dir = f"./userScripts/{user_id}"
+    user_scripts_dir = f"/tmp/userScripts/{user_id}"
     os.makedirs(user_scripts_dir, exist_ok=True)
     file_path = os.path.join(user_scripts_dir, f"{codebase_id}_script.py")
 
@@ -489,7 +489,7 @@ def delete_codebase(codebaseId, session_token):
         db.session.commit()
 
         # #  Also remove the associated script file if it exists
-        # user_scripts_dir = f"./userScripts/{codebase.userId}"
+        # user_scripts_dir = f"/tmp/userScripts/{codebase.userId}"
         # file_path = os.path.join(
         #     user_scripts_dir, f"{codebaseId}_temp_script.py")
 
@@ -638,7 +638,7 @@ def run_code():
     if not all([code, user_id, codebase_id, mode, data_file_path]):
         return jsonify({"error": "Missing required parameters"}), 400
 
-    directory = f"./userScripts/{user_id}/{codebase_id}"
+    directory = f"/tmp/userScripts/{user_id}/{codebase_id}"
     os.makedirs(directory, exist_ok=True)
 
     file_name = os.path.join(directory, f"{codebase_id}_script.py")
@@ -652,7 +652,7 @@ import sys
 if __name__ == "__main__":
     csv_filepath = "./credentials/datasets/{data_file_path}"  # Using the provided file path
     model_name = "{codebase_id}"  # Using codebase_id as model name
-    output_dir = f"./userScripts/{user_id}/{codebase_id}/output"
+    output_dir = f"/tmp/userScripts/{user_id}/{codebase_id}/output"
     os.makedirs(output_dir, exist_ok=True)
     
     # Rest of the following code is fixed and cannot be modified
@@ -694,7 +694,7 @@ import sys
 if __name__ == "__main__":
     csv_filepath = "./credentials/datasets/{data_file_path}"  # Using the provided file path
     model_name = "{codebase_id}"  # Using codebase_id as model name
-    output_dir = f"./userScripts/{user_id}/{codebase_id}/output"
+    output_dir = f"/tmp/userScripts/{user_id}/{codebase_id}/output"
     os.makedirs(output_dir, exist_ok=True)
     
     # Rest of the following code is fixed and cannot be modified
@@ -753,7 +753,7 @@ def get_code():
     if not user_id or not codebase_id:
         return jsonify({"error": "Missing user_id or codebase_id"}), 400
 
-    file_path = f"./userScripts/{user_id}/{codebase_id}/{codebase_id}_script.py"
+    file_path = f"/tmp/userScripts/{user_id}/{codebase_id}/{codebase_id}_script.py"
 
     if os.path.exists(file_path):
         try:
@@ -773,7 +773,7 @@ def get_plot_by_user_id():
     user_id = request.args.get('user_id')
     codebase_id = request.args.get('codebase_id')
 
-    file_path = f"./userScripts/{user_id}/{codebase_id}/output/training_plot.png"
+    file_path = f"/tmp/userScripts/{user_id}/{codebase_id}/output/training_plot.png"
 
     with open(file_path, "rb") as img_file:
         image_base64 = base64.b64encode(img_file.read()).decode("utf-8")

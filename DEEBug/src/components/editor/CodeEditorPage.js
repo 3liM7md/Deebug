@@ -12,7 +12,7 @@ import {
   unsupervisedTemplates,
 } from "../codebase/CodeTemplates";
 import codebaseService from "../../services/codebaseService";
-import fileService from "../../services/fileService";
+import { apiClient } from "../../services/api";
 import { ChatContext } from "../editor/ChatContext";
 import ReactMarkdown from "react-markdown";
 
@@ -54,6 +54,25 @@ const CodeEditorPage = () => {
     setSelectedModel,
     availableModels,
   } = useContext(ChatContext);
+
+  // File service methods (previously in fileService.js)
+  const listFiles = async (prefix = '') => {
+    const response = await apiClient.get(`/api/storage/list?prefix=${prefix}`);
+    return response.data;
+  };
+
+  const getFile = async (fileName) => {
+    const response = await apiClient.get(`/api/storage/file?name=${fileName}`);
+    return response.data;
+  };
+
+  const uploadFile = async (content, fileName) => {
+    const response = await apiClient.post('/api/storage/upload', {
+      content,
+      fileName
+    });
+    return response.data;
+  };
 
   useEffect(() => {
     const fetchCode = async () => {
@@ -131,7 +150,7 @@ const CodeEditorPage = () => {
   const fetchBucketFiles = async (path) => {
     try {
       setLoadingFiles(true);
-      const filesData = await fileService.listFiles(path);
+      const filesData = await listFiles(path);
       setBucketFiles(filesData.files || []);
       setLoadingFiles(false);
     } catch (error) {
@@ -188,7 +207,7 @@ const CodeEditorPage = () => {
   const handleCloudFileSelect = async (fileName) => {
     try {
       setLoadingFiles(true);
-      const fileData = await fileService.getFile(fileName);
+      const fileData = await getFile(fileName);
       const { content } = fileData;
 
       setUploadedFile({ name: fileName, content: content });
@@ -218,7 +237,7 @@ const CodeEditorPage = () => {
 
     try {
       setLoadingFiles(true);
-      await fileService.uploadFile(uploadedFile.content, uploadedFile.name);
+      await uploadFile(uploadedFile.content, uploadedFile.name);
       setLoadingFiles(false);
       
       Swal.fire({
