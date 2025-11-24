@@ -20,7 +20,16 @@ const NavBar = ({ currentStep }) => {
     if (hash) {
       const element = document.querySelector(hash);
       if (element) {
-        element.scrollIntoView({ behavior: "smooth" });
+        // Add a small delay to ensure page is fully loaded
+        setTimeout(() => {
+          const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
+          const offsetPosition = elementPosition - 180;
+          
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: "smooth"
+          });
+        }, 100);
       }
       setActiveSection(hash.replace('#', ''));
     }
@@ -68,7 +77,15 @@ const NavBar = ({ currentStep }) => {
     e.preventDefault();
     const element = document.getElementById(stepId);
     if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
+      // Get the element's position and account for sticky navbar height
+      const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
+      const offsetPosition = elementPosition - 180; // Offset for sticky header + navbar
+      
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: "smooth"
+      });
+      
       setActiveSection(stepId);
       window.history.pushState(null, '', `${location.pathname}#${stepId}`);
     }
