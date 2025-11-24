@@ -6,13 +6,13 @@ import NavBar from "../ui/NavBar";
 import Swal from "sweetalert2";
 import VerticalProgressBar from "../ui/VerticalProgressBar";
 import { Editor } from "@monaco-editor/react";
-import { Play } from "lucide-react";
+import { Play, Upload, Cloud, FileText, Folder, File, X } from "lucide-react";
 import {
   supervisedTemplates,
   unsupervisedTemplates,
-  getEditableRanges,
 } from "../codebase/CodeTemplates";
 import codebaseService from "../../services/codebaseService";
+import fileService from "../../services/fileService";
 import { ChatContext } from "../editor/ChatContext";
 import ReactMarkdown from "react-markdown";
 
@@ -24,7 +24,12 @@ const CodeEditorPage = () => {
   const [isCodeRunning, setIsCodeRunning] = useState(false);
   const [codeOutput, setCodeOutput] = useState("");
   const [img, setImg] = useState("");
-  const [filepaths, setFilepaths] = useState([]);
+  const [uploadedFile, setUploadedFile] = useState(null);
+  const [showFileDialog, setShowFileDialog] = useState(false);
+  const [bucketFiles, setBucketFiles] = useState([]);
+  const [currentPath, setCurrentPath] = useState('');
+  const [loadingFiles, setLoadingFiles] = useState(false);
+  
   const user_id = sessionStorage.getItem("userId");
   const [mode, setMode] = useState(
     state?.mode || sessionStorage.getItem("mode") || "supervised"
@@ -32,10 +37,8 @@ const CodeEditorPage = () => {
   const currentTemplates =
     mode === "supervised" ? supervisedTemplates : unsupervisedTemplates;
   const [progress, setProgress] = useState(0);
-
   const [collapsedSections, setCollapsedSections] = useState({});
 
-  const lastValidContents = useRef({});
   const editorRefs = useRef({});
   const monacoRefs = useRef({});
 
@@ -64,95 +67,42 @@ const CodeEditorPage = () => {
           localStorage.getItem(`codebase_${codebaseId}`) || "{}"
         );
 
-        // First try to get code from backend if localStorage is empty
         if (Object.keys(storedCode).length === 0) {
-          const codeData = await codebaseService.getCode(user_id, codebaseId);
+          try {
+            const codeData = await codebaseService.getCode(user_id, codebaseId);
 
-          if (
-            codeData.code &&
-            typeof codeData.code === "string" &&
-            codeData.code !== "# New Codebase\n\n# Start coding here..."
-          ) {
-            try {
-              // Parse the backend code into sections
-              const backendCode = codeData.code;
-              const sections = backendCode.split("# Section: ");
-              const parsedCode = {};
-
-              sections.forEach((section) => {
-                if (section.trim()) {
-                  const sectionNameEnd = section.indexOf("\n");
-                  const sectionName = section
-                    .substring(0, sectionNameEnd)
-                    .trim();
-                  const sectionContent = section
-                    .substring(sectionNameEnd)
-                    .trim();
-                  parsedCode[sectionName] = sectionContent;
-                }
-              });
-
+            if (
+              codeData.code &&
+              typeof codeData.code === "string" &&
+              codeData.code !== "# New Codebase\n\n# Start coding here..."
+            ) {
+              const parsedCode = parseBackendCode(codeData.code);
               if (Object.keys(parsedCode).length > 0) {
                 storedCode = parsedCode;
-                localStorage.setItem(
-                  `codebase_${codebaseId}`,
-                  JSON.stringify(parsedCode)
-                );
               } else {
-                // Fallback to templates if parsing fails
                 storedCode = { ...currentTemplates };
-                localStorage.setItem(
-                  `codebase_${codebaseId}`,
-                  JSON.stringify(storedCode)
-                );
               }
-            } catch (error) {
-              console.error("Error parsing backend code:", error);
+            } else {
               storedCode = { ...currentTemplates };
-              localStorage.setItem(
-                `codebase_${codebaseId}`,
-                JSON.stringify(storedCode)
-              );
             }
-          } else {
-            // Initialize with templates if no backend code exists
+          } catch (error) {
+            console.error("Error fetching from backend:", error);
             storedCode = { ...currentTemplates };
-            localStorage.setItem(
-              `codebase_${codebaseId}`,
-              JSON.stringify(storedCode)
-            );
           }
+          
+          localStorage.setItem(
+            `codebase_${codebaseId}`,
+            JSON.stringify(storedCode)
+          );
         }
 
         setContent(storedCode);
-
-        // Additional check to sync with backend
-        const syncCodeData = await codebaseService.getCode(user_id, codebaseId);
-
-        if (
-          syncCodeData.code &&
-          typeof syncCodeData.code === "string" &&
-          syncCodeData.code !== "# New Codebase\n\n# Start coding here..."
-        ) {
-          try {
-            const parsedCode = parseBackendCode(syncCodeData.code);
-            if (Object.keys(parsedCode).length > 0) {
-              setContent(parsedCode);
-              localStorage.setItem(
-                `codebase_${codebaseId}`,
-                JSON.stringify(parsedCode)
-              );
-            }
-          } catch (error) {
-            console.error("Error parsing saved code:", error);
-          }
-        }
       } catch (error) {
-        console.error("Error fetching code from backend:", error);
+        console.error("Error initializing code:", error);
+        setContent({ ...currentTemplates });
       }
     };
 
-    // Helper function to parse backend code into sections
     const parseBackendCode = (code) => {
       const sections = code.split("# Section: ");
       const parsedCode = {};
@@ -169,226 +119,261 @@ const CodeEditorPage = () => {
       return parsedCode;
     };
 
-    const fetchFilepaths = async () => {
-      try {
-        const filepathsData = await codebaseService.getFilepaths();
-        console.log(filepathsData);
-        setFilepaths(filepathsData);
-      } catch (error) {
-        console.log(error.message);
-      }
-    };
-
-    fetchFilepaths();
     fetchCode();
   }, [codebaseId, currentTemplates, user_id]);
 
   useEffect(() => {
-    // Update refs when content changes
-    Object.keys(content).forEach((section) => {
-      lastValidContents.current[section] = content[section];
-    });
-  }, [content]);
+    if (showFileDialog) {
+      fetchBucketFiles(currentPath);
+    }
+  }, [showFileDialog, currentPath]);
+
+  const fetchBucketFiles = async (path) => {
+    try {
+      setLoadingFiles(true);
+      const filesData = await fileService.listFiles(path);
+      setBucketFiles(filesData.files || []);
+      setLoadingFiles(false);
+    } catch (error) {
+      console.error('Error fetching bucket files:', error);
+      setLoadingFiles(false);
+      Swal.fire('Error', 'Could not load cloud files', 'error');
+    }
+  };
 
   const saveCode = (section, newValue) => {
-    let isValid = true;
-
-    switch (section) {
-      case "data-preparation":
-        if (mode === "supervised") {
-          isValid =
-            newValue.includes("X = df[") &&
-            newValue.includes("Y = df['Label']") &&
-            newValue.includes("train_test_split");
-        } else {
-          // Unsupervised
-          isValid =
-            newValue.includes("X = ") &&
-            newValue.includes("Y = None") &&
-            newValue.includes("train_test_split");
-        }
-        break;
-
-      case "model-definition":
-        isValid =
-          newValue.includes("Sequential([") && newValue.includes("Dense(");
-        if (mode === "unsupervised") {
-          isValid =
-            isValid &&
-            newValue.match(/Dense\(.*input_dim=2.*\)/) &&
-            newValue.match(/Dense\(2.*activation=['"]sigmoid['"]\)/);
-        }
-        break;
-
-      case "training-configuration":
-        if (mode === "supervised") {
-          isValid =
-            newValue.includes("model.compile") &&
-            newValue.includes("binary_crossentropy") &&
-            newValue.includes("model.fit");
-        } else {
-          // Unsupervised
-          isValid =
-            newValue.includes("model.compile") &&
-            newValue.includes("'mse'") &&
-            newValue.includes("model.fit");
-        }
-        break;
-
-      case "evaluation":
-        if (mode === "supervised") {
-          isValid =
-            newValue.includes("loss") &&
-            newValue.includes("accuracy") &&
-            newValue.includes("confusion_matrix");
-        } else {
-          // Unsupervised
-          isValid =
-            newValue.includes("mean_squared_error") &&
-            newValue.includes("mean_absolute_error") &&
-            newValue.includes("explained_variance_ratio");
-        }
-        break;
-
-      case "visualization":
-        if (mode === "supervised") {
-          isValid =
-            newValue.includes("plt.plot") &&
-            newValue.includes("accuracy") &&
-            newValue.includes("loss");
-        } else {
-          // Unsupervised
-          isValid =
-            newValue.includes("plt.subplot") &&
-            newValue.includes("MSE") &&
-            newValue.includes("Loss");
-        }
-        break;
-
-      default:
-        isValid = false;
-    }
-
-    if (!isValid) {
-      Swal.fire(
-        "Error",
-        "You cannot remove essential parts of this section!",
-        "error"
-      );
-      return;
-    }
-
     const updatedContent = { ...content, [section]: newValue };
     setContent(updatedContent);
 
-    const storedCode = JSON.parse(
-      localStorage.getItem(`codebase_${codebaseId}`) || "{}"
-    );
-
-    const newStoredCode = {
-      ...storedCode,
-      [section]: newValue,
-    };
-
     localStorage.setItem(
       `codebase_${codebaseId}`,
-      JSON.stringify(newStoredCode)
+      JSON.stringify(updatedContent)
     );
-    console.log(`Section ${section} saved to localStorage`);
   };
 
   const handleEditorMount = (editor, monaco, section) => {
     editorRefs.current[section] = editor;
     monacoRefs.current[section] = monaco;
 
-    // Initialize last valid content
-    lastValidContents.current[section] =
-      content[section] || currentTemplates[section];
-
-    // Set up change listener
-    editor.onDidChangeModelContent((event) => {
-      // Dynamically calculate editable ranges based on the current content
-      const editableRanges = getEditableRanges(
-        content[section] || currentTemplates[section]
-      );
-
-      if (!editableRanges[mode][section]) return;
-
-      const changes = event.changes;
+    editor.onDidChangeModelContent(() => {
       const currentValue = editor.getValue();
-      const sectionRanges = editableRanges[mode][section].map(
-        (range) =>
-          new monaco.Range(
-            range.startLine,
-            range.startCol,
-            range.endLine,
-            range.endCol
-          )
-      );
+      clearTimeout(editor._saveTimeout);
+      editor._saveTimeout = setTimeout(() => {
+        saveCode(section, currentValue);
+      }, 500);
+    });
+  };
 
-      // Check if any change is outside editable ranges
-      const invalidChange = changes.some((change) => {
-        const changeRange = new monaco.Range(
-          change.range.startLineNumber,
-          change.range.startColumn + 1,
-          change.range.endLineNumber,
-          change.range.endColumn
-        );
+  const handleLocalFileUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const fileContent = e.target.result;
+        setUploadedFile({ name: file.name, content: fileContent });
+        localStorage.setItem(`filepath_${codebaseId}`, file.name);
+        
+        Swal.fire({
+          icon: 'success',
+          title: 'File Uploaded',
+          text: `${file.name} loaded successfully`,
+          timer: 2000,
+          showConfirmButton: false
+        });
+      };
+      reader.readAsText(file);
+    }
+  };
 
-        return !sectionRanges.some((editableRange) =>
-          monaco.Range.areIntersecting(changeRange, editableRange)
-        );
+  const handleCloudFileSelect = async (fileName) => {
+    try {
+      setLoadingFiles(true);
+      const fileData = await fileService.getFile(fileName);
+      const { content } = fileData;
+
+      setUploadedFile({ name: fileName, content: content });
+      localStorage.setItem(`filepath_${codebaseId}`, fileName);
+      setShowFileDialog(false);
+      setLoadingFiles(false);
+
+      Swal.fire({
+        icon: 'success',
+        title: 'File Loaded',
+        text: `${fileName} loaded from cloud`,
+        timer: 2000,
+        showConfirmButton: false
+      });
+    } catch (error) {
+      console.error('Error loading cloud file:', error);
+      setLoadingFiles(false);
+      Swal.fire('Error', 'Could not load file from cloud', 'error');
+    }
+  };
+
+  const uploadToCloud = async () => {
+    if (!uploadedFile) {
+      Swal.fire('No File', 'Please upload a file first', 'warning');
+      return;
+    }
+
+    try {
+      setLoadingFiles(true);
+      await fileService.uploadFile(uploadedFile.content, uploadedFile.name);
+      setLoadingFiles(false);
+      
+      Swal.fire({
+        icon: 'success',
+        title: 'Uploaded!',
+        text: `${uploadedFile.name} uploaded to cloud`,
+        timer: 2000,
+        showConfirmButton: false
       });
 
-      if (invalidChange) {
-        // Revert to last valid content
-        editor.setValue(lastValidContents.current[section]);
-      } else {
-        // Update last valid content if all changes are valid
-        lastValidContents.current[section] = currentValue;
-        saveCode(section, currentValue);
+      if (showFileDialog) {
+        fetchBucketFiles(currentPath);
       }
-    });
+    } catch (error) {
+      console.error('Error uploading to cloud:', error);
+      setLoadingFiles(false);
+      Swal.fire('Error', 'Could not upload to cloud', 'error');
+    }
+  };
+
+  const navigateFolder = (folderPath) => {
+    setCurrentPath(folderPath);
   };
 
   const runCode = async () => {
     try {
       const start = Date.now();
       setIsCodeRunning(true);
-      setCodeOutput("Running code and generating graph... Please wait.");
+      setCodeOutput("Running code... Please wait.");
+      setImg("");
 
-      const storedCode = JSON.parse(
-        localStorage.getItem(`codebase_${codebaseId}`) || "{}"
-      );
+      if (!content || Object.keys(content).length === 0) {
+        throw new Error("No code content available.");
+      }
 
-      const fullCode = Object.keys(storedCode)
-        .map((section) => `# Section: ${section}\n${storedCode[section]}`)
+      if (!user_id) {
+        throw new Error("User ID is missing. Please log in again.");
+      }
+
+      // Build full code from all sections
+      const fullCode = Object.keys(content)
+        .map((section) => `# Section: ${section}\n${content[section]}`)
         .join("\n\n");
 
+      console.log("=== Running Code ===");
+      console.log("User ID:", user_id);
+      console.log("Codebase ID:", codebaseId);
+      console.log("Type (mode):", mode);
+      console.log("Data file path:", uploadedFile?.name || "");
+      console.log("Code Sections:", Object.keys(content));
+      console.log("\n=== FULL CODE ===");
+      console.log(fullCode);
+      console.log("=== END CODE ===\n");
+
+      // Call backend with correct parameter names
       const runResult = await codebaseService.runCode(
         fullCode,
         user_id,
         codebaseId,
-        mode,
-        localStorage.getItem(`filepath_${codebaseId}`)
+        mode,  // Maps to 'type'
+        uploadedFile?.name || ""  // Maps to 'data_file_path'
       );
 
-      setCodeOutput(runResult.output || "No output received from server");
+      console.log("Run Result:", runResult);
+
+      const output = runResult.output || runResult.result || "Code executed successfully";
+      setCodeOutput(output);
       setProgress(60);
 
-      const plotData = await codebaseService.getPlot(user_id, codebaseId);
-      setImg(plotData.image);
+      // Try to get plot
+      try {
+        const plotData = await codebaseService.getPlot(user_id, codebaseId);
+        if (plotData?.image) {
+          setImg(plotData.image);
+        }
+      } catch (plotError) {
+        console.log("No plot generated:", plotError);
+      }
 
-      const end = Date.now();
-      const duration = end - start; // ms
-      const durationInSec = duration / 1000; // s
-      console.log(
-        `Code executed in ${duration} ms` + ` or in ${durationInSec} s`
-      );
-      localStorage.setItem("runTime", duration);
+      const duration = Date.now() - start;
+      console.log(`Execution completed in ${duration}ms`);
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Success!',
+        text: `Completed in ${(duration / 1000).toFixed(2)}s`,
+        timer: 2000,
+        showConfirmButton: false
+      });
     } catch (error) {
-      console.error("Error running code:", error);
-      setCodeOutput("Error running the code.");
+      console.error("=== Error Running Code ===");
+      console.error("Full Error:", error);
+      console.error("Response:", error.response);
+      console.error("Response Data:", error.response?.data);
+      
+      let errorMsg = "Execution failed:\n\n";
+      
+      if (error.response) {
+        const status = error.response.status;
+        errorMsg += `HTTP ${status} Error\n\n`;
+        
+        if (status === 400) {
+          errorMsg += "Bad Request - Check:\n";
+          errorMsg += `• user_id: ${user_id ? '✓' : '✗ MISSING'}\n`;
+          errorMsg += `• codebase_id: ${codebaseId ? '✓' : '✗ MISSING'}\n`;
+          errorMsg += `• type: ${mode ? '✓' : '✗ MISSING'}\n`;
+          errorMsg += `• data_file_path: ${uploadedFile?.name || '(empty)'}\n\n`;
+          errorMsg += `Backend says: ${JSON.stringify(error.response.data)}`;
+        } else if (status === 500) {
+          errorMsg += "Backend Python Error - Possible causes:\n";
+          errorMsg += "• Syntax error in your Python code\n";
+          errorMsg += "• Missing data file or wrong file path\n";
+          errorMsg += "• Missing Python libraries\n";
+          errorMsg += "• Invalid variable references\n";
+          errorMsg += "• Memory/resource limits\n\n";
+          
+          const data = error.response.data;
+          if (data) {
+            if (typeof data === 'object' && (data.error || data.message)) {
+              errorMsg += `Error: ${data.error || data.message}\n`;
+            }
+          }
+        } else {
+          errorMsg += error.response.data?.message || error.response.data?.error || "Unknown error";
+        }
+      } else if (error.request) {
+        errorMsg += "No response from server. Check:\n";
+        errorMsg += "• Backend server is running\n";
+        errorMsg += "• Network connection\n";
+        errorMsg += "• CORS settings\n";
+      } else {
+        errorMsg += error.message;
+      }
+      
+      console.log("Final Error Message:", errorMsg);
+      setCodeOutput(errorMsg);
+      
+      Swal.fire({
+        icon: 'error',
+        title: 'Execution Failed',
+        html: `
+          <div style="text-align: left; max-height: 400px; overflow-y: auto;">
+            <pre style="text-align: left; font-size: 12px; background: #f5f5f5; padding: 10px; border-radius: 5px; white-space: pre-wrap;">${errorMsg}</pre>
+            <p style="margin-top: 15px;"><strong>Next steps:</strong></p>
+            <ol style="text-align: left; font-size: 13px;">
+              <li>Check the browser console (F12) for full code details</li>
+              <li>Verify data file is uploaded if required</li>
+              <li>Try "Test Connection" button first</li>
+              <li>Check backend server logs for Python errors</li>
+            </ol>
+          </div>
+        `,
+        confirmButtonColor: '#ef4444',
+        width: '700px'
+      });
     } finally {
       setTimeout(() => {
         setIsCodeRunning(false);
@@ -397,8 +382,93 @@ const CodeEditorPage = () => {
     }
   };
 
-  const handleFilepathChange = (e) => {
-    localStorage.setItem(`filepath_${codebaseId}`, e.target.value);
+  const testConnection = async () => {
+    try {
+      setCodeOutput("Testing backend connection...");
+      
+      const testCode = `print("✓ Backend connected successfully!")`;
+
+      console.log("=== Test Connection Debug ===");
+      console.log("Parameters being sent:");
+      console.log("- code:", testCode);
+      console.log("- user_id:", user_id);
+      console.log("- codebase_id:", codebaseId);
+      console.log("- type:", mode);
+      console.log("- data_file_path:", "");
+      
+      const result = await codebaseService.runCode(
+        testCode,
+        user_id,
+        codebaseId || "test",
+        mode,  // This maps to 'type' parameter
+        ""     // This maps to 'data_file_path' parameter
+      );
+      
+      console.log("✓ SUCCESS! Result:", result);
+      
+      const output = result.output || result.result || "Test completed";
+      setCodeOutput(`✓ Backend Connected Successfully!\n\n${output}\n\nYou can now run your code.`);
+      
+      Swal.fire({
+        icon: 'success',
+        title: 'Backend Connected!',
+        text: 'Your backend is working correctly',
+        timer: 2000,
+        showConfirmButton: false
+      });
+        
+    } catch (error) {
+      console.error("❌ Test failed:", error);
+      console.error("Error details:", {
+        status: error.response?.status,
+        data: error.response?.data,
+        config: error.config
+      });
+      
+      const testCodeForMsg = `print("test")`;
+      
+      let errorMsg = "❌ Backend Connection Failed\n\n";
+      
+      if (error.response?.status === 400) {
+        errorMsg += "HTTP 400 - Bad Request\n\n";
+        errorMsg += "Required parameters:\n";
+        errorMsg += `✓ code: ${testCodeForMsg ? 'provided' : 'MISSING'}\n`;
+        errorMsg += `✓ user_id: ${user_id || 'MISSING'}\n`;
+        errorMsg += `✓ codebase_id: ${codebaseId || 'MISSING'}\n`;
+        errorMsg += `✓ type: ${mode || 'MISSING'}\n`;
+        errorMsg += `✓ data_file_path: provided (empty string)\n\n`;
+        
+        if (!user_id) {
+          errorMsg += "⚠️ USER_ID IS MISSING! Please log in again.\n";
+        }
+        if (!codebaseId) {
+          errorMsg += "⚠️ CODEBASE_ID IS MISSING!\n";
+        }
+        
+        errorMsg += `\nBackend error: ${JSON.stringify(error.response?.data)}`;
+      } else if (error.response?.status === 500) {
+        errorMsg += "HTTP 500 - Backend Server Error\n\n";
+        errorMsg += "The backend Python code has an error.\n";
+        errorMsg += "Check backend server logs.";
+      } else if (error.request) {
+        errorMsg += "No Response from Backend\n\n";
+        errorMsg += "Possible issues:\n";
+        errorMsg += "• Backend server is not running\n";
+        errorMsg += "• Wrong backend URL\n";
+        errorMsg += "• Network/firewall issue";
+      } else {
+        errorMsg += error.message;
+      }
+      
+      setCodeOutput(errorMsg);
+      
+      Swal.fire({
+        icon: 'error',
+        title: 'Connection Failed',
+        html: errorMsg.replace(/\n/g, '<br>'),
+        width: '600px'
+      });
+    }
   };
 
   return (
@@ -406,39 +476,96 @@ const CodeEditorPage = () => {
       <Header />
       <NavBar currentStep={0} />
 
-      {/* MAIN LAYOUT */}
       <div className="flex flex-col lg:flex-row w-full px-4 lg:px-10 gap-6 mt-6 lg:mt-10">
-        {/* LEFT — EDITOR & STATS */}
-        <div className="w-full lg:w-4/5">
+        {/* LEFT — EDITOR */}
+        <div className="w-full lg:w-3/5">
           <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 lg:p-8">
-            {/* HEADER + RUN BUTTON */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6 sm:mb-8">
+            {/* HEADER */}
+            <div className="flex flex-col gap-4 mb-6">
               <div>
-                <span className="block text-slate-500 text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1">
+                <span className="block text-slate-500 text-xs font-semibold uppercase tracking-wide mb-1">
                   Workspace
                 </span>
-                <div className="text-2xl sm:text-3xl font-bold text-slate-900">
+                <div className="text-2xl font-bold text-slate-900">
                   Code Editor
                 </div>
-                <p className="text-slate-500 text-xs sm:text-sm mt-2 max-w-xl">
-                  Execute code, inspect diagnostics, and push fixes across the
-                  DEEbug pipeline.
+                <p className="text-slate-500 text-xs mt-2">
+                  Edit and execute your ML pipeline
                 </p>
               </div>
 
-              {/* RUN BUTTON */}
-              <button
-                onClick={runCode}
-                disabled={isCodeRunning}
-                className="flex items-center justify-center gap-2 bg-teal-500 hover:bg-teal-600 text-white font-semibold px-4 py-2.5 sm:px-6 sm:py-3 rounded-full shadow transition w-full sm:w-auto"
-              >
-                <Play size={18} />
-                {isCodeRunning ? "Running..." : "Run Notebook"}
-              </button>
+              {/* ACTION BUTTONS */}
+              <div className="flex gap-2 flex-wrap">
+                <label className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold px-4 py-2 rounded-lg shadow transition cursor-pointer text-sm">
+                  <Upload size={16} />
+                  Upload File
+                  <input
+                    type="file"
+                    accept=".csv,.txt,.py,.json,.xlsx,.xls"
+                    onChange={handleLocalFileUpload}
+                    className="hidden"
+                  />
+                </label>
+                
+                <button
+                  onClick={() => setShowFileDialog(true)}
+                  className="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-semibold px-4 py-2 rounded-lg shadow transition text-sm"
+                >
+                  <Cloud size={16} />
+                  Browse Cloud
+                </button>
+
+                {uploadedFile && (
+                  <button
+                    onClick={uploadToCloud}
+                    className="flex items-center gap-2 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold px-4 py-2 rounded-lg shadow transition text-sm"
+                  >
+                    <Upload size={16} />
+                    Save to Cloud
+                  </button>
+                )}
+
+                <button
+                  onClick={testConnection}
+                  className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-4 py-2 rounded-lg shadow transition text-sm"
+                >
+                  Test Connection
+                </button>
+                
+                <button
+                  onClick={runCode}
+                  disabled={isCodeRunning}
+                  className="flex items-center gap-2 bg-teal-500 hover:bg-teal-600 text-white font-semibold px-4 py-2 rounded-lg shadow transition disabled:opacity-50 disabled:cursor-not-allowed text-sm ml-auto"
+                >
+                  <Play size={16} />
+                  {isCodeRunning ? "Running..." : "Run Code"}
+                </button>
+              </div>
+
+              {/* FILE INFO */}
+              {uploadedFile && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm">
+                    <FileText size={16} className="text-blue-600" />
+                    <span className="text-blue-800 font-medium">
+                      {uploadedFile.name}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setUploadedFile(null);
+                      localStorage.removeItem(`filepath_${codebaseId}`);
+                    }}
+                    className="text-blue-600 hover:text-blue-800"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* DASHBOARD STATS CARDS */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 mt-6 sm:mt-8 text-xs">
+            {/* DASHBOARD STATS CARDS - SINGLE ROW */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
               <StatCard
                 icon={
                   <svg
@@ -478,7 +605,7 @@ const CodeEditorPage = () => {
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="currentColor"
-                    viewBox="0 0 10 10"
+                    viewBox="0 0 20 20"
                     className="w-6 h-6"
                   >
                     <path d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-12.25a.75.75 0 00-1.5 0v4a.75.75 0 00.356.638l2.5 1.5a.75.75 0 10.748-1.296L10.75 9.28V5.75z" />
@@ -510,58 +637,49 @@ const CodeEditorPage = () => {
             </div>
 
             {/* EDITOR SECTIONS */}
-            <div className="mt-6 sm:mt-8">
+            <div className="mt-6">
               {Object.keys(currentTemplates).map((sectionKey) => {
                 const isCollapsed = collapsedSections[sectionKey] ?? false;
 
                 return (
-                  <div
-                    key={sectionKey}
-                    id={sectionKey}
-                    className="mb-8 sm:mb-10 scroll-mt-40"
-                  >
+                  <div key={sectionKey} id={sectionKey} className="mb-6 editor-section">
                     <div className="flex items-center justify-between mb-2">
-                      <h2 className="font-semibold text-base sm:text-lg text-slate-700 capitalize">
-                        {sectionKey.replace("-", " ")}
+                      <h2 className="font-semibold text-base text-slate-700 capitalize">
+                        {sectionKey.replace(/-/g, " ")}
                       </h2>
                       <button
-                        type="button"
                         onClick={() =>
                           setCollapsedSections((prev) => ({
                             ...prev,
                             [sectionKey]: !prev[sectionKey],
                           }))
                         }
-                        className="text-xs sm:text-sm text-sky-600 hover:underline"
+                        className="text-sm text-sky-600 hover:underline"
                       >
-                        {isCollapsed ? "Show code" : "Hide code"}
+                        {isCollapsed ? "Show" : "Hide"}
                       </button>
                     </div>
 
                     {!isCollapsed && (
-                      <div className="bg-sky-50 border border-sky-100 rounded-xl p-3 sm:p-4 shadow-sm overflow-hidden">
-                        <div className="min-w-0 overflow-x-auto">
-                          <Editor
-                            height="260px"
-                            defaultLanguage="python"
-                            theme="vs-light"
-                            value={
-                              content[sectionKey] || currentTemplates[sectionKey]
-                            }
-                            onMount={(editor, monaco) =>
-                              handleEditorMount(editor, monaco, sectionKey)
-                            }
-                            options={{
-                              fontSize: 13,
-                              automaticLayout: true,
-                              wordWrap: "on",
-                              minimap: { enabled: false },
-                              scrollbar: { vertical: "auto" },
-                              lineNumbers: "on",
-                              renderLineHighlight: "none",
-                            }}
-                          />
-                        </div>
+                      <div className="bg-slate-50 border rounded-lg p-3 shadow-sm">
+                        <Editor
+                          height="240px"
+                          defaultLanguage="python"
+                          theme="vs-light"
+                          value={content[sectionKey] || currentTemplates[sectionKey]}
+                          onMount={(editor, monaco) =>
+                            handleEditorMount(editor, monaco, sectionKey)
+                          }
+                          options={{
+                            fontSize: 13,
+                            automaticLayout: true,
+                            wordWrap: "on",
+                            minimap: { enabled: false },
+                            scrollbar: { vertical: "auto" },
+                            lineNumbers: "on",
+                            readOnly: false,
+                          }}
+                        />
                       </div>
                     )}
                   </div>
@@ -571,23 +689,43 @@ const CodeEditorPage = () => {
           </div>
         </div>
 
-        {/* RIGHT — AI ASSISTANT + MODEL OUTPUT */}
-        <div className="w-full lg:w-2/5 mt-2 lg:mt-0 flex flex-col gap-4 sm:gap-6">
-          {/* AI Assistant */}
-          <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 lg:p-8">
-            <h2 className="text-lg sm:text-xl font-bold text-slate-800 mb-3 sm:mb-4">
-              AI Assistant
-            </h2>
+        {/* RIGHT — OUTPUT & AI */}
+        <div className="w-full lg:w-2/5 flex flex-col gap-6">
+          {/* AI ASSISTANT */}
+          <div className="bg-white rounded-2xl shadow-sm border p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 bg-gradient-to-br from-sky-500 to-blue-600 rounded-lg">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                  className="w-5 h-5 text-white"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-800">
+                  AI Assistant
+                </h2>
+                <p className="text-xs text-slate-500">Get help with your code</p>
+              </div>
+            </div>
 
-            {/* Model selector */}
-            <div className="mb-3">
-              <label className="block text-sm font-medium text-[#334155] mb-1">
-                Select Model:
+            <div className="mb-4">
+              <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">
+                Model Selection
               </label>
               <select
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
-                className="w-full p-2 border border-[#E2E8F0] rounded text-sm focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/60"
+                className="w-full p-3 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent bg-white shadow-sm"
               >
                 {availableModels.length > 0 ? (
                   availableModels.map((model) => (
@@ -601,77 +739,254 @@ const CodeEditorPage = () => {
               </select>
             </div>
 
-            {/* Input box */}
-            <textarea
-              className="w-full p-2 border border-[#E2E8F0] rounded focus:outline-none focus:ring-2 focus:ring-[#0EA5E9]/60 text-sm"
-              rows="3"
-              value={chatbox}
-              onChange={(e) => setChatbox(e.target.value)}
-              placeholder="Ask the assistant about your code, training, or results..."
-            />
-
-            {/* Controls */}
-            <div className="flex justify-between items-center mt-3">
-              <div className="flex space-x-2">
-                <button
-                  onClick={handleChatbox}
-                  className="bg-[#0EA5E9] hover:bg-[#0284C7] text-white px-4 py-1.5 rounded font-medium text-sm transition"
-                >
-                  {geminiLoading ? "Sending..." : "Send"}
-                </button>
-                <button
-                  onClick={resetChat}
-                  className="bg-gray-200 hover:bg-gray-300 text-sm px-3 py-1.5 rounded text-gray-700 transition"
-                >
-                  Reset
-                </button>
-              </div>
-              {chatboxStatus && (
-                <span className="text-xs text-[#475569]">{chatboxStatus}</span>
-              )}
+            <div className="mb-3">
+              <textarea
+                className="w-full p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent text-sm resize-none shadow-sm"
+                rows="4"
+                value={chatbox}
+                onChange={(e) => setChatbox(e.target.value)}
+                placeholder="Ask about your code, errors, or optimizations..."
+              />
             </div>
 
-            {/* Chat history */}
-            <div className="max-h-64 overflow-y-auto mt-3 text-sm">
-              {[...chatHistory].reverse().map((msg, idx) => (
-                <div key={idx} className="my-2">
-                  <strong
-                    className={
-                      msg.role === "user" ? "text-[#0EA5E9]" : "text-[#22C55E]"
-                    }
-                  >
-                    {msg.role === "user" ? "You" : "AI"}:
-                  </strong>
-                  <div className="mt-1 text-[#0F172A]">
-                    <ReactMarkdown>{msg.content}</ReactMarkdown>
+            <div className="flex gap-2 mb-4">
+              <button
+                onClick={handleChatbox}
+                disabled={geminiLoading}
+                className="flex-1 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white px-4 py-2.5 rounded-lg font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
+              >
+                {geminiLoading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Thinking...
+                  </span>
+                ) : (
+                  "Send Message"
+                )}
+              </button>
+              <button
+                onClick={resetChat}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors"
+              >
+                Reset
+              </button>
+            </div>
+
+            <div className="border-t pt-4">
+              <div className="max-h-48 overflow-y-auto space-y-3">
+                {chatHistory.length === 0 ? (
+                  <div className="text-center py-8 text-slate-400 text-sm">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-12 h-12 mx-auto mb-2 opacity-50"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 01-.825-.242m9.345-8.334a2.126 2.126 0 00-.476-.095 48.64 48.64 0 00-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0011.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"
+                      />
+                    </svg>
+                    <p>No messages yet</p>
+                    <p className="text-xs mt-1">Start a conversation with AI</p>
                   </div>
-                </div>
-              ))}
+                ) : (
+                  [...chatHistory].reverse().map((msg, idx) => (
+                    <div
+                      key={idx}
+                      className={`p-3 rounded-lg ${
+                        msg.role === "user"
+                          ? "bg-gradient-to-br from-sky-50 to-blue-50 border border-sky-100"
+                          : "bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-100"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span
+                          className={`text-xs font-bold uppercase tracking-wide ${
+                            msg.role === "user" ? "text-sky-700" : "text-emerald-700"
+                          }`}
+                        >
+                          {msg.role === "user" ? "You" : "AI"}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-700 leading-relaxed prose prose-sm max-w-none">
+                        <ReactMarkdown>{msg.content}</ReactMarkdown>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Model Output */}
-          <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 lg:p-8">
-            <h2 className="text-lg sm:text-xl font-bold text-slate-800 mb-3 sm:mb-4">
-              Model Output
-            </h2>
+          {/* MODEL OUTPUT */}
+          <div className="bg-white rounded-2xl shadow-sm border p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 bg-gradient-to-br from-teal-500 to-cyan-600 rounded-lg">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                  className="w-5 h-5 text-white"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-800">
+                  Output Console
+                </h2>
+                <p className="text-xs text-slate-500">Execution results</p>
+              </div>
+            </div>
 
             {codeOutput && (
-              <pre className="p-3 rounded bg-slate-100 max-h-[300px] sm:max-h-[350px] overflow-auto whitespace-pre-wrap text-xs sm:text-sm">
-                {codeOutput}
-              </pre>
+              <div className="relative">
+                <pre className="p-4 rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 max-h-[280px] overflow-auto whitespace-pre-wrap text-xs font-mono text-slate-700 shadow-inner">
+                  {codeOutput}
+                </pre>
+              </div>
             )}
 
             {img && (
-              <img
-                src={img}
-                alt="Visualization"
-                className="mt-4 mx-auto w-full max-h-[260px] sm:max-h-[350px] object-contain rounded"
-              />
+              <div className="mt-4 relative rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-white">
+                <img
+                  src={img}
+                  alt="Visualization"
+                  className="w-full max-h-[280px] object-contain"
+                />
+              </div>
             )}
+
+            {!codeOutput && !img && (
+              <div className="relative overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-gradient-to-br from-slate-50 to-white">
+                <div className="text-slate-400 text-sm text-center py-16">
+                  <div className="inline-flex p-4 rounded-full bg-slate-100 mb-3">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-8 h-8 text-slate-400"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"
+                      />
+                    </svg>
+                  </div>
+                  <p className="font-medium text-slate-600">Ready to Execute</p>
+                  <p className="text-xs mt-1">Run your code to see output here</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* DEBUG INFO */}
+          <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="p-1.5 bg-slate-700 rounded-lg">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                  className="w-4 h-4 text-white"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"
+                  />
+                </svg>
+              </div>
+              <h3 className="font-bold text-sm text-slate-800 uppercase tracking-wide">
+                Debug Info
+              </h3>
+            </div>
+            <div className="space-y-2">
+              <DebugRow label="User ID" value={user_id || 'Not set'} />
+              <DebugRow label="Codebase" value={codebaseId} />
+              <DebugRow label="Mode" value={mode} />
+              <DebugRow label="Sections" value={Object.keys(content).length} />
+              <DebugRow label="Data File" value={uploadedFile?.name || 'None'} />
+            </div>
           </div>
         </div>
       </div>
+
+      {/* CLOUD FILE BROWSER MODAL */}
+      {showFileDialog && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] flex flex-col">
+            <div className="p-6 border-b flex items-center justify-between">
+              <h3 className="text-xl font-bold text-slate-800">Cloud Storage</h3>
+              <button
+                onClick={() => setShowFileDialog(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X size={24} />
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1">
+              {loadingFiles ? (
+                <div className="text-center py-12 text-slate-400">Loading files...</div>
+              ) : (
+                <div className="space-y-2">
+                  {currentPath && (
+                    <div
+                      className="flex items-center gap-2 p-3 hover:bg-slate-50 rounded-lg cursor-pointer"
+                      onClick={() => navigateFolder(currentPath.split('/').slice(0, -2).join('/') + '/')}
+                    >
+                      <Folder className="w-5 h-5 text-blue-500" />
+                      <span className="font-medium">.. (Back)</span>
+                    </div>
+                  )}
+                  
+                  {bucketFiles.length === 0 ? (
+                    <div className="text-center py-12 text-slate-400">
+                      No files in this location
+                    </div>
+                  ) : (
+                    bucketFiles.map((file) => (
+                      <div
+                        key={file.name}
+                        className="flex items-center gap-2 p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition"
+                        onClick={() => file.isDirectory ?
+                          navigateFolder(file.name) :
+                          handleCloudFileSelect(file.name)}
+                      >
+                        {file.isDirectory ? (
+                          <Folder className="w-5 h-5 text-blue-500" />
+                        ) : (
+                          <File className="w-5 h-5 text-slate-400" />
+                        )}
+                        <span className="text-sm">{file.name.split('/').pop()}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <VerticalProgressBar />
       <Footer />
@@ -681,24 +996,37 @@ const CodeEditorPage = () => {
 
 function StatCard({ icon, title, main, badge, badgeColor, sub }) {
   return (
-    <div className="bg-white border rounded-2xl p-4 sm:p-6 shadow-sm hover:shadow-md transition">
-      <div className="flex items-center justify-between">
-        <div className="text-2xl">{icon}</div>
+    <div className="bg-white border rounded-xl p-4 shadow-sm hover:shadow-md transition">
+      <div className="flex items-center justify-between mb-3">
+        <div className="text-slate-600">{icon}</div>
       </div>
-      <p className="text-slate-500 text-xs sm:text-sm mt-3 uppercase font-semibold tracking-wide">
+      <p className="text-slate-500 text-xs uppercase font-semibold tracking-wide mb-1">
         {title}
       </p>
-      <h3 className="text-xl sm:text-2xl font-bold text-slate-800 mt-1">
+      <h3 className="text-xl font-bold text-slate-800 mb-2">
         {main}
       </h3>
-      <div className="flex items-center flex-wrap gap-2 mt-2">
+      <div className="flex items-center gap-2">
         <span
-          className={`px-3 py-0.5 text-xs font-medium rounded-full ${badgeColor}`}
+          className={`px-2 py-0.5 text-xs font-medium rounded-full ${badgeColor}`}
         >
           {badge}
         </span>
         <span className="text-slate-500 text-xs">{sub}</span>
       </div>
+    </div>
+  );
+}
+
+function DebugRow({ label, value }) {
+  return (
+    <div className="flex items-center justify-between py-2 border-b border-slate-200 last:border-0">
+      <span className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+        {label}
+      </span>
+      <span className="text-xs text-slate-800 font-mono bg-white px-2 py-1 rounded border border-slate-200">
+        {value}
+      </span>
     </div>
   );
 }

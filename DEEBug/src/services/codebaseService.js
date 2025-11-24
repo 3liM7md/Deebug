@@ -51,14 +51,35 @@ class CodebaseService {
   }
 
   async runCode(code, userId, codebaseId, type, dataFilePath) {
-    const response = await apiClient.post("/api/run_code", {
+    // Normalize the data file path
+    // Backend expects a string, so we send empty string "" when no file is provided
+    let normalizedPath = "";
+    
+    if (dataFilePath && typeof dataFilePath === 'string' && dataFilePath.trim() !== '') {
+      normalizedPath = dataFilePath.trim();
+    }
+
+    const requestBody = {
       code,
       user_id: userId,
       codebase_id: codebaseId,
       type,
-      data_file_path: dataFilePath
-    });
-    return response.data;
+      data_file_path: normalizedPath  // Send empty string "" when no file
+    };
+
+    console.log("🔍 Request body being sent:", requestBody);
+    console.log("📊 Data file path value:", normalizedPath);
+    console.log("📊 Data file path type:", typeof normalizedPath);
+
+    try {
+      const response = await apiClient.post("/api/run_code", requestBody);
+      return response.data;
+    } catch (error) {
+      console.error("❌ runCode API Error:", error);
+      console.error("❌ Response data:", error.response?.data);
+      console.error("❌ Response status:", error.response?.status);
+      throw error;
+    }
   }
 
   async getPlot(userId, codebaseId) {
@@ -74,4 +95,4 @@ class CodebaseService {
   }
 }
 
-export default new CodebaseService(); 
+export default new CodebaseService();
