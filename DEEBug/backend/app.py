@@ -456,7 +456,7 @@ def save_code():
     if not user_id or not codebase_id or not code:
         return jsonify({"error": "Missing required fields"}), 400
 
-    # Define file path
+    # FIXED: Use /tmp directory (only writable location in App Engine)
     user_scripts_dir = f"/tmp/userScripts/{user_id}"
     os.makedirs(user_scripts_dir, exist_ok=True)
     file_path = os.path.join(user_scripts_dir, f"{codebase_id}_script.py")
@@ -487,17 +487,6 @@ def delete_codebase(codebaseId, session_token):
         #  Delete codebase entry from DB
         db.session.delete(codebase)
         db.session.commit()
-
-        # #  Also remove the associated script file if it exists
-        # user_scripts_dir = f"/tmp/userScripts/{codebase.userId}"
-        # file_path = os.path.join(
-        #     user_scripts_dir, f"{codebaseId}_temp_script.py")
-
-        # if os.path.exists(file_path):
-        #     os.remove(file_path)
-        #     print(f" Deleted script file: {file_path}")
-
-        # To Do remove the whole dir
 
         print(f" Codebase {codebaseId} deleted successfully.")
         return jsonify({"message": "Codebase deleted successfully"}), 200
@@ -634,15 +623,35 @@ def run_code():
     codebase_id = data.get('codebase_id')
     mode = data.get('type')
     data_file_path = data.get('data_file_path')
+    file_content = data.get('fileContent', '')  # NEW: Get the actual CSV content
 
-    if not all([code, user_id, codebase_id, mode, data_file_path]):
+    print(f"[RUN_CODE] Received request:")
+    print(f"  User: {user_id}, Codebase: {codebase_id}")
+    print(f"  Mode: {mode}, Filename: {data_file_path}")
+    print(f"  File content length: {len(file_content) if file_content else 0}")
+
+    if not all([code, user_id, codebase_id, mode]):
         return jsonify({"error": "Missing required parameters"}), 400
 
+    # FIXED: Use /tmp directory (only writable location in App Engine)
     directory = f"/tmp/userScripts/{user_id}/{codebase_id}"
     os.makedirs(directory, exist_ok=True)
 
+    # NEW: Save the uploaded CSV content to /tmp
+    if file_content and data_file_path:
+        csv_filepath_in_tmp = f"/tmp/datasets/{data_file_path}"
+        os.makedirs(os.path.dirname(csv_filepath_in_tmp), exist_ok=True)
+        
+        with open(csv_filepath_in_tmp, 'w') as f:
+            f.write(file_content)
+        print(f"[RUN_CODE] Saved dataset to: {csv_filepath_in_tmp}")
+    elif data_file_path:
+        print(f"[RUN_CODE] WARNING: Filename provided but no file content")
+        return jsonify({"error": "No dataset file content provided"}), 400
+
     file_name = os.path.join(directory, f"{codebase_id}_script.py")
 
+    # FIXED: Updated to use /tmp paths
     supervised_main_script = f'''
 import pandas as pd
 import os
@@ -650,9 +659,9 @@ from io import StringIO
 import sys
 
 if __name__ == "__main__":
-    csv_filepath = "./credentials/datasets/{data_file_path}"  # Using the provided file path
+    csv_filepath = "/tmp/datasets/{data_file_path}"  # Using /tmp path
     model_name = "{codebase_id}"  # Using codebase_id as model name
-    output_dir = f"/tmp/userScripts/{user_id}/{codebase_id}/output"
+    output_dir = "/tmp/userScripts/{user_id}/{codebase_id}/output"
     os.makedirs(output_dir, exist_ok=True)
     
     # Rest of the following code is fixed and cannot be modified
@@ -685,6 +694,7 @@ if __name__ == "__main__":
             traceback.print_exc()
 '''
 
+    # FIXED: Updated to use /tmp paths
     unsupervised_main_script = f'''
 import pandas as pd
 import os
@@ -692,9 +702,9 @@ from io import StringIO
 import sys
 
 if __name__ == "__main__":
-    csv_filepath = "./credentials/datasets/{data_file_path}"  # Using the provided file path
+    csv_filepath = "/tmp/datasets/{data_file_path}"  # Using /tmp path
     model_name = "{codebase_id}"  # Using codebase_id as model name
-    output_dir = f"/tmp/userScripts/{user_id}/{codebase_id}/output"
+    output_dir = "/tmp/userScripts/{user_id}/{codebase_id}/output"
     os.makedirs(output_dir, exist_ok=True)
     
     # Rest of the following code is fixed and cannot be modified
@@ -736,12 +746,17 @@ if __name__ == "__main__":
 
     python_executable = get_python_executable()
 
+    print(f"[RUN_CODE] Executing script: {file_name}")
     result = subprocess.run([python_executable, file_name],
                             capture_output=True, text=True)
+
+    print(f"[RUN_CODE] Return code: {result.returncode}")
+    print(f"[RUN_CODE] Output length: {len(result.stdout)}")
 
     if result.returncode == 0:
         return jsonify({"output": result.stdout}), 200
     else:
+        print(f"[RUN_CODE] Error: {result.stderr}")
         return jsonify({"error": result.stderr}), 400
 
 
@@ -753,6 +768,7 @@ def get_code():
     if not user_id or not codebase_id:
         return jsonify({"error": "Missing user_id or codebase_id"}), 400
 
+    # FIXED: Use /tmp directory
     file_path = f"/tmp/userScripts/{user_id}/{codebase_id}/{codebase_id}_script.py"
 
     if os.path.exists(file_path):
@@ -773,11 +789,14 @@ def get_plot_by_user_id():
     user_id = request.args.get('user_id')
     codebase_id = request.args.get('codebase_id')
 
+    # FIXED: Use /tmp directory
     file_path = f"/tmp/userScripts/{user_id}/{codebase_id}/output/training_plot.png"
+
+    if not os.path.exists(file_path):
+        return jsonify({"error": "Plot file not found"}), 404
 
     with open(file_path, "rb") as img_file:
         image_base64 = base64.b64encode(img_file.read()).decode("utf-8")
-
         return jsonify({"image": f"data:image/png;base64,{image_base64}"})
 
 

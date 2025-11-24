@@ -298,7 +298,8 @@ const CodeEditorPage = () => {
         user_id,
         codebaseId,
         mode,  // Maps to 'type'
-        uploadedFile?.name || ""  // Maps to 'data_file_path'
+        uploadedFile?.name || "",  // Maps to 'data_file_path'
+        uploadedFile?.content || ""
       );
 
       console.log("Run Result:", runResult);
