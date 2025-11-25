@@ -40,7 +40,7 @@ def load_data(filepath):
         return (X_train, Y_train, X_val, Y_val, X_test, Y_test)
     except Exception as e:
         print(f"Error loading file: {e}")
-        return None, None, None`,
+        return None, None, None, None, None, None`,
     "model-definition": `# Section: model-definition
 import tensorflow as tf
 import pandas as pd
@@ -78,8 +78,6 @@ def build_model(output_dir=None):
     return model`,
     "training-configuration": `# Section: training-configuration
 from tensorflow.keras.optimizers import Adam
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
-from CustomCallback import EnhancedLoggingCallback
 
 compile_loss = 'binary_crossentropy'
 compile_optimizer = Adam(learning_rate=0.001)
@@ -99,11 +97,16 @@ def train_model(model, data, labels, model_name, output_dir=None):
         X_train, X_test = train_test_split(data, test_size=split2_test_size, random_state=split2_random_state)
         Y_train, Y_test = None, None
     
-    callback_filename = os.path.join(output_dir, f"{model_name}_runtimeinfo.csv")
-    train_dataset = tf.data.Dataset.from_tensor_slices((X_train, Y_train if Y_train is not None else X_train)).shuffle(10).batch(32)
-    callback = EnhancedLoggingCallback(train_dataset, callback_filename)
-    callback.verbose = True
-    history = model.fit(train_dataset, epochs=3, verbose=1, validation_data=(X_test, Y_test) if Y_train is not None else None, callbacks=[callback])
+    # Train the model
+    history = model.fit(
+        X_train, 
+        Y_train,
+        epochs=3,
+        batch_size=32,
+        verbose=1,
+        validation_data=(X_test, Y_test) if Y_train is not None else None
+    )
+    
     return history, model, X_test, Y_test`,
     "evaluation": `# Section: evaluation
 from sklearn.metrics import confusion_matrix, precision_recall_fscore_support, roc_auc_score, accuracy_score
@@ -254,8 +257,6 @@ def build_model(output_dir=None):
     return model`,
     "training-configuration": `# Section: training-configuration
 from tensorflow.keras.optimizers import Adam
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
-from CustomCallback import EnhancedLoggingCallback
 
 def train_model(model, data, labels, model_name, output_dir=None):
     """Train the model with the given data."""
@@ -270,11 +271,16 @@ def train_model(model, data, labels, model_name, output_dir=None):
         X_train, X_test = train_test_split(data, test_size=0.2, random_state=42)
         Y_train, Y_test = X_train, X_test
     
-    callback_filename = os.path.join(output_dir, f"{model_name}_runtimeinfo.csv")
-    train_dataset = tf.data.Dataset.from_tensor_slices((X_train, Y_train)).shuffle(10).batch(32)
-    callback = EnhancedLoggingCallback(train_dataset, callback_filename)
-    callback.verbose = True
-    history = model.fit(train_dataset, epochs=3, verbose=1, validation_data=(X_test, Y_test), callbacks=[callback])
+    # Train the model
+    history = model.fit(
+        X_train, 
+        Y_train,
+        epochs=3,
+        batch_size=32,
+        verbose=1,
+        validation_data=(X_test, Y_test)
+    )
+    
     return history, model, X_test, Y_test`,
     "evaluation": `# Section: evaluation
 from sklearn.metrics import mean_squared_error, mean_absolute_error
@@ -421,17 +427,16 @@ let getEditableRanges = (content) => {
             ],
             "training-configuration": [
                 // import ------- cant add more than 1 dont know how to implement that
-                { startLine: 4, startCol: 1, endLine: 4, endCol: 100 },
+                { startLine: 3, startCol: 1, endLine: 3, endCol: 100 },
                 // Compile parameters
-                { startLine: 5, startCol: 17, endLine: 5, endCol: 100 },
-                { startLine: 6, startCol: 21, endLine: 6, endCol: 100 },
-                { startLine: 7, startCol: 19, endLine: 7, endCol: 100 },
+                { startLine: 4, startCol: 17, endLine: 4, endCol: 100 },
+                { startLine: 5, startCol: 21, endLine: 5, endCol: 100 },
+                { startLine: 6, startCol: 19, endLine: 6, endCol: 100 },
                 // Other params
-                { startLine: 8, startCol: 19, endLine: 8, endCol: 100 },
-                { startLine: 9, startCol: 23, endLine: 9, endCol: 100 },
-                { startLine: 10, startCol: 20, endLine: 10, endCol: 100 },
-                { startLine: 11, startCol: 20, endLine: 11, endCol: 100 },
-                { startLine: 12, startCol: 23, endLine: 12, endCol: 100 },
+                { startLine: 7, startCol: 19, endLine: 7, endCol: 100 },
+                { startLine: 8, startCol: 23, endLine: 8, endCol: 100 },
+                { startLine: 9, startCol: 20, endLine: 9, endCol: 100 },
+                { startLine: 10, startCol: 23, endLine: 10, endCol: 100 },
             ],
             "evaluation": [
                 // import ------- cant add more than 1 dont know how to implement that
@@ -465,7 +470,7 @@ let getEditableRanges = (content) => {
                 { startLine: 16, startCol: 1, endCol: 100, endLine: unsupModelDefRestriction }, // 
             ],
             "training-configuration": [
-                { startLine: 4, startCol: 1, endLine: 4, endCol: 100 }, // import
+                { startLine: 3, startCol: 1, endLine: 3, endCol: 100 }, // import
                 // UNSURE WHAT ELSE USER IS SUPPOSED TO BE ABLE TO CHANGE
             ],
             "evaluation": [
