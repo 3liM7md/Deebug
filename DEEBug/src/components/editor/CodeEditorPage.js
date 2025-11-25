@@ -386,7 +386,6 @@ const CodeEditorPage = () => {
             <ol style="text-align: left; font-size: 13px;">
               <li>Check the browser console (F12) for full code details</li>
               <li>Verify data file is uploaded if required</li>
-              <li>Try "Test Connection" button first</li>
               <li>Check backend server logs for Python errors</li>
             </ol>
           </div>
@@ -399,95 +398,6 @@ const CodeEditorPage = () => {
         setIsCodeRunning(false);
         setProgress(0);
       }, 1000);
-    }
-  };
-
-  const testConnection = async () => {
-    try {
-      setCodeOutput("Testing backend connection...");
-      
-      const testCode = `print("✓ Backend connected successfully!")`;
-
-      console.log("=== Test Connection Debug ===");
-      console.log("Parameters being sent:");
-      console.log("- code:", testCode);
-      console.log("- user_id:", user_id);
-      console.log("- codebase_id:", codebaseId);
-      console.log("- type:", mode);
-      console.log("- data_file_path:", "");
-      
-      const result = await codebaseService.runCode(
-        testCode,
-        user_id,
-        codebaseId || "test",
-        mode,  // This maps to 'type' parameter
-        ""     // This maps to 'data_file_path' parameter
-      );
-      
-      console.log("✓ SUCCESS! Result:", result);
-      
-      const output = result.output || result.result || "Test completed";
-      setCodeOutput(`✓ Backend Connected Successfully!\n\n${output}\n\nYou can now run your code.`);
-      
-      Swal.fire({
-        icon: 'success',
-        title: 'Backend Connected!',
-        text: 'Your backend is working correctly',
-        timer: 2000,
-        showConfirmButton: false
-      });
-        
-    } catch (error) {
-      console.error("❌ Test failed:", error);
-      console.error("Error details:", {
-        status: error.response?.status,
-        data: error.response?.data,
-        config: error.config
-      });
-      
-      const testCodeForMsg = `print("test")`;
-      
-      let errorMsg = "❌ Backend Connection Failed\n\n";
-      
-      if (error.response?.status === 400) {
-        errorMsg += "HTTP 400 - Bad Request\n\n";
-        errorMsg += "Required parameters:\n";
-        errorMsg += `✓ code: ${testCodeForMsg ? 'provided' : 'MISSING'}\n`;
-        errorMsg += `✓ user_id: ${user_id || 'MISSING'}\n`;
-        errorMsg += `✓ codebase_id: ${codebaseId || 'MISSING'}\n`;
-        errorMsg += `✓ type: ${mode || 'MISSING'}\n`;
-        errorMsg += `✓ data_file_path: provided (empty string)\n\n`;
-        
-        if (!user_id) {
-          errorMsg += "⚠️ USER_ID IS MISSING! Please log in again.\n";
-        }
-        if (!codebaseId) {
-          errorMsg += "⚠️ CODEBASE_ID IS MISSING!\n";
-        }
-        
-        errorMsg += `\nBackend error: ${JSON.stringify(error.response?.data)}`;
-      } else if (error.response?.status === 500) {
-        errorMsg += "HTTP 500 - Backend Server Error\n\n";
-        errorMsg += "The backend Python code has an error.\n";
-        errorMsg += "Check backend server logs.";
-      } else if (error.request) {
-        errorMsg += "No Response from Backend\n\n";
-        errorMsg += "Possible issues:\n";
-        errorMsg += "• Backend server is not running\n";
-        errorMsg += "• Wrong backend URL\n";
-        errorMsg += "• Network/firewall issue";
-      } else {
-        errorMsg += error.message;
-      }
-      
-      setCodeOutput(errorMsg);
-      
-      Swal.fire({
-        icon: 'error',
-        title: 'Connection Failed',
-        html: errorMsg.replace(/\n/g, '<br>'),
-        width: '600px'
-      });
     }
   };
 
@@ -544,13 +454,6 @@ const CodeEditorPage = () => {
                     Save to Cloud
                   </button>
                 )}
-
-                <button
-                  onClick={testConnection}
-                  className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-4 py-2 rounded-lg shadow transition text-sm"
-                >
-                  Test Connection
-                </button>
                 
                 <button
                   onClick={runCode}
