@@ -123,6 +123,7 @@ const codebaseService = {
     console.log("🚀 getCodebasesForUser API call:", { userId });
     
     try {
+      // FIXED: Removed extra slash that was causing 404
       const response = await apiClient.get(`/api/get_codebases_for_user/${userId}/${sessionToken}`);
       
       console.log("✅ getCodebasesForUser API Success");
@@ -173,6 +174,21 @@ const codebaseService = {
       return response.data;
     } catch (error) {
       console.error("❌ changeCodebaseDetails API Error:", error);
+      throw error;
+    }
+  },
+
+  // Get user details
+  getUserDetails: async (userId, sessionToken) => {
+    console.log("🚀 getUserDetails API call:", { userId });
+    
+    try {
+      const response = await apiClient.get(`/api/get_user_details/${userId}/${sessionToken}`);
+      
+      console.log("✅ getUserDetails API Success");
+      return response.data;
+    } catch (error) {
+      console.error("❌ getUserDetails API Error:", error);
       throw error;
     }
   },
