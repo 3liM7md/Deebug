@@ -54,9 +54,6 @@ const LoginPage = () => {
           {/* Center Nav - Desktop */}
           <nav className="hidden md:flex items-center gap-8 text-lg font-semibold text-[#334155]">
             <a href="#" className="hover:text-[#0EA5E9] transition">
-              Documentation
-            </a>
-            <a href="#" className="hover:text-[#0EA5E9] transition">
               Resources
             </a>
           </nav>
@@ -115,9 +112,6 @@ const LoginPage = () => {
           <div className="md:hidden border-t border-[#E2E8F0] bg-white">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
               <nav className="flex flex-col gap-2 text-base font-semibold text-[#334155]">
-                <a href="#" className="hover:text-[#0EA5E9] transition">
-                  Documentation
-                </a>
                 <a href="#" className="hover:text-[#0EA5E9] transition">
                   Resources
                 </a>

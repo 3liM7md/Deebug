@@ -49,14 +49,6 @@ const Header = () => {
             </li>
             <li>
               <Link
-                to="/documentation"
-                className="hover:text-[#0EA5E9] transition"
-              >
-                Documentation
-              </Link>
-            </li>
-            <li>
-              <Link
                 to="/resources"
                 className="hover:text-[#0EA5E9] transition"
               >
