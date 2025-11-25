@@ -55,6 +55,35 @@ const CodeEditorPage = () => {
     availableModels,
   } = useContext(ChatContext);
 
+  const [trainingStats, setTrainingStats] = useState({
+    modelHealth: {
+      status: "No data",
+      risk: "Unknown",
+      gap: "N/A",
+      badgeColor: "bg-gray-100 text-gray-600"
+    },
+    epochs: {
+      count: 0,
+      intensity: "Not started",
+      batchSize: 0,
+      badgeColor: "bg-gray-100 text-gray-600"
+    },
+    lastRun: {
+      time: "Never",
+      status: "Idle",
+      pipeline: "v1.0",
+      badgeColor: "bg-gray-100 text-gray-600"
+    },
+    dataVolume: {
+      rows: 0,
+      quality: "Unknown",
+      features: 0,
+      badgeColor: "bg-gray-100 text-gray-600"
+    }
+  });
+
+  const [lastRunTime, setLastRunTime] = useState(null);
+
   // File service methods (previously in fileService.js)
   const listFiles = async (prefix = '') => {
     const response = await apiClient.get(`/api/storage/list?prefix=${prefix}`);
@@ -146,6 +175,22 @@ const CodeEditorPage = () => {
       fetchBucketFiles(currentPath);
     }
   }, [showFileDialog, currentPath]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (lastRunTime) {
+        setTrainingStats(prev => ({
+          ...prev,
+          lastRun: {
+            ...prev.lastRun,
+            time: getTimeAgo(lastRunTime)
+          }
+        }));
+      }
+    }, 60000); // Update every minute
+  
+    return () => clearInterval(interval);
+  }, [lastRunTime]);
 
   const fetchBucketFiles = async (path) => {
     try {
@@ -262,52 +307,190 @@ const CodeEditorPage = () => {
     setCurrentPath(folderPath);
   };
 
+  // Add this helper function to calculate overfitting risk
+  const calculateOverfittingRisk = (trainAcc, valAcc) => {
+    if (!trainAcc || !valAcc) return { risk: "Unknown", gap: "N/A", badgeColor: "bg-gray-100 text-gray-600" };
+    
+    const gap = Math.abs((trainAcc - valAcc) * 100);
+    
+    if (gap < 5) {
+      return { risk: "Low", gap: gap.toFixed(1), badgeColor: "bg-green-100 text-green-600" };
+    } else if (gap < 15) {
+      return { risk: "Medium", gap: gap.toFixed(1), badgeColor: "bg-yellow-100 text-yellow-700" };
+    } else {
+      return { risk: "High", gap: gap.toFixed(1), badgeColor: "bg-red-100 text-red-600" };
+    }
+  };
+
+  // Add this helper function to parse output for training metrics
+  const parseTrainingMetrics = (output) => {
+    try {
+      // Extract epoch count
+      const epochMatch = output.match(/Epoch (\d+)\/(\d+)/);
+      const totalEpochs = epochMatch ? parseInt(epochMatch[2]) : 0;
+      
+      // Extract batch size
+      const batchMatch = output.match(/batch[_\s]size[:\s]*(\d+)/i);
+      const batchSize = batchMatch ? parseInt(batchMatch[1]) : 32;
+      
+      // Extract final training and validation accuracy
+      const trainAccMatch = output.match(/accuracy[:\s]+([\d.]+)/gi);
+      const valAccMatch = output.match(/val_accuracy[:\s]+([\d.]+)/gi);
+      
+      let finalTrainAcc = null;
+      let finalValAcc = null;
+      
+      if (trainAccMatch && trainAccMatch.length > 0) {
+        const lastTrainMatch = trainAccMatch[trainAccMatch.length - 1].match(/([\d.]+)/);
+        finalTrainAcc = lastTrainMatch ? parseFloat(lastTrainMatch[0]) : null;
+      }
+      
+      if (valAccMatch && valAccMatch.length > 0) {
+        const lastValMatch = valAccMatch[valAccMatch.length - 1].match(/([\d.]+)/);
+        finalValAcc = lastValMatch ? parseFloat(lastValMatch[0]) : null;
+      }
+      
+      return {
+        epochs: totalEpochs,
+        batchSize,
+        trainAccuracy: finalTrainAcc,
+        valAccuracy: finalValAcc
+      };
+    } catch (error) {
+      console.error("Error parsing training metrics:", error);
+      return null;
+    }
+  };
+
+  // Add this helper function to count dataset rows and features
+  const analyzeDataset = (fileContent) => {
+    if (!fileContent) return { rows: 0, features: 0 };
+    
+    try {
+      const lines = fileContent.trim().split('\n');
+      const rows = Math.max(0, lines.length - 1); // Subtract header
+      
+      if (lines.length > 0) {
+        const headers = lines[0].split(',');
+        const features = headers.length;
+        return { rows, features };
+      }
+      
+      return { rows: 0, features: 0 };
+    } catch (error) {
+      console.error("Error analyzing dataset:", error);
+      return { rows: 0, features: 0 };
+    }
+  };
+
+  // Add this helper function to format time ago
+  const getTimeAgo = (timestamp) => {
+    if (!timestamp) return "Never";
+    
+    const seconds = Math.floor((Date.now() - timestamp) / 1000);
+    
+    if (seconds < 60) return `${seconds} seconds ago`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`;
+    return `${Math.floor(seconds / 86400)} days ago`;
+  };
+
   const runCode = async () => {
     try {
       const start = Date.now();
       setIsCodeRunning(true);
       setCodeOutput("Running code... Please wait.");
       setImg("");
-
+  
       if (!content || Object.keys(content).length === 0) {
         throw new Error("No code content available.");
       }
-
+  
       if (!user_id) {
         throw new Error("User ID is missing. Please log in again.");
       }
-
+  
+      // Analyze dataset before running
+      if (uploadedFile?.content) {
+        const dataInfo = analyzeDataset(uploadedFile.content);
+        setTrainingStats(prev => ({
+          ...prev,
+          dataVolume: {
+            rows: dataInfo.rows,
+            quality: dataInfo.rows > 0 ? "Clean" : "No data",
+            features: dataInfo.features,
+            badgeColor: dataInfo.rows > 0 ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-600"
+          }
+        }));
+      }
+  
       // Build full code from all sections
       const fullCode = Object.keys(content)
         .map((section) => `# Section: ${section}\n${content[section]}`)
         .join("\n\n");
-
+  
       console.log("=== Running Code ===");
       console.log("User ID:", user_id);
       console.log("Codebase ID:", codebaseId);
       console.log("Type (mode):", mode);
       console.log("Data file path:", uploadedFile?.name || "");
+      console.log("File content length:", uploadedFile?.content?.length || 0);
       console.log("Code Sections:", Object.keys(content));
-      console.log("\n=== FULL CODE ===");
-      console.log(fullCode);
-      console.log("=== END CODE ===\n");
-
-      // Call backend with correct parameter names
+  
       const runResult = await codebaseService.runCode(
         fullCode,
         user_id,
         codebaseId,
-        mode,  // Maps to 'type'
-        uploadedFile?.name || "",  // Maps to 'data_file_path'
+        mode,
+        uploadedFile?.name || "",
         uploadedFile?.content || ""
       );
-
+  
       console.log("Run Result:", runResult);
-
+  
       const output = runResult.output || runResult.result || "Code executed successfully";
       setCodeOutput(output);
+      
+      // Parse training metrics from output
+      const metrics = parseTrainingMetrics(output);
+      
+      if (metrics) {
+        // Calculate overfitting risk
+        const overfittingInfo = calculateOverfittingRisk(metrics.trainAccuracy, metrics.valAccuracy);
+        
+        // Update training stats
+        setTrainingStats(prev => ({
+          ...prev,
+          modelHealth: {
+            status: "Training Complete",
+            risk: overfittingInfo.risk,
+            gap: `Gap ${overfittingInfo.gap}%`,
+            badgeColor: overfittingInfo.badgeColor
+          },
+          epochs: {
+            count: metrics.epochs,
+            intensity: metrics.epochs > 50 ? "Intense" : metrics.epochs > 10 ? "Moderate" : "Light",
+            batchSize: metrics.batchSize,
+            badgeColor: metrics.epochs > 50 ? "bg-yellow-100 text-yellow-700" : "bg-blue-100 text-blue-600"
+          }
+        }));
+      }
+      
+      // Update last run time
+      const currentTime = Date.now();
+      setLastRunTime(currentTime);
+      setTrainingStats(prev => ({
+        ...prev,
+        lastRun: {
+          time: getTimeAgo(currentTime),
+          status: "Live",
+          pipeline: "v1.3",
+          badgeColor: "bg-green-100 text-green-700"
+        }
+      }));
+  
       setProgress(60);
-
+  
       // Try to get plot
       try {
         const plotData = await codebaseService.getPlot(user_id, codebaseId);
@@ -317,10 +500,10 @@ const CodeEditorPage = () => {
       } catch (plotError) {
         console.log("No plot generated:", plotError);
       }
-
+  
       const duration = Date.now() - start;
       console.log(`Execution completed in ${duration}ms`);
-
+  
       Swal.fire({
         icon: 'success',
         title: 'Success!',
@@ -345,7 +528,8 @@ const CodeEditorPage = () => {
           errorMsg += `• user_id: ${user_id ? '✓' : '✗ MISSING'}\n`;
           errorMsg += `• codebase_id: ${codebaseId ? '✓' : '✗ MISSING'}\n`;
           errorMsg += `• type: ${mode ? '✓' : '✗ MISSING'}\n`;
-          errorMsg += `• data_file_path: ${uploadedFile?.name || '(empty)'}\n\n`;
+          errorMsg += `• data_file_path: ${uploadedFile?.name || '(empty)'}\n`;
+          errorMsg += `• fileContent: ${uploadedFile?.content ? '✓' : '✗ MISSING'}\n\n`;
           errorMsg += `Backend says: ${JSON.stringify(error.response.data)}`;
         } else if (status === 500) {
           errorMsg += "Backend Python Error - Possible causes:\n";
@@ -379,27 +563,15 @@ const CodeEditorPage = () => {
       Swal.fire({
         icon: 'error',
         title: 'Execution Failed',
-        html: `
-          <div style="text-align: left; max-height: 400px; overflow-y: auto;">
-            <pre style="text-align: left; font-size: 12px; background: #f5f5f5; padding: 10px; border-radius: 5px; white-space: pre-wrap;">${errorMsg}</pre>
-            <p style="margin-top: 15px;"><strong>Next steps:</strong></p>
-            <ol style="text-align: left; font-size: 13px;">
-              <li>Check the browser console (F12) for full code details</li>
-              <li>Verify data file is uploaded if required</li>
-              <li>Check backend server logs for Python errors</li>
-            </ol>
-          </div>
-        `,
-        confirmButtonColor: '#ef4444',
-        width: '700px'
+        text: 'Check the output console for details',
+        confirmButtonText: 'OK'
       });
     } finally {
-      setTimeout(() => {
-        setIsCodeRunning(false);
-        setProgress(0);
-      }, 1000);
+      setIsCodeRunning(false);
+      setProgress(0);
     }
   };
+  
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800">
@@ -488,7 +660,7 @@ const CodeEditorPage = () => {
             </div>
 
             {/* DASHBOARD STATS CARDS - SINGLE ROW */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               <StatCard
                 icon={
                   <svg
@@ -501,10 +673,10 @@ const CodeEditorPage = () => {
                   </svg>
                 }
                 title="Model Health"
-                main="Overfitting Risk"
-                badge="High"
-                badgeColor="bg-red-100 text-red-600"
-                sub="Gap 21.2%"
+                main={trainingStats.modelHealth.status}
+                badge={trainingStats.modelHealth.risk}
+                badgeColor={trainingStats.modelHealth.badgeColor}
+                sub={trainingStats.modelHealth.gap}
               />
               <StatCard
                 icon={
@@ -518,10 +690,10 @@ const CodeEditorPage = () => {
                   </svg>
                 }
                 title="Training Epochs"
-                main="200"
-                badge="Intense"
-                badgeColor="bg-yellow-100 text-yellow-700"
-                sub="Batch 32"
+                main={trainingStats.epochs.count > 0 ? trainingStats.epochs.count.toString() : "Not started"}
+                badge={trainingStats.epochs.intensity}
+                badgeColor={trainingStats.epochs.badgeColor}
+                sub={trainingStats.epochs.batchSize > 0 ? `Batch ${trainingStats.epochs.batchSize}` : "N/A"}
               />
               <StatCard
                 icon={
@@ -535,10 +707,10 @@ const CodeEditorPage = () => {
                   </svg>
                 }
                 title="Last Run"
-                main="2 minutes ago"
-                badge="Live"
-                badgeColor="bg-green-100 text-green-700"
-                sub="Pipeline v1.3"
+                main={getTimeAgo(lastRunTime)}
+                badge={trainingStats.lastRun.status}
+                badgeColor={trainingStats.lastRun.badgeColor}
+                sub={trainingStats.lastRun.pipeline}
               />
               <StatCard
                 icon={
@@ -552,10 +724,10 @@ const CodeEditorPage = () => {
                   </svg>
                 }
                 title="Data Volume"
-                main="60k rows"
-                badge="Clean"
-                badgeColor="bg-emerald-100 text-emerald-700"
-                sub="24 features"
+                main={trainingStats.dataVolume.rows > 0 ? `${(trainingStats.dataVolume.rows / 1000).toFixed(1)}k rows` : "No data"}
+                badge={trainingStats.dataVolume.quality}
+                badgeColor={trainingStats.dataVolume.badgeColor}
+                sub={trainingStats.dataVolume.features > 0 ? `${trainingStats.dataVolume.features} features` : "N/A"}
               />
             </div>
 
