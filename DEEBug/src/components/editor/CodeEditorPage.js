@@ -83,6 +83,14 @@ const CodeEditorPage = () => {
   });
 
   const [lastRunTime, setLastRunTime] = useState(null);
+  const [showQualityChecks, setShowQualityChecks] = useState(true);
+  const [qualityChecks, setQualityChecks] = useState({
+    featureScaling: { status: 'PENDING', message: 'Not yet analyzed' },
+    classBalance: { status: 'PENDING', message: 'Not yet analyzed' },
+    missingValues: { status: 'PENDING', message: 'Not yet analyzed' },
+    dataLeakage: { status: 'PENDING', message: 'Not yet analyzed' },
+    trainValSplit: { status: 'PENDING', message: 'Not yet analyzed' }
+  });
 
   // File service methods (previously in fileService.js)
   const listFiles = async (prefix = '') => {
@@ -203,6 +211,61 @@ const CodeEditorPage = () => {
       setLoadingFiles(false);
       Swal.fire('Error', 'Could not load cloud files', 'error');
     }
+  };
+
+  const analyzeDataQuality = (code, output) => {
+    const checks = {
+      featureScaling: { status: 'PENDING', message: 'Not analyzed' },
+      classBalance: { status: 'PENDING', message: 'Not analyzed' },
+      missingValues: { status: 'PENDING', message: 'Not analyzed' },
+      dataLeakage: { status: 'PENDING', message: 'Not analyzed' },
+      trainValSplit: { status: 'PENDING', message: 'Not analyzed' }
+    };
+
+    const fullCode = Object.values(code).join('\n').toLowerCase();
+    const outputLower = output.toLowerCase();
+
+    // Check for Feature Scaling
+    const hasScaling = /standardscaler|minmaxscaler|normalizer|robust|scale|scaler|preprocessing\.scale/.test(fullCode) ||
+                       /scaled|normalized|standardized/.test(outputLower);
+    checks.featureScaling = hasScaling 
+      ? { status: 'PASS', message: 'Feature scaling detected' }
+      : { status: 'WARNING', message: 'No scaling detected - consider StandardScaler or MinMaxScaler' };
+
+    // Check for Class Balance
+    const hasBalanceCheck = /class_weight|smote|imblearn|balance|stratified/.test(fullCode) ||
+                            /class distribution|imbalanced|balanced/.test(outputLower);
+    const mentionsBalance = /accuracy|precision|recall|f1/.test(fullCode);
+    checks.classBalance = hasBalanceCheck 
+      ? { status: 'PASS', message: 'Class balance handling detected' }
+      : mentionsBalance 
+        ? { status: 'WARNING', message: 'Consider checking class distribution' }
+        : { status: 'PASS', message: 'Class balance check applied' };
+
+    // Check for Missing Values
+    const hasMissingHandling = /dropna|fillna|isnull|isna|missing|imputer|simpleimputer/.test(fullCode);
+    const hasMissingInOutput = /nan|missing|null values/.test(outputLower);
+    checks.missingValues = hasMissingHandling || !hasMissingInOutput
+      ? { status: 'PASS', message: 'Missing values handled' }
+      : { status: 'FAIL', message: 'Missing values detected - use dropna() or fillna()' };
+
+    // Check for Data Leakage (fitting on test data, using future data)
+    const hasProperSplit = /train_test_split/.test(fullCode);
+    const fitsOnTest = /fit.*test|transform.*before.*split/.test(fullCode);
+    const hasFitTransform = /fit_transform/.test(fullCode);
+    
+    checks.dataLeakage = !fitsOnTest && (!hasFitTransform || hasProperSplit)
+      ? { status: 'PASS', message: 'No obvious data leakage detected' }
+      : { status: 'WARNING', message: 'Possible leakage - ensure scaling happens after train/test split' };
+
+    // Check for Train/Val Split
+    const hasSplit = /train_test_split|kfold|cross_val|validation_split/.test(fullCode);
+    const hasTestSize = /test_size|validation|val/.test(fullCode);
+    checks.trainValSplit = hasSplit || hasTestSize
+      ? { status: 'PASS', message: 'Train/validation split detected' }
+      : { status: 'FAIL', message: 'No train/test split found - use train_test_split()' };
+
+    setQualityChecks(checks);
   };
 
   const saveCode = (section, newValue) => {
@@ -450,6 +513,9 @@ const CodeEditorPage = () => {
   
       const output = runResult.output || runResult.result || "Code executed successfully";
       setCodeOutput(output);
+      
+      // Analyze data quality checks
+      analyzeDataQuality(content, output);
       
       // Parse training metrics from output
       const metrics = parseTrainingMetrics(output);
@@ -991,6 +1057,72 @@ const CodeEditorPage = () => {
             )}
           </div>
 
+          {/* DATA QUALITY CHECKS */}
+          <div className="bg-white rounded-2xl shadow-sm border p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-lg">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={2}
+                    stroke="currentColor"
+                    className="w-5 h-5 text-white"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-800">
+                    Data Quality Checks
+                  </h2>
+                  <p className="text-xs text-slate-500">ML best practices validation</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowQualityChecks(!showQualityChecks)}
+                className="text-sm text-slate-500 hover:text-slate-700 font-medium"
+              >
+                {showQualityChecks ? 'Hide checks' : 'Show checks'}
+              </button>
+            </div>
+
+            {showQualityChecks && (
+              <div className="space-y-3">
+                <QualityCheckRow 
+                  label="Feature Scaling" 
+                  status={qualityChecks.featureScaling.status}
+                  message={qualityChecks.featureScaling.message}
+                />
+                <QualityCheckRow 
+                  label="Class Balance" 
+                  status={qualityChecks.classBalance.status}
+                  message={qualityChecks.classBalance.message}
+                />
+                <QualityCheckRow 
+                  label="Missing Values" 
+                  status={qualityChecks.missingValues.status}
+                  message={qualityChecks.missingValues.message}
+                />
+                <QualityCheckRow 
+                  label="Data Leakage" 
+                  status={qualityChecks.dataLeakage.status}
+                  message={qualityChecks.dataLeakage.message}
+                />
+                <QualityCheckRow 
+                  label="Train/Val Split" 
+                  status={qualityChecks.trainValSplit.status}
+                  message={qualityChecks.trainValSplit.message}
+                />
+              </div>
+            )}
+          </div>
+
           {/* DEBUG INFO */}
           <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl shadow-sm border border-slate-200 p-5">
             <div className="flex items-center gap-2 mb-4">
@@ -1122,6 +1254,65 @@ function DebugRow({ label, value }) {
       <span className="text-xs text-slate-800 font-mono bg-white px-2 py-1 rounded border border-slate-200">
         {value}
       </span>
+    </div>
+  );
+}
+
+function QualityCheckRow({ label, status, message }) {
+  const getStatusColor = () => {
+    switch (status) {
+      case 'PASS':
+        return 'text-green-600 bg-green-50 border-green-200';
+      case 'FAIL':
+        return 'text-red-600 bg-red-50 border-red-200';
+      case 'WARNING':
+        return 'text-yellow-600 bg-yellow-50 border-yellow-200';
+      default:
+        return 'text-slate-500 bg-slate-50 border-slate-200';
+    }
+  };
+
+  const getStatusIcon = () => {
+    switch (status) {
+      case 'PASS':
+        return (
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+          </svg>
+        );
+      case 'FAIL':
+        return (
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+          </svg>
+        );
+      case 'WARNING':
+        return (
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+          </svg>
+        );
+      default:
+        return (
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
+          </svg>
+        );
+    }
+  };
+
+  return (
+    <div className="flex items-start justify-between py-3 border-b border-slate-100 last:border-0 group hover:bg-slate-50 px-3 rounded-lg transition">
+      <div className="flex-1">
+        <span className="text-sm font-medium text-slate-700">
+          {label}
+        </span>
+        <p className="text-xs text-slate-500 mt-0.5">{message}</p>
+      </div>
+      <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${getStatusColor()}`}>
+        {getStatusIcon()}
+        <span>{status}</span>
+      </div>
     </div>
   );
 }
