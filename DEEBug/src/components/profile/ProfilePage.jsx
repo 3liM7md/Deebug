@@ -139,11 +139,30 @@ const ProfilePage = () => {
         <form onSubmit={handleUpdate} className="space-y-8 bg-white rounded-2xl shadow-sm border border-[#E2E8F0] p-6 sm:p-8">
           {/* Profile Picture */}
           <div className="flex items-center gap-6">
-            <img
-              src={previewUrl || "/default-user.png"}
-              alt="Profile"
-              className="h-20 w-20 rounded-full border border-[#CBD5E1] object-cover"
-            />
+            <div className="h-20 w-20 rounded-full border border-[#CBD5E1] overflow-hidden bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] flex items-center justify-center">
+              {previewUrl ? (
+                <img
+                  src={previewUrl}
+                  alt="Profile"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="white"
+                  className="w-10 h-10"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+                  />
+                </svg>
+              )}
+            </div>
             <div>
               <p className="text-sm font-medium text-[#0F172A] mb-1">
                 Profile Picture
