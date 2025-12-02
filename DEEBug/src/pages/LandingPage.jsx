@@ -30,10 +30,13 @@ const LandingPage = () => {
                     </div>
 
                     <div className="w-full md:w-[50%]">
-                        <img
-                            src="/demo-pic.png"
+                        <video
+                            src="/demo.mp4"
                             alt="DEEBug editor and diagnosis panel"
                             className="w-full rounded-lg shadow-md"
+                            controls
+                            muted
+                            loop
                         />
                     </div>
                 </section>
