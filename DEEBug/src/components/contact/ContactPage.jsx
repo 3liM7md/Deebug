@@ -1,3 +1,14 @@
+/**
+ * ContactPage Component
+ * 
+ * Renders the contact page UI and handles form submission through EmailJS.
+ * Includes:
+ *  - Header with navigation + mobile menu
+ *  - Static contact info
+ *  - Contact form with validation and email sending
+ *  - Footer links
+ */
+
 import React, { useState } from "react";
 import { use } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -6,15 +17,27 @@ import emailjs from "emailjs-com";
 const ContactPage = () => {
   const navigate = useNavigate();
   const currentYear = new Date().getFullYear();
+
+  // Track mobile menu open/close state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // Form data and status message
   const [form, setForm] = useState({name: "", email: "", subject: "", message: ""});
   const [status, setStatus] = useState("");
 
+  /**
+   * Updates form input when any field changes.
+   */
   const handleChange = (e) => {
     setForm({...form, [e.target.name]: e.target.value});
   };
 
+  /**
+   * Handles form submission:
+   *  - Prevents page reload
+   *  - Sends email using EmailJS
+   *  - Shows status messages based on success/failure
+   */
   const handleSubmit = (e) => {
   e.preventDefault();
   setStatus("Sending...");

@@ -2,12 +2,22 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 
+// Navigation bar supporting 5 code-editor workflow sections.
+// Tracks active section via URL hash + scroll position.
+// Supports desktop segmented-nav and collapsible mobile dropdown.
 const NavBar = ({ currentStep }) => {
   const location = useLocation();
   const { hash } = location;
+
+  // Controls visibility of mobile dropdown menu
   const [isOpen, setIsOpen] = useState(false);
+
+  // Tracks which section is highlighted
+  // Derived initially from location.hash
   const [activeSection, setActiveSection] = useState(hash.replace('#', '') || '');
 
+  // Fixed step structure defining scroll targets + labels.
+  // Order is sequential and determines scroll-based section activation.
   const steps = [
     { id: "data-preparation", label: "Data Preparation" },
     { id: "model-definition", label: "Model Definition" },
@@ -16,13 +26,18 @@ const NavBar = ({ currentStep }) => {
     { id: "visualization", label: "Visualization" },
   ];
 
+  // When URL hash changes, auto-scroll to corresponding section.
+  // This makes direct navigation sharable (copy-paste URL retains scroll position).
   useEffect(() => {
     if (hash) {
       const element = document.querySelector(hash);
       if (element) {
-        // Add a small delay to ensure page is fully loaded
+
+        // Delay ensures page finishes layout before computing offsets.
         setTimeout(() => {
           const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
+          
+          // Hard offset aligns scroll target below sticky header + navbar.
           const offsetPosition = elementPosition - 180;
           
           window.scrollTo({
@@ -35,6 +50,10 @@ const NavBar = ({ currentStep }) => {
     }
   }, [hash]);
 
+  // Tracks scroll and updates active section dynamically.
+  // Scroll logic:
+  // Locks to final section when user reaches bottom
+  // Otherwise highlights whichever section intersects scroll threshold (200px)
   useEffect(() => {
     const handleScroll = () => {
       const sections = steps.map(step => ({
@@ -42,11 +61,10 @@ const NavBar = ({ currentStep }) => {
         element: document.getElementById(step.id)
       }));
 
-      // Check if we're at the bottom of the page
+      // If user reaches bottom, force highlight on final section
       const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 10;
       
       if (isAtBottom) {
-        // If at bottom, highlight the last section
         setActiveSection(steps[steps.length - 1].id);
         return;
       }
@@ -69,10 +87,13 @@ const NavBar = ({ currentStep }) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Close mobile menu when clicking a section link
   const handleLinkClick = () => {
     setIsOpen(false);
   };
 
+  // Manually scroll to a section AND update URL hash without full navigation
+  // This prevents react-router re-mounts while giving proper back-navigation behavior
   const handleNavClick = (e, stepId) => {
     e.preventDefault();
     const element = document.getElementById(stepId);

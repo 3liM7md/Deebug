@@ -1,3 +1,13 @@
+/**
+ * Header Component
+ * 
+ * Displays main navigation, branding, and profile actions.
+ * Supports:
+ *  - Desktop navigation
+ *  - Mobile hamburger menu with collapsible items
+ *  - Profile dropdown menu
+ */
+
 import React, { useState } from "react";
 import "../../styles/header.css";
 import { useNavigate, Link } from "react-router-dom";
@@ -5,7 +15,7 @@ import { useNavigate, Link } from "react-router-dom";
 const Header = () => {
   const navigate = useNavigate();
 
-  // Separate state for profile dropdown vs mobile nav
+  // UI state for dropdown menus
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
