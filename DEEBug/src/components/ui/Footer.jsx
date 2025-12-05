@@ -1,9 +1,15 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
+// Footer component: provides brand copyright + quick access legal/navigation links.
+// Layout adapts responsively: stacked on mobile and inline on wider screens.
 const Footer = () => {
+
+  // Compute current year dynamically to avoid manual yearly edits.
   const currentYear = new Date().getFullYear();
 
+  // Centralized link configuration so modifications are handled in one place.
+  // Order also reflects priority in navigation (legal → support).
   const links = [
     { label: "Privacy", path: "/privacy" },
     { label: "Terms", path: "/terms" },

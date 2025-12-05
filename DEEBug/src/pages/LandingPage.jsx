@@ -1,10 +1,6 @@
 // import Header from '../components/ui/Header';
 
 const LandingPage = () => {
-    // const navigate = useNavigate();
-    // const currentYear = new Date().getFullYear();
-    // const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
     return (
         <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">
             {/* MAIN CONTENT */}
