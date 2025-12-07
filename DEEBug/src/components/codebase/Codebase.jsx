@@ -1,3 +1,17 @@
+/**
+ * Codebase
+ *
+ * Displays a list of the user's codebases.
+ * Allows users to:
+ * - View codebase details
+ * - Edit codebases in the code editor
+ * - Delete existing codebases
+ * - Create new codebases
+ *
+ * Fetches user details and codebases from the backend.
+ *
+ * @returns The codebase page.
+ */
 "use client";
 import { cn } from "../../utils/util";
 import React, { useState, useEffect } from "react";

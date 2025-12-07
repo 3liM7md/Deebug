@@ -1,5 +1,9 @@
-// import Header from '../components/ui/Header';
-
+/**
+ * LandingPage - The main landing page for the application.
+ * This page introduces the DEEBug website and encourage users
+ * toward trying the demo through Projects.
+ * @returns The rendered landing page layout.
+ */
 const LandingPage = () => {
     return (
         <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0F172A] font-[Manrope]">

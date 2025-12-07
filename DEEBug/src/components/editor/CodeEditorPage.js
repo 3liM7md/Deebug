@@ -1,3 +1,16 @@
+/**
+ * CodeEditorPage
+ *
+ * Main code editor interface for working with and improving a codebase.
+ * This page allows users to:
+ * - View and edit code files
+ * - Run quality checks
+ * - View performance metrics and system alerts
+ *
+ * It acts as the central workspace for debugging and improving Gemini prompts.
+ *
+ * @returns The full code editor and interface.
+ */
 import React, { useState, useEffect, useRef, useContext } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import Header from "../ui/Header";
@@ -29,7 +42,7 @@ const CodeEditorPage = () => {
   const [bucketFiles, setBucketFiles] = useState([]);
   const [currentPath, setCurrentPath] = useState('');
   const [loadingFiles, setLoadingFiles] = useState(false);
-  
+
   const user_id = sessionStorage.getItem("userId");
   const [mode, setMode] = useState(
     state?.mode || sessionStorage.getItem("mode") || "supervised"
@@ -145,7 +158,7 @@ const CodeEditorPage = () => {
             console.error("Error fetching from backend:", error);
             storedCode = { ...currentTemplates };
           }
-          
+
           localStorage.setItem(
             `codebase_${codebaseId}`,
             JSON.stringify(storedCode)
@@ -196,7 +209,7 @@ const CodeEditorPage = () => {
         }));
       }
     }, 60000); // Update every minute
-  
+
     return () => clearInterval(interval);
   }, [lastRunTime]);
 
@@ -227,18 +240,18 @@ const CodeEditorPage = () => {
 
     // Check for Feature Scaling
     const hasScaling = /standardscaler|minmaxscaler|normalizer|robust|scale|scaler|preprocessing\.scale/.test(fullCode) ||
-                       /scaled|normalized|standardized/.test(outputLower);
-    checks.featureScaling = hasScaling 
+      /scaled|normalized|standardized/.test(outputLower);
+    checks.featureScaling = hasScaling
       ? { status: 'PASS', message: 'Feature scaling detected' }
       : { status: 'WARNING', message: 'No scaling detected - consider StandardScaler or MinMaxScaler' };
 
     // Check for Class Balance
     const hasBalanceCheck = /class_weight|smote|imblearn|balance|stratified/.test(fullCode) ||
-                            /class distribution|imbalanced|balanced/.test(outputLower);
+      /class distribution|imbalanced|balanced/.test(outputLower);
     const mentionsBalance = /accuracy|precision|recall|f1/.test(fullCode);
-    checks.classBalance = hasBalanceCheck 
+    checks.classBalance = hasBalanceCheck
       ? { status: 'PASS', message: 'Class balance handling detected' }
-      : mentionsBalance 
+      : mentionsBalance
         ? { status: 'WARNING', message: 'Consider checking class distribution' }
         : { status: 'PASS', message: 'Class balance check applied' };
 
@@ -253,7 +266,7 @@ const CodeEditorPage = () => {
     const hasProperSplit = /train_test_split/.test(fullCode);
     const fitsOnTest = /fit.*test|transform.*before.*split/.test(fullCode);
     const hasFitTransform = /fit_transform/.test(fullCode);
-    
+
     checks.dataLeakage = !fitsOnTest && (!hasFitTransform || hasProperSplit)
       ? { status: 'PASS', message: 'No obvious data leakage detected' }
       : { status: 'WARNING', message: 'Possible leakage - ensure scaling happens after train/test split' };
@@ -299,7 +312,7 @@ const CodeEditorPage = () => {
         const fileContent = e.target.result;
         setUploadedFile({ name: file.name, content: fileContent });
         localStorage.setItem(`filepath_${codebaseId}`, file.name);
-        
+
         Swal.fire({
           icon: 'success',
           title: 'File Uploaded',
@@ -347,7 +360,7 @@ const CodeEditorPage = () => {
       setLoadingFiles(true);
       await uploadFile(uploadedFile.content, uploadedFile.name);
       setLoadingFiles(false);
-      
+
       Swal.fire({
         icon: 'success',
         title: 'Uploaded!',
@@ -373,9 +386,9 @@ const CodeEditorPage = () => {
   // Add this helper function to calculate overfitting risk
   const calculateOverfittingRisk = (trainAcc, valAcc) => {
     if (!trainAcc || !valAcc) return { risk: "Unknown", gap: "N/A", badgeColor: "bg-gray-100 text-gray-600" };
-    
+
     const gap = Math.abs((trainAcc - valAcc) * 100);
-    
+
     if (gap < 5) {
       return { risk: "Low", gap: gap.toFixed(1), badgeColor: "bg-green-100 text-green-600" };
     } else if (gap < 15) {
@@ -391,28 +404,28 @@ const CodeEditorPage = () => {
       // Extract epoch count
       const epochMatch = output.match(/Epoch (\d+)\/(\d+)/);
       const totalEpochs = epochMatch ? parseInt(epochMatch[2]) : 0;
-      
+
       // Extract batch size
       const batchMatch = output.match(/batch[_\s]size[:\s]*(\d+)/i);
       const batchSize = batchMatch ? parseInt(batchMatch[1]) : 32;
-      
+
       // Extract final training and validation accuracy
       const trainAccMatch = output.match(/accuracy[:\s]+([\d.]+)/gi);
       const valAccMatch = output.match(/val_accuracy[:\s]+([\d.]+)/gi);
-      
+
       let finalTrainAcc = null;
       let finalValAcc = null;
-      
+
       if (trainAccMatch && trainAccMatch.length > 0) {
         const lastTrainMatch = trainAccMatch[trainAccMatch.length - 1].match(/([\d.]+)/);
         finalTrainAcc = lastTrainMatch ? parseFloat(lastTrainMatch[0]) : null;
       }
-      
+
       if (valAccMatch && valAccMatch.length > 0) {
         const lastValMatch = valAccMatch[valAccMatch.length - 1].match(/([\d.]+)/);
         finalValAcc = lastValMatch ? parseFloat(lastValMatch[0]) : null;
       }
-      
+
       return {
         epochs: totalEpochs,
         batchSize,
@@ -428,17 +441,17 @@ const CodeEditorPage = () => {
   // Add this helper function to count dataset rows and features
   const analyzeDataset = (fileContent) => {
     if (!fileContent) return { rows: 0, features: 0 };
-    
+
     try {
       const lines = fileContent.trim().split('\n');
       const rows = Math.max(0, lines.length - 1); // Subtract header
-      
+
       if (lines.length > 0) {
         const headers = lines[0].split(',');
         const features = headers.length;
         return { rows, features };
       }
-      
+
       return { rows: 0, features: 0 };
     } catch (error) {
       console.error("Error analyzing dataset:", error);
@@ -449,9 +462,9 @@ const CodeEditorPage = () => {
   // Add this helper function to format time ago
   const getTimeAgo = (timestamp) => {
     if (!timestamp) return "Never";
-    
+
     const seconds = Math.floor((Date.now() - timestamp) / 1000);
-    
+
     if (seconds < 60) return `${seconds} seconds ago`;
     if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes ago`;
     if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`;
@@ -464,15 +477,15 @@ const CodeEditorPage = () => {
       setIsCodeRunning(true);
       setCodeOutput("Running code... Please wait.");
       setImg("");
-  
+
       if (!content || Object.keys(content).length === 0) {
         throw new Error("No code content available.");
       }
-  
+
       if (!user_id) {
         throw new Error("User ID is missing. Please log in again.");
       }
-  
+
       // Analyze dataset before running
       if (uploadedFile?.content) {
         const dataInfo = analyzeDataset(uploadedFile.content);
@@ -486,12 +499,12 @@ const CodeEditorPage = () => {
           }
         }));
       }
-  
+
       // Build full code from all sections
       const fullCode = Object.keys(content)
         .map((section) => `# Section: ${section}\n${content[section]}`)
         .join("\n\n");
-  
+
       console.log("=== Running Code ===");
       console.log("User ID:", user_id);
       console.log("Codebase ID:", codebaseId);
@@ -499,7 +512,7 @@ const CodeEditorPage = () => {
       console.log("Data file path:", uploadedFile?.name || "");
       console.log("File content length:", uploadedFile?.content?.length || 0);
       console.log("Code Sections:", Object.keys(content));
-  
+
       const runResult = await codebaseService.runCode(
         fullCode,
         user_id,
@@ -508,22 +521,22 @@ const CodeEditorPage = () => {
         uploadedFile?.name || "",
         uploadedFile?.content || ""
       );
-  
+
       console.log("Run Result:", runResult);
-  
+
       const output = runResult.output || runResult.result || "Code executed successfully";
       setCodeOutput(output);
-      
+
       // Analyze data quality checks
       analyzeDataQuality(content, output);
-      
+
       // Parse training metrics from output
       const metrics = parseTrainingMetrics(output);
-      
+
       if (metrics) {
         // Calculate overfitting risk
         const overfittingInfo = calculateOverfittingRisk(metrics.trainAccuracy, metrics.valAccuracy);
-        
+
         // Update training stats
         setTrainingStats(prev => ({
           ...prev,
@@ -541,7 +554,7 @@ const CodeEditorPage = () => {
           }
         }));
       }
-      
+
       // Update last run time
       const currentTime = Date.now();
       setLastRunTime(currentTime);
@@ -554,9 +567,9 @@ const CodeEditorPage = () => {
           badgeColor: "bg-green-100 text-green-700"
         }
       }));
-  
+
       setProgress(60);
-  
+
       // Try to get plot
       try {
         const plotData = await codebaseService.getPlot(user_id, codebaseId);
@@ -566,10 +579,10 @@ const CodeEditorPage = () => {
       } catch (plotError) {
         console.log("No plot generated:", plotError);
       }
-  
+
       const duration = Date.now() - start;
       console.log(`Execution completed in ${duration}ms`);
-  
+
       Swal.fire({
         icon: 'success',
         title: 'Success!',
@@ -582,13 +595,13 @@ const CodeEditorPage = () => {
       console.error("Full Error:", error);
       console.error("Response:", error.response);
       console.error("Response Data:", error.response?.data);
-      
+
       let errorMsg = "Execution failed:\n\n";
-      
+
       if (error.response) {
         const status = error.response.status;
         errorMsg += `HTTP ${status} Error\n\n`;
-        
+
         if (status === 400) {
           errorMsg += "Bad Request - Check:\n";
           errorMsg += `• user_id: ${user_id ? '✓' : '✗ MISSING'}\n`;
@@ -604,7 +617,7 @@ const CodeEditorPage = () => {
           errorMsg += "• Missing Python libraries\n";
           errorMsg += "• Invalid variable references\n";
           errorMsg += "• Memory/resource limits\n\n";
-          
+
           const data = error.response.data;
           if (data) {
             if (typeof data === 'object' && (data.error || data.message)) {
@@ -622,10 +635,10 @@ const CodeEditorPage = () => {
       } else {
         errorMsg += error.message;
       }
-      
+
       console.log("Final Error Message:", errorMsg);
       setCodeOutput(errorMsg);
-      
+
       Swal.fire({
         icon: 'error',
         title: 'Execution Failed',
@@ -637,7 +650,7 @@ const CodeEditorPage = () => {
       setProgress(0);
     }
   };
-  
+
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800">
@@ -674,7 +687,7 @@ const CodeEditorPage = () => {
                     className="hidden"
                   />
                 </label>
-                
+
                 <button
                   onClick={() => setShowFileDialog(true)}
                   className="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-semibold px-4 py-2 rounded-lg shadow transition text-sm"
@@ -692,7 +705,7 @@ const CodeEditorPage = () => {
                     Save to Cloud
                   </button>
                 )}
-                
+
                 <button
                   onClick={runCode}
                   disabled={isCodeRunning}
@@ -961,17 +974,15 @@ const CodeEditorPage = () => {
                   [...chatHistory].reverse().map((msg, idx) => (
                     <div
                       key={idx}
-                      className={`p-3 rounded-lg ${
-                        msg.role === "user"
+                      className={`p-3 rounded-lg ${msg.role === "user"
                           ? "bg-gradient-to-br from-sky-50 to-blue-50 border border-sky-100"
                           : "bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-100"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <span
-                          className={`text-xs font-bold uppercase tracking-wide ${
-                            msg.role === "user" ? "text-sky-700" : "text-emerald-700"
-                          }`}
+                          className={`text-xs font-bold uppercase tracking-wide ${msg.role === "user" ? "text-sky-700" : "text-emerald-700"
+                            }`}
                         >
                           {msg.role === "user" ? "You" : "AI"}
                         </span>
@@ -1094,28 +1105,28 @@ const CodeEditorPage = () => {
 
             {showQualityChecks && (
               <div className="space-y-3">
-                <QualityCheckRow 
-                  label="Feature Scaling" 
+                <QualityCheckRow
+                  label="Feature Scaling"
                   status={qualityChecks.featureScaling.status}
                   message={qualityChecks.featureScaling.message}
                 />
-                <QualityCheckRow 
-                  label="Class Balance" 
+                <QualityCheckRow
+                  label="Class Balance"
                   status={qualityChecks.classBalance.status}
                   message={qualityChecks.classBalance.message}
                 />
-                <QualityCheckRow 
-                  label="Missing Values" 
+                <QualityCheckRow
+                  label="Missing Values"
                   status={qualityChecks.missingValues.status}
                   message={qualityChecks.missingValues.message}
                 />
-                <QualityCheckRow 
-                  label="Data Leakage" 
+                <QualityCheckRow
+                  label="Data Leakage"
                   status={qualityChecks.dataLeakage.status}
                   message={qualityChecks.dataLeakage.message}
                 />
-                <QualityCheckRow 
-                  label="Train/Val Split" 
+                <QualityCheckRow
+                  label="Train/Val Split"
                   status={qualityChecks.trainValSplit.status}
                   message={qualityChecks.trainValSplit.message}
                 />
@@ -1138,7 +1149,7 @@ const CodeEditorPage = () => {
                 <X size={24} />
               </button>
             </div>
-            
+
             <div className="p-6 overflow-y-auto flex-1">
               {loadingFiles ? (
                 <div className="text-center py-12 text-slate-400">Loading files...</div>
@@ -1153,7 +1164,7 @@ const CodeEditorPage = () => {
                       <span className="font-medium">.. (Back)</span>
                     </div>
                   )}
-                  
+
                   {bucketFiles.length === 0 ? (
                     <div className="text-center py-12 text-slate-400">
                       No files in this location

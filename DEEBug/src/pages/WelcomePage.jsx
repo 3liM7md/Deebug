@@ -1,3 +1,18 @@
+/**
+ * WelcomePage
+ *
+ * A landing page shown to users before authentication.
+ * Displays the product introduction, navigation header, hero section,
+ * feature highlights, and footer links.
+ *
+ * Provides navigation to:
+ * - Sign in
+ * - Sign up
+ * - Documentation
+ * - Resources
+ *
+ * @returns The public welcome page layout.
+ */
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 
