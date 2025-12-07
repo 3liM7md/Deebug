@@ -1,3 +1,14 @@
+/**
+ * Homepage
+ *
+ * Main application page that controls routing and user authentication.
+ * Displays the Welcome page if the user is not authenticated.
+ * Once authenticated, it shows the main layout with header, footer,
+ * and routes for features like upload, visualization, projects,
+ * and resources.
+ *
+ * @returns The homepage layout with routing and authentication logic.
+ */
 import LineChart from "../components/visualization/LineChart.js";
 import '../styles/App.css';
 import React, { useEffect, useState } from 'react';
