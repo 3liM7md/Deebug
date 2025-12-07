@@ -10,7 +10,6 @@
  */
 
 import React, { useState } from "react";
-import { use } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import emailjs from "emailjs-com";
 
@@ -22,14 +21,14 @@ const ContactPage = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Form data and status message
-  const [form, setForm] = useState({name: "", email: "", subject: "", message: ""});
+  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [status, setStatus] = useState("");
 
   /**
    * Updates form input when any field changes.
    */
   const handleChange = (e) => {
-    setForm({...form, [e.target.name]: e.target.value});
+    setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   /**
@@ -39,26 +38,26 @@ const ContactPage = () => {
    *  - Shows status messages based on success/failure
    */
   const handleSubmit = (e) => {
-  e.preventDefault();
-  setStatus("Sending...");
+    e.preventDefault();
+    setStatus("Sending...");
 
-  const templateParams = {
-    name: form.name,
-    email: form.email,
-    subject: form.subject,
-    message: form.message,
-  };
+    const templateParams = {
+      name: form.name,
+      email: form.email,
+      subject: form.subject,
+      message: form.message,
+    };
 
 
-  emailjs.send("service_e49oba1", "template_mcjpjkr", templateParams, "luuvKW7WoulQb4MP_")
-    .then(() => {
-      setStatus("Message sent — thank you!");
-      setForm({ name: "", email: "", subject: "", message: "" });
-    })
-    .catch((error) => {
-      console.error("Email send error:", error);
-      setStatus("Failed to send. Try again later.");
-    });
+    emailjs.send("service_e49oba1", "template_mcjpjkr", templateParams, "luuvKW7WoulQb4MP_")
+      .then(() => {
+        setStatus("Message sent — thank you!");
+        setForm({ name: "", email: "", subject: "", message: "" });
+      })
+      .catch((error) => {
+        console.error("Email send error:", error);
+        setStatus("Failed to send. Try again later.");
+      });
   };
 
   return (
@@ -177,7 +176,7 @@ const ContactPage = () => {
           </div>
         )}
       </header>
-      
+
       <main className="flex-1 px-6 py-16 max-w-6xl mx-auto w-full">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
           <section>
@@ -221,7 +220,7 @@ const ContactPage = () => {
                   className="mt-2 block w-full rounded-md border border-[#E2E8F0] px-3 py-2 bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#A0E7FF]"
                   placeholder="Your name"
                   required
-                />        
+                />
               </div>
 
               <div>

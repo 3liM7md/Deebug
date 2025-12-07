@@ -1,5 +1,3 @@
-import React from "react";
-
 const sections = [
   { id: "overview", label: "Overview" },
   { id: "features", label: "Key Features" },
@@ -164,148 +162,148 @@ const Resources = () => {
 
             {/* Tech Stack */}
             <section
-                id="tech-stack"
-                className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 sm:p-8 scroll-mt-32"
-                >
-                <h2 className="text-2xl font-bold text-[#003153] mb-4">Tech Stack</h2>
+              id="tech-stack"
+              className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 sm:p-8 scroll-mt-32"
+            >
+              <h2 className="text-2xl font-bold text-[#003153] mb-4">Tech Stack</h2>
 
-                <p className="mb-4">
-                    DEEBug is built using a modern full-stack architecture designed for
-                    performance, scalability, and seamless developer experience. Below is an
-                    overview of the key technologies and why they were chosen.
-                </p>
+              <p className="mb-4">
+                DEEBug is built using a modern full-stack architecture designed for
+                performance, scalability, and seamless developer experience. Below is an
+                overview of the key technologies and why they were chosen.
+              </p>
 
-                <ul className="list-disc ml-5 space-y-3">
-                    <li>
-                    <strong>Frontend – React.js: </strong>  
-                    Provides a fast, component-driven UI with smooth state management and modular
-                    structure. TailwindCSS is used for modern, responsive styling across devices.
-                    </li>
+              <ul className="list-disc ml-5 space-y-3">
+                <li>
+                  <strong>Frontend – React.js: </strong>
+                  Provides a fast, component-driven UI with smooth state management and modular
+                  structure. TailwindCSS is used for modern, responsive styling across devices.
+                </li>
 
-                    <li>
-                    <strong>Backend – Python Flask: </strong>  
-                    Lightweight API framework ideal for rapid development of ML-driven services,
-                    handling authentication, code execution, data routing, and model evaluation.
-                    </li>
+                <li>
+                  <strong>Backend – Python Flask: </strong>
+                  Lightweight API framework ideal for rapid development of ML-driven services,
+                  handling authentication, code execution, data routing, and model evaluation.
+                </li>
 
-                    <li>
-                    <strong>Database – MySQL: </strong>  
-                    Stores user accounts, saved codebases, execution history, metadata, and model
-                    configurations. Optimized with indexing and constraints to ensure fast queries.
-                    </li>
+                <li>
+                  <strong>Database – MySQL: </strong>
+                  Stores user accounts, saved codebases, execution history, metadata, and model
+                  configurations. Optimized with indexing and constraints to ensure fast queries.
+                </li>
 
-                    <li>
-                    <strong>Machine Learning – TensorFlow 2.8.0: </strong>  
-                    Used to run model training, predictions, profiling callbacks, and error analysis.
-                    Supports GPU acceleration and integrates cleanly with Python backend services.
-                    </li>
+                <li>
+                  <strong>Machine Learning – TensorFlow 2.8.0: </strong>
+                  Used to run model training, predictions, profiling callbacks, and error analysis.
+                  Supports GPU acceleration and integrates cleanly with Python backend services.
+                </li>
 
-                    <li>
-                    <strong>LLM Layer – Google Gemini / Other LLMs: </strong>  
-                    Provides AI-assisted debugging, natural-language explanations, code refactoring,
-                    and model insight generation.
-                    </li>
+                <li>
+                  <strong>LLM Layer – Google Gemini / Other LLMs: </strong>
+                  Provides AI-assisted debugging, natural-language explanations, code refactoring,
+                  and model insight generation.
+                </li>
 
-                    <li>
-                    <strong>Cloud Infrastructure – Google Cloud: </strong>  
-                    Handles storage (buckets), secure API hosting, background job execution, and
-                    dataset handling. Enables autoscaling and stable deployment environments.
-                    </li>
+                <li>
+                  <strong>Cloud Infrastructure – Google Cloud: </strong>
+                  Handles storage (buckets), secure API hosting, background job execution, and
+                  dataset handling. Enables autoscaling and stable deployment environments.
+                </li>
 
-                    <li>
-                    <strong>Deployment – Netlify + GitHub: </strong>  
-                    Frontend is deployed with CI/CD to Netlify. Backend is deployed separately with
-                    environment-controlled builds and production keys.
-                    </li>
-                </ul>
+                <li>
+                  <strong>Deployment – Netlify + GitHub: </strong>
+                  Frontend is deployed with CI/CD to Netlify. Backend is deployed separately with
+                  environment-controlled builds and production keys.
+                </li>
+              </ul>
             </section>
 
 
             {/* API Docs */}
             <section
-                id="api-docs"
-                className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 sm:p-8 scroll-mt-32"
-                >
-                <h2 className="text-2xl font-bold text-[#003153] mb-4">
-                    API Documentation
-                </h2>
+              id="api-docs"
+              className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 sm:p-8 scroll-mt-32"
+            >
+              <h2 className="text-2xl font-bold text-[#003153] mb-4">
+                API Documentation
+              </h2>
 
-                <p className="mb-4">
-                    The DEEBug API powers model execution, dataset uploads, authentication, and
-                    the LLM-assisted debugging pipeline. Below is an overview of the main API
-                    groups and links to relevant reference materials.
-                </p>
+              <p className="mb-4">
+                The DEEBug API powers model execution, dataset uploads, authentication, and
+                the LLM-assisted debugging pipeline. Below is an overview of the main API
+                groups and links to relevant reference materials.
+              </p>
 
-                <div className="space-y-4">
-                    <div>
-                    <h3 className="text-lg font-semibold text-[#003153] mb-2">
-                        🔐 Authentication API
-                    </h3>
-                    <ul className="list-disc ml-5 space-y-1 text-sm">
-                        <li><strong>POST /login</strong> – User login & session token generation.</li>
-                        <li><strong>POST /register</strong> – Creates a new user account.</li>
-                        <li><strong>POST /reset-password</strong> – Initiates password reset flow.</li>
-                    </ul>
-                    </div>
-
-                    <div>
-                    <h3 className="text-lg font-semibold text-[#003153] mb-2">
-                        📦 Dataset API
-                    </h3>
-                    <ul className="list-disc ml-5 space-y-1 text-sm">
-                        <li><strong>POST /upload-dataset</strong> – Upload CSV files for training.</li>
-                        <li><strong>GET /datasets</strong> – Retrieve all datasets linked to a user.</li>
-                    </ul>
-                    </div>
-
-                    <div>
-                    <h3 className="text-lg font-semibold text-[#003153] mb-2">
-                        💻 Model Execution API
-                    </h3>
-                    <ul className="list-disc ml-5 space-y-1 text-sm">
-                        <li><strong>POST /run-model</strong> – Executes a model with user code.</li>
-                        <li><strong>GET /execution/&lt;id&gt;</strong> – Fetches execution logs & results.</li>
-                        <li>
-                        <strong>POST /callbacks</strong> – Sends callback metrics for loss,
-                        accuracy, and performance insights.
-                        </li>
-                    </ul>
-                    </div>
-
-                    <div>
-                    <h3 className="text-lg font-semibold text-[#003153] mb-2">
-                        🤖 LLM / Debugging API
-                    </h3>
-                    <ul className="list-disc ml-5 space-y-1 text-sm">
-                        <li><strong>POST /chat</strong> – Sends user queries to Gemini/LLM.</li>
-                        <li><strong>POST /explain-error</strong> – AI debugging for stack traces.</li>
-                        <li><strong>POST /improve-code</strong> – LLM-based refactoring suggestions.</li>
-                    </ul>
-                    </div>
-
-                    <div>
-                    <h3 className="text-lg font-semibold text-[#003153] mb-2">
-                        📚 External API References
-                    </h3>
-                    <a
-                        href="https://www.tensorflow.org/api_docs"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#0EA5E9] hover:text-[#0284C7] underline text-sm"
-                    >
-                        TensorFlow API Documentation →
-                    </a>
-                    <br />
-                    <a
-                        href="https://ai.google.dev"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#0EA5E9] hover:text-[#0284C7] underline text-sm"
-                    >
-                        Google Gemini API →
-                    </a>
-                    </div>
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-[#003153] mb-2">
+                    🔐 Authentication API
+                  </h3>
+                  <ul className="list-disc ml-5 space-y-1 text-sm">
+                    <li><strong>POST /login</strong> – User login & session token generation.</li>
+                    <li><strong>POST /register</strong> – Creates a new user account.</li>
+                    <li><strong>POST /reset-password</strong> – Initiates password reset flow.</li>
+                  </ul>
                 </div>
+
+                <div>
+                  <h3 className="text-lg font-semibold text-[#003153] mb-2">
+                    📦 Dataset API
+                  </h3>
+                  <ul className="list-disc ml-5 space-y-1 text-sm">
+                    <li><strong>POST /upload-dataset</strong> – Upload CSV files for training.</li>
+                    <li><strong>GET /datasets</strong> – Retrieve all datasets linked to a user.</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-semibold text-[#003153] mb-2">
+                    💻 Model Execution API
+                  </h3>
+                  <ul className="list-disc ml-5 space-y-1 text-sm">
+                    <li><strong>POST /run-model</strong> – Executes a model with user code.</li>
+                    <li><strong>GET /execution/&lt;id&gt;</strong> – Fetches execution logs & results.</li>
+                    <li>
+                      <strong>POST /callbacks</strong> – Sends callback metrics for loss,
+                      accuracy, and performance insights.
+                    </li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-semibold text-[#003153] mb-2">
+                    🤖 LLM / Debugging API
+                  </h3>
+                  <ul className="list-disc ml-5 space-y-1 text-sm">
+                    <li><strong>POST /chat</strong> – Sends user queries to Gemini/LLM.</li>
+                    <li><strong>POST /explain-error</strong> – AI debugging for stack traces.</li>
+                    <li><strong>POST /improve-code</strong> – LLM-based refactoring suggestions.</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-semibold text-[#003153] mb-2">
+                    📚 External API References
+                  </h3>
+                  <a
+                    href="https://www.tensorflow.org/api_docs"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#0EA5E9] hover:text-[#0284C7] underline text-sm"
+                  >
+                    TensorFlow API Documentation →
+                  </a>
+                  <br />
+                  <a
+                    href="https://ai.google.dev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#0EA5E9] hover:text-[#0284C7] underline text-sm"
+                  >
+                    Google Gemini API →
+                  </a>
+                </div>
+              </div>
             </section>
 
           </main>
