@@ -15,16 +15,16 @@ To make it easy for you to get started with DEEBug, follow the installation guid
 git clone https://git.cs.dal.ca/courses/csci-x691/deebug.git
 ```
 - [ ] Open the project directory in two seperate terminals to run both the front-end and the back-end
+- [ ] If needed, you can use a third terminal to run Git commands for pushing changes.
 
-- [ ] In one terminal start the Front-end
-### Commands for Front-end
+### Commands for Front-end terminal
 ```bash
 cd DEEBug
 npm install 
 npm start
 ```
--[ ] In another terminal start the Back-end
-### Commands for Back-end on Window
+
+### Commands for Back-end terminal on Window
 ```bash
 cd DEEBug/backend
 python -m venv venv
@@ -32,7 +32,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 flask run
 ```
-### Commands for Back-end on Mac
+### Commands for Back-end terminal on Mac
 ```bash
 cd DEEBug/backend
 python3 -m venv venv
@@ -45,3 +45,7 @@ if you encounter an issue while installing the packages, run the following comma
 ```bash
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
+
+The Tensorflow packages were installed to run across any devices, however,
+if you encounter an issue with the tensorflow packages then
+- [ ] Install the version of [Tensorflow](https://pypi.org/project/tensorflow/2.8.0/#files) that matches your device.
