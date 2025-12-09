@@ -45,3 +45,7 @@ if you encounter an issue while installing the packages, run the following comma
 ```bash
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
+
+The Tensorflow packages were installed to run across any devices, however,
+if you encounter an issue while installing the tensorflow packages then
+- [ ] Install the version of [Tensorflow](https://pypi.org/project/tensorflow/2.8.0/#files) that matches your devices.
