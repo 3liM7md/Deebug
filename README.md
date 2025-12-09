@@ -15,6 +15,7 @@ To make it easy for you to get started with DEEBug, follow the installation guid
 git clone https://git.cs.dal.ca/courses/csci-x691/deebug.git
 ```
 - [ ] Open the project directory in two seperate terminals to run both the front-end and the back-end
+- [ ] If needed, you can use a third terminal to run Git commands for pushing changes.
 
 - [ ] In one terminal start the Front-end
 ### Commands for Front-end
@@ -48,4 +49,4 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 The Tensorflow packages were installed to run across any devices, however,
 if you encounter an issue while installing the tensorflow packages then
-- [ ] Install the version of [Tensorflow](https://pypi.org/project/tensorflow/2.8.0/#files) that matches your devices.
+- [ ] Install the version of [Tensorflow](https://pypi.org/project/tensorflow/2.8.0/#files) that matches your device.
