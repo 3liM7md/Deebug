@@ -1,0 +1,5 @@
+
+# Ignore large ML artifacts / binaries (GitHub size limits)
+*.whl
+*.pth
+
